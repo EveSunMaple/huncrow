@@ -80,7 +80,7 @@ func (m *Manager) publishDiagnostics(s *server, session *serverSession, params j
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	doc := m.docs[path]
+	doc := m.documentLocked(path)
 	fn := m.diagFn
 	if fn == nil || s.session != session || doc == nil || doc.server != s {
 		return
@@ -89,7 +89,7 @@ func (m *Manager) publishDiagnostics(s *server, session *serverSession, params j
 	if !ok {
 		return
 	}
-	enc := session.enc
+	docPath, enc := doc.path, session.enc
 	m.enqueueEvent(func() {
 		result := make([]Diagnostic, len(notice.Diagnostics))
 		for i, d := range notice.Diagnostics {
@@ -98,7 +98,7 @@ func (m *Manager) publishDiagnostics(s *server, session *serverSession, params j
 				Message: d.Message, Source: d.Source, Code: diagnosticCode(d.Code),
 			}
 		}
-		fn(path, snapshot.version, result)
+		fn(docPath, snapshot.version, result)
 	})
 }
 
