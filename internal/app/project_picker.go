@@ -1,7 +1,6 @@
 package app
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -24,8 +23,8 @@ func (w *Workbench) projectPickerItems(query string) []omniItem {
 	}
 	found := make([]scored, 0, len(w.recentFolders))
 	for i, entry := range w.recentFolders {
-		title := filepath.Base(entry.Path)
-		displayPath := tildePath(entry.Path, w.opts.HomeDir)
+		title := projectBaseName(entry.Path)
+		displayPath := formatDisplayPath(entry.Path, w.opts.HomeDir)
 		hl, score, ok := fuzzy(query, title)
 		nameMatch := ok
 		var dhl []int

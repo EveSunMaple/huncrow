@@ -1,7 +1,7 @@
 package app
 
 import (
-	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -172,8 +172,8 @@ func (w *Workbench) nativeRecentMenuItems() []*mygo.MenuItem {
 		for _, entry := range w.recentFolders {
 			path := entry.Path
 			recentItems = append(recentItems, &mygo.MenuItem{
-				Label:    filepath.Base(path),
-				Subtitle: tildePath(path, w.opts.HomeDir),
+				Label:    projectBaseName(path),
+				Subtitle: formatDisplayPath(path, w.opts.HomeDir),
 				Disabled: entry.Missing,
 				Click:    w.menuClick(func() { w.openFolder(path) }),
 			})
@@ -622,8 +622,8 @@ func (w *Workbench) appRecentMenuEntries() []menuEntry {
 		for _, entry := range w.recentFolders {
 			path := entry.Path
 			recent = append(recent, menuEntry{
-				Label:    filepath.Base(path),
-				Note:     tildePath(path, w.opts.HomeDir),
+				Label:    projectBaseName(path),
+				Note:     formatDisplayPath(path, w.opts.HomeDir),
 				Disabled: entry.Missing,
 				Do:       func() { w.openFolder(path) },
 			})
@@ -650,7 +650,7 @@ func (w *Workbench) appFileMenuEntries(allowRecentSubmenu bool) []menuEntry {
 		recentEntry.Sub = w.appRecentMenuEntries()
 		recentEntry.Do = nil
 	}
-	return []menuEntry{
+	entries := []menuEntry{
 		{
 			Label:    locales.ActionFileNew(),
 			Shortcut: w.shortcut("file.new").Text,
@@ -729,6 +729,13 @@ func (w *Workbench) appFileMenuEntries(allowRecentSubmenu bool) []menuEntry {
 			Do:       w.closeFolder,
 		},
 	}
+	if w.isWindows() {
+		entries = slices.Insert(entries, 4, menuEntry{
+			Label: actionName(actionWSLOpenFolder),
+			Do:    func() { w.run(actionWSLOpenFolder) },
+		})
+	}
+	return entries
 }
 
 func (w *Workbench) appEditMenuEntries() []menuEntry {
@@ -1010,7 +1017,7 @@ func (w *Workbench) appGoMenuEntries() []menuEntry {
 }
 
 func (w *Workbench) appTerminalMenuEntries() []menuEntry {
-	return []menuEntry{
+	entries := []menuEntry{
 		{
 			Label:    locales.ActionTerminalNew(),
 			Shortcut: w.shortcut("terminal.new").Text,
@@ -1027,6 +1034,13 @@ func (w *Workbench) appTerminalMenuEntries() []menuEntry {
 			Do:       w.clearActiveTerminal,
 		},
 	}
+	if w.isWindows() {
+		entries = slices.Insert(entries, 1, menuEntry{
+			Label: actionName(actionWSLNewTerminal),
+			Do:    func() { w.run(actionWSLNewTerminal) },
+		})
+	}
+	return entries
 }
 
 func (w *Workbench) appHelpMenuEntries() []menuEntry {

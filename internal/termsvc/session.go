@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 // Default selects a detected shell or interprets the setting as a custom command.
@@ -16,6 +18,73 @@ import (
 // An unmatched double quote leaves the original setting as the executable path.
 func Default(setting string, env []string) Shell {
 	return nativeProbe().defaultShell(runtime.GOOS, setting, env)
+}
+
+// ForDir resolves the terminal shell and effective host working directory for
+// dir. When setting is "wsl:<distro>", or when dir is a WSL UNC path and
+// setting is empty or "wsl", the command targets that distribution with --cd
+// and returns an empty host working directory so Windows ConPTY avoids UNC cwd
+// failures.
+func ForDir(setting string, env []string, dir string) (Shell, string) {
+	return nativeProbe().shellForDir(runtime.GOOS, setting, env, dir)
+}
+
+func (p probe) shellForDir(goos, setting string, env []string, dir string) (Shell, string) {
+	if goos == "windows" {
+		if shell, ok := p.wslShellForDir(setting, env, dir); ok {
+			return shell, ""
+		}
+	}
+	return p.defaultShell(goos, setting, env), dir
+}
+
+func (p probe) wslShellForDir(setting string, env []string, dir string) (Shell, bool) {
+	target, hasTarget := wsl.ParsePath(dir)
+	var distro string
+	var linuxDir string
+
+	if name, ok := parseWSLShellSetting(setting); ok {
+		distro = name
+		if hasTarget && strings.EqualFold(target.Distro, distro) {
+			linuxDir = target.LinuxPath
+		} else {
+			linuxDir = "~"
+		}
+	} else if hasTarget && (strings.TrimSpace(setting) == "" || strings.EqualFold(strings.TrimSpace(setting), "wsl")) {
+		distro = target.Distro
+		linuxDir = target.LinuxPath
+	} else {
+		return Shell{}, false
+	}
+
+	wslPath := p.findWSLExecutable(env)
+	if wslPath == "" {
+		return Shell{}, false
+	}
+	return Shell{
+		ID:   "wsl:" + distro,
+		Name: "WSL (" + distro + ")",
+		Path: wslPath,
+		Args: wsl.CommandArgs(distro, linuxDir),
+	}, true
+}
+
+func (p probe) findWSLExecutable(env []string) string {
+	systemRoot := envValue("windows", env, "SystemRoot")
+	if path := p.windowsFile(windowsJoin(systemRoot, `System32\wsl.exe`)); path != "" {
+		return path
+	}
+	return p.windowsLookPath(env, "wsl.exe")
+}
+
+func parseWSLShellSetting(setting string) (string, bool) {
+	trimmed := strings.TrimSpace(setting)
+	if len(trimmed) > 4 && strings.EqualFold(trimmed[:4], "wsl:") {
+		if distro := strings.TrimSpace(trimmed[4:]); distro != "" {
+			return distro, true
+		}
+	}
+	return "", false
 }
 
 func (p probe) defaultShell(goos, setting string, env []string) Shell {

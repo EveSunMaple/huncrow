@@ -17,7 +17,7 @@ func TestLogicLayerImports(t *testing.T) {
 	logicPackages := []string{
 		"fsutil", "workspace", "document", "search", "gitx", "gitmulti", "shellenv",
 		"termsvc", "lsp", "lspinstall", "completion", "keymap", "settings", "session", "langpack", "colortheme", "media", "textcol", "minimap",
-		"outline", "markdown", "agents", "acp", "fileassoc",
+		"outline", "markdown", "agents", "acp", "fileassoc", "wsl",
 	}
 	for _, name := range logicPackages {
 		dir := filepath.Join(repoRoot, "internal", name)

@@ -5276,13 +5276,13 @@ func (msgs Messages) SettingTerminalShell() string {
 	return Catalog.Format(msgs.locale, "settingTerminalShell", nil)
 }
 
-// SettingTerminalShellHint says "The terminal's shell; empty for the login shell."
+// SettingTerminalShellHint says "The terminal's shell; empty for the login shell, or WSL in a WSL folder. Use wsl:<distro> for a specific distribution."
 // in the language the app shows.
 //
 // The description of a setting on the settings page.
 func SettingTerminalShellHint() string { return In(i18n.Locale()).SettingTerminalShellHint() }
 
-// SettingTerminalShellHint says "The terminal's shell; empty for the login shell."
+// SettingTerminalShellHint says "The terminal's shell; empty for the login shell, or WSL in a WSL folder. Use wsl:<distro> for a specific distribution."
 // in the language of msgs.
 //
 // The description of a setting on the settings page.
@@ -27742,4 +27742,200 @@ func AiToolCancelled() string { return In(i18n.Locale()).AiToolCancelled() }
 // Status text on a cancelled AI tool call card.
 func (msgs Messages) AiToolCancelled() string {
 	return Catalog.Format(msgs.locale, "aiToolCancelled", nil)
+}
+
+// ActionWSLOpenFolder says "Open Folder in WSL…"
+// in the language the app shows.
+//
+// Command and menu label to open a folder inside a WSL distribution.
+func ActionWSLOpenFolder() string { return In(i18n.Locale()).ActionWSLOpenFolder() }
+
+// ActionWSLOpenFolder says "Open Folder in WSL…"
+// in the language of msgs.
+//
+// Command and menu label to open a folder inside a WSL distribution.
+func (msgs Messages) ActionWSLOpenFolder() string {
+	return Catalog.Format(msgs.locale, "actionWSLOpenFolder", nil)
+}
+
+// ActionWSLNewTerminal says "New WSL Terminal…"
+// in the language the app shows.
+//
+// Command and menu label to open a terminal inside a chosen WSL
+// distribution.
+func ActionWSLNewTerminal() string { return In(i18n.Locale()).ActionWSLNewTerminal() }
+
+// ActionWSLNewTerminal says "New WSL Terminal…"
+// in the language of msgs.
+//
+// Command and menu label to open a terminal inside a chosen WSL
+// distribution.
+func (msgs Messages) ActionWSLNewTerminal() string {
+	return Catalog.Format(msgs.locale, "actionWSLNewTerminal", nil)
+}
+
+// WslStatusLabel says "WSL: {distro}"
+// in the language the app shows.
+//
+// Status bar badge showing the active WSL distribution name.
+func WslStatusLabel(distro string) string { return In(i18n.Locale()).WslStatusLabel(distro) }
+
+// WslStatusLabel says "WSL: {distro}"
+// in the language of msgs.
+//
+// Status bar badge showing the active WSL distribution name.
+func (msgs Messages) WslStatusLabel(distro string) string {
+	return Catalog.Format(msgs.locale, "wslStatusLabel", map[string]any{"distro": distro})
+}
+
+// WslStatusTooltip says "WSL distribution: {distro}"
+// in the language the app shows.
+//
+// Tooltip for the WSL status bar badge.
+func WslStatusTooltip(distro string) string { return In(i18n.Locale()).WslStatusTooltip(distro) }
+
+// WslStatusTooltip says "WSL distribution: {distro}"
+// in the language of msgs.
+//
+// Tooltip for the WSL status bar badge.
+func (msgs Messages) WslStatusTooltip(distro string) string {
+	return Catalog.Format(msgs.locale, "wslStatusTooltip", map[string]any{"distro": distro})
+}
+
+// WslNewTerminalInDistro says "New Terminal in {distro}"
+// in the language the app shows.
+//
+// Menu item to start a terminal session inside a specific WSL distribution.
+func WslNewTerminalInDistro(distro string) string {
+	return In(i18n.Locale()).WslNewTerminalInDistro(distro)
+}
+
+// WslNewTerminalInDistro says "New Terminal in {distro}"
+// in the language of msgs.
+//
+// Menu item to start a terminal session inside a specific WSL distribution.
+func (msgs Messages) WslNewTerminalInDistro(distro string) string {
+	return Catalog.Format(msgs.locale, "wslNewTerminalInDistro", map[string]any{"distro": distro})
+}
+
+// WslLoadingDistros says "Loading WSL distributions…"
+// in the language the app shows.
+//
+// Placeholder row while querying installed WSL distributions.
+func WslLoadingDistros() string { return In(i18n.Locale()).WslLoadingDistros() }
+
+// WslLoadingDistros says "Loading WSL distributions…"
+// in the language of msgs.
+//
+// Placeholder row while querying installed WSL distributions.
+func (msgs Messages) WslLoadingDistros() string {
+	return Catalog.Format(msgs.locale, "wslLoadingDistros", nil)
+}
+
+// WslNoDistros says "No WSL distributions found"
+// in the language the app shows.
+//
+// Empty state shown when no WSL distributions are installed.
+func WslNoDistros() string { return In(i18n.Locale()).WslNoDistros() }
+
+// WslNoDistros says "No WSL distributions found"
+// in the language of msgs.
+//
+// Empty state shown when no WSL distributions are installed.
+func (msgs Messages) WslNoDistros() string {
+	return Catalog.Format(msgs.locale, "wslNoDistros", nil)
+}
+
+// WslNoMatch says "No matching WSL distributions"
+// in the language the app shows.
+//
+// Empty state shown when the typed query matches no installed WSL
+// distribution.
+func WslNoMatch() string { return In(i18n.Locale()).WslNoMatch() }
+
+// WslNoMatch says "No matching WSL distributions"
+// in the language of msgs.
+//
+// Empty state shown when the typed query matches no installed WSL
+// distribution.
+func (msgs Messages) WslNoMatch() string {
+	return Catalog.Format(msgs.locale, "wslNoMatch", nil)
+}
+
+// WslNotInstalled says "WSL is not installed"
+// in the language the app shows.
+//
+// Empty state shown when wsl.exe is unavailable on the system.
+func WslNotInstalled() string { return In(i18n.Locale()).WslNotInstalled() }
+
+// WslNotInstalled says "WSL is not installed"
+// in the language of msgs.
+//
+// Empty state shown when wsl.exe is unavailable on the system.
+func (msgs Messages) WslNotInstalled() string {
+	return Catalog.Format(msgs.locale, "wslNotInstalled", nil)
+}
+
+// WslDistroDetail says "WSL {version} · {state}"
+// in the language the app shows.
+//
+// Detail text for a WSL distribution row in the picker.
+func WslDistroDetail(version int, state string) string {
+	return In(i18n.Locale()).WslDistroDetail(version, state)
+}
+
+// WslDistroDetail says "WSL {version} · {state}"
+// in the language of msgs.
+//
+// Detail text for a WSL distribution row in the picker.
+func (msgs Messages) WslDistroDetail(version int, state string) string {
+	return Catalog.Format(msgs.locale, "wslDistroDetail", map[string]any{"version": version, "state": state})
+}
+
+// WslDistroDefaultDetail says "WSL {version} · {state} · Default"
+// in the language the app shows.
+//
+// Detail text for the default WSL distribution row in the picker.
+func WslDistroDefaultDetail(version int, state string) string {
+	return In(i18n.Locale()).WslDistroDefaultDetail(version, state)
+}
+
+// WslDistroDefaultDetail says "WSL {version} · {state} · Default"
+// in the language of msgs.
+//
+// Detail text for the default WSL distribution row in the picker.
+func (msgs Messages) WslDistroDefaultDetail(version int, state string) string {
+	return Catalog.Format(msgs.locale, "wslDistroDefaultDetail", map[string]any{"version": version, "state": state})
+}
+
+// WslOpenFailed says "Could not open WSL distribution {distro}: {error}"
+// in the language the app shows.
+//
+// Toast shown when opening a WSL distribution fails.
+func WslOpenFailed(distro string, error string) string {
+	return In(i18n.Locale()).WslOpenFailed(distro, error)
+}
+
+// WslOpenFailed says "Could not open WSL distribution {distro}: {error}"
+// in the language of msgs.
+//
+// Toast shown when opening a WSL distribution fails.
+func (msgs Messages) WslOpenFailed(distro string, error string) string {
+	return Catalog.Format(msgs.locale, "wslOpenFailed", map[string]any{"distro": distro, "error": error})
+}
+
+// WslPathBadge says "WSL: {distro} · {path}"
+// in the language the app shows.
+//
+// Compact display path for a WSL folder in recent projects.
+func WslPathBadge(distro string, path string) string {
+	return In(i18n.Locale()).WslPathBadge(distro, path)
+}
+
+// WslPathBadge says "WSL: {distro} · {path}"
+// in the language of msgs.
+//
+// Compact display path for a WSL folder in recent projects.
+func (msgs Messages) WslPathBadge(distro string, path string) string {
+	return Catalog.Format(msgs.locale, "wslPathBadge", map[string]any{"distro": distro, "path": path})
 }

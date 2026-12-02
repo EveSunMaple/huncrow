@@ -134,7 +134,7 @@ func (m *Manager) sendLocked(s *server, event documentEvent) {
 }
 
 func (s *serverSession) send(event documentEvent) error {
-	document := map[string]any{"uri": fileURI(event.path)}
+	document := map[string]any{"uri": fileURIForWSL(s.wslDistro, event.path)}
 	params := map[string]any{"textDocument": document}
 	switch event.method {
 	case "textDocument/didOpen", "textDocument/didClose":
@@ -258,7 +258,7 @@ func (m *Manager) documentRequest(ctx context.Context, path, method string, offs
 	}
 	text, enc := doc.text, session.enc
 	params := map[string]any{
-		"textDocument": map[string]string{"uri": fileURI(path)},
+		"textDocument": map[string]string{"uri": fileURIForWSL(session.wslDistro, path)},
 	}
 	if offset != nil {
 		params["position"] = OffsetToPosition(text, *offset, enc)

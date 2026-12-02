@@ -12,6 +12,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// hideConsole keeps a console program such as wsl.exe from flashing a window
+// when the GUI app runs it.
+func hideConsole(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &windows.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
+}
+
 func startProcessGroup(cmd *exec.Cmd) (func() error, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {

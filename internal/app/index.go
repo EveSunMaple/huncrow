@@ -9,6 +9,7 @@ import (
 	"github.com/Licoy/huncrow/internal/gitx"
 	"github.com/Licoy/huncrow/internal/search"
 	"github.com/Licoy/huncrow/internal/workspace"
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 // shellEnvTimeout is how long the login shell may take to give its
@@ -37,11 +38,22 @@ func (w *Workbench) detectGit() {
 	gen := w.gitGen
 	w.gitReady = false
 	path := w.set.GitPath
+	wslDistro := ""
+	if w.isWindows() && w.ws != nil {
+		if target, ok := wsl.ParsePath(w.ws.Root()); ok {
+			wslDistro = target.Distro
+		}
+	}
 	go func() {
 		env := w.resolveLoginEnvironment(ctx)
 		g := gitEnv{env: env}
 		if g.err = check(); g.err == nil {
-			g.bin, g.err = gitx.DetectContext(ctx, env, path)
+			if wslDistro != "" {
+				g.bin, g.err = gitx.DetectWSLContext(ctx, env, wslDistro)
+			}
+			if wslDistro == "" || g.err != nil {
+				g.bin, g.err = gitx.DetectContext(ctx, env, path)
+			}
 		}
 		if g.err == nil {
 			g.path = g.bin.Path
@@ -88,12 +100,12 @@ func (w *Workbench) startIndex() {
 		return
 	}
 	w.indexGen++
-	git, env, trust := w.searchGit()
+	git, gitBin, env, trust := w.searchGit()
 	ix := search.NewIndex(w.ws.Root(), search.IndexOptions{
 		Workspace:      w.ws,
 		Exclude:        slices.Concat(w.set.FilesExclude, w.set.SearchExclude),
 		UseIgnoreFiles: w.set.SearchUseIgnore,
-		Git:            git, Env: env, GitTrust: trust, WorkspaceOnly: true,
+		Git:            git, GitBin: gitBin, Env: env, GitTrust: trust, WorkspaceOnly: true,
 	})
 	ix.SetRecent(w.recent)
 	ctx, stop := context.WithCancel(context.Background())

@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Licoy/huncrow/internal/fsutil"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
-
-	"github.com/Licoy/huncrow/internal/fsutil"
 )
 
 var ErrWorkspaceChanged = errors.New("gitx: workspace or Git directories changed")
@@ -198,8 +198,13 @@ func (g Git) runTrusted(ctx context.Context, id WorkspaceIdentity, dir string, o
 		return nil, err
 	}
 	g = g.withoutRepoOverrides()
-	g.Env = append(g.Env, "GIT_COMMON_DIR="+id.CommonDir.Path)
-	args = append([]string{"--git-dir=" + id.GitDir.Path, "--work-tree=" + id.Worktree.Path}, args...)
+	if g.WSLDistro != "" {
+		o.env = append(slices.Clone(o.env), "GIT_COMMON_DIR="+g.execPath(id.CommonDir.Path))
+		args = append([]string{"--git-dir=" + g.execPath(id.GitDir.Path), "--work-tree=" + g.execPath(id.Worktree.Path)}, args...)
+	} else {
+		g.Env = append(g.Env, "GIT_COMMON_DIR="+id.CommonDir.Path)
+		args = append([]string{"--git-dir=" + id.GitDir.Path, "--work-tree=" + id.Worktree.Path}, args...)
+	}
 	return g.run(ctx, dir, o, args...)
 }
 

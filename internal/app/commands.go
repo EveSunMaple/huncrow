@@ -158,6 +158,10 @@ func (w *Workbench) commands() map[string]func() {
 		cmds[actionInstallShellCommand] = func() { w.changeShellCommand(true) }
 		cmds[actionUninstallShellCommand] = func() { w.changeShellCommand(false) }
 	}
+	if w.supportsAction(actionWSLOpenFolder) {
+		cmds[actionWSLOpenFolder] = func() { w.openWSLPicker(wslPickOpenFolder) }
+		cmds[actionWSLNewTerminal] = func() { w.openWSLPicker(wslPickNewTerminal) }
+	}
 	for _, action := range keymap.Actions() {
 		name, isEditor := strings.CutPrefix(action, "editor.")
 		if isEditor && cmds[action] == nil {
@@ -179,6 +183,8 @@ func (w *Workbench) supportsAction(action string) bool {
 	switch action {
 	case actionInstallShellCommand, actionUninstallShellCommand:
 		return w.goos == "darwin"
+	case actionWSLOpenFolder, actionWSLNewTerminal:
+		return w.goos == "windows"
 	default:
 		return true
 	}

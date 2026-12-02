@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 // Request contains the paths and window preferences for a CLI invocation.
@@ -40,6 +42,8 @@ func (e *UsageError) Error() string {
 	switch e.Arg {
 	case "-g", "--goto":
 		return fmt.Sprintf("%s requires a path", e.Arg)
+	case "--wsl":
+		return fmt.Sprintf("%s requires a distribution name", e.Arg)
 	case "":
 		return "empty path argument"
 	default:
@@ -60,11 +64,12 @@ File-only requests open in the active window by default, or a new one if none ex
 
 Options:
   -g, --goto PATH[:LINE[:COLUMN]]  Open a file at the given location
-  -r, --reuse-window              Reuse an existing window
-  -n, --new-window                Open a new window
-  -h, --help                      Show this help
-  -v, --version                   Show the version
-  --                              Treat all following arguments as paths
+  --wsl DISTRO                     Resolve following Linux paths inside a WSL distribution
+  -r, --reuse-window               Reuse an existing window
+  -n, --new-window                 Open a new window
+  -h, --help                       Show this help
+  -v, --version                    Show the version
+  --                               Treat all following arguments as paths
 `, name)
 }
 
@@ -72,6 +77,7 @@ Options:
 func Parse(args []string, wd string) (Request, error) {
 	var req Request
 	var targets []Target
+	var wslDistro string
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
@@ -79,7 +85,7 @@ func Parse(args []string, wd string) (Request, error) {
 			for _, path := range args[i+1:] {
 				targets = append(targets, Target{Path: path})
 			}
-			return classifyPaths(req, targets, wd)
+			return classifyPaths(req, applyWSLDistro(targets, wslDistro), wd)
 		case arg == "-h" || arg == "--help":
 			return Request{}, ErrHelp
 		case arg == "-v" || arg == "--version":
@@ -94,6 +100,12 @@ func Parse(args []string, wd string) (Request, error) {
 				return Request{}, &UsageError{Arg: arg}
 			}
 			targets = append(targets, parseLocation(args[i]))
+		case arg == "--wsl":
+			i++
+			if i == len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
+				return Request{}, &UsageError{Arg: arg}
+			}
+			wslDistro = args[i]
 		case arg == "-NSDocumentRevisionsDebugMode":
 			i++
 		case strings.HasPrefix(arg, "-psn_") || strings.HasPrefix(arg, "-Apple"):
@@ -104,7 +116,19 @@ func Parse(args []string, wd string) (Request, error) {
 			targets = append(targets, Target{Path: arg})
 		}
 	}
-	return classifyPaths(req, targets, wd)
+	return classifyPaths(req, applyWSLDistro(targets, wslDistro), wd)
+}
+
+func applyWSLDistro(targets []Target, distro string) []Target {
+	if distro == "" {
+		return targets
+	}
+	for i := range targets {
+		if strings.HasPrefix(targets[i].Path, "/") {
+			targets[i].Path = wsl.WindowsPath(distro, targets[i].Path)
+		}
+	}
+	return targets
 }
 
 func parseLocation(path string) Target {

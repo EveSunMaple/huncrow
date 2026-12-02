@@ -22,6 +22,7 @@ type IndexOptions struct {
 	Exclude        []string
 	UseIgnoreFiles bool
 	Git            string
+	GitBin         *gitx.Git
 	GitTrust       *gitx.WorkspaceIdentity
 	WorkspaceOnly  bool // Read ignore rules only inside the workspace.
 	Env            []string
@@ -64,7 +65,7 @@ func NewIndex(root string, o IndexOptions) *Index {
 	}
 	return &Index{
 		root: absolute, max: maxFiles, initErr: errors.Join(rootErr, globErr, limitErr),
-		list:  listOptions{exclude: exclude, useIgnoreFiles: o.UseIgnoreFiles, git: o.Git, trust: o.GitTrust, workspaceOnly: o.WorkspaceOnly, workspace: o.Workspace, env: slices.Clone(o.Env)},
+		list:  listOptions{exclude: exclude, useIgnoreFiles: o.UseIgnoreFiles, git: o.Git, gitBin: o.GitBin, trust: o.GitTrust, workspaceOnly: o.WorkspaceOnly, workspace: o.Workspace, env: slices.Clone(o.Env)},
 		files: make(map[string]int), dirty: true,
 	}
 }

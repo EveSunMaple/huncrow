@@ -7,20 +7,24 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/Licoy/huncrow/internal/workspace"
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 // Manager owns language servers and their open documents. Its methods are safe
 // for concurrent use. Call Shutdown to release its resources.
 type Manager struct {
-	root    string
-	rootErr error
-	specs   []ServerSpec
-	servers []*server
+	root      string
+	rootErr   error
+	wslDistro string
+	wslPath   string
+	specs     []ServerSpec
+	servers   []*server
 
 	mu             sync.Mutex
 	docs           map[string]*document
@@ -76,6 +80,13 @@ func NewManager(root string, env []string, specs []ServerSpec) *Manager {
 		docs: make(map[string]*document), stopped: make(chan struct{}),
 		force: force, forceStop: forceStop,
 	}
+	if runtime.GOOS == "windows" {
+		if target, ok := wsl.ParsePath(root); ok {
+			if exe := wsl.FindExecutable(env); exe != "" {
+				m.wslDistro, m.wslPath = target.Distro, exe
+			}
+		}
+	}
 	for i, spec := range specs {
 		spec = spec.clone()
 		m.specs[i] = spec
@@ -101,6 +112,17 @@ func (m *Manager) SetStartGuard(check func() error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.startGuard = check
+}
+
+func (m *Manager) wslConfig() (distro, wslExe string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.wslDistro, m.wslPath
+}
+
+func (m *Manager) uriPath(raw string) (string, error) {
+	distro, _ := m.wslConfig()
+	return uriPathForWSL(distro, raw)
 }
 
 // SetWorkspaceFiles confines filesystem reads of navigation targets.

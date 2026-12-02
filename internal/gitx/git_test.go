@@ -129,6 +129,8 @@ func runGitTestHelper(mode string) int {
 		}
 	case "hold-pipes":
 		time.Sleep(4 * time.Second)
+	case "wsl":
+		return runWSLTestHelper()
 	default:
 		return 1
 	}

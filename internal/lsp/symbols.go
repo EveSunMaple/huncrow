@@ -23,11 +23,12 @@ const (
 
 type symbolDecoder struct {
 	*jsontext.Decoder
-	ctx   context.Context
-	path  string
-	text  string
-	enc   PosEncoding
-	nodes []symbolNode
+	ctx      context.Context
+	path     string
+	text     string
+	enc      PosEncoding
+	parseURI func(string) (string, error)
+	nodes    []symbolNode
 }
 
 type symbolNode struct {
@@ -60,9 +61,13 @@ type protocolSymbol struct {
 }
 
 func decodeDocumentSymbols(ctx context.Context, raw json.RawMessage, path, text string, enc PosEncoding) ([]DocumentSymbol, error) {
+	return decodeDocumentSymbolsWith(ctx, raw, path, text, enc, uriPath)
+}
+
+func decodeDocumentSymbolsWith(ctx context.Context, raw json.RawMessage, path, text string, enc PosEncoding, parseURI func(string) (string, error)) ([]DocumentSymbol, error) {
 	d := symbolDecoder{
 		Decoder: jsontext.NewDecoder(bytes.NewBuffer(raw), json.DefaultOptionsV1()),
-		ctx:     ctx, path: path, text: text, enc: enc,
+		ctx:     ctx, path: path, text: text, enc: enc, parseURI: parseURI,
 	}
 	if err := d.readList(1, -1); err != nil {
 		return nil, err
@@ -207,7 +212,7 @@ func (d *symbolDecoder) setSymbol(index int, item protocolSymbol) {
 	}
 	symbol := DocumentSymbol{Name: name, Detail: item.detail, Kind: item.kind}
 	if item.flat {
-		target, err := uriPath(item.location.URI)
+		target, err := d.parseURI(item.location.URI)
 		if err != nil || target != d.path {
 			return
 		}

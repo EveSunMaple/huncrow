@@ -8,6 +8,9 @@ import (
 	"syscall"
 )
 
+// hideConsole is unnecessary where console programs do not open windows.
+func hideConsole(*exec.Cmd) {}
+
 func startProcessGroup(cmd *exec.Cmd) (func() error, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {

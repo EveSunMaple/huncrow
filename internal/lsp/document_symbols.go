@@ -26,7 +26,7 @@ func (m *Manager) DocumentSymbols(ctx context.Context, path string) (symbols []D
 	if err != nil {
 		return nil, "", err
 	}
-	symbols, err = decodeDocumentSymbols(ctx, raw, path, text, enc)
+	symbols, err = decodeDocumentSymbolsWith(ctx, raw, path, text, enc, m.uriPath)
 	if err := ctx.Err(); err != nil {
 		return nil, "", err
 	}

@@ -25,10 +25,14 @@ func (w *Workbench) chooseFolder() {
 	}
 	w.opening = true
 	win := w.win
+	defaultPath := ""
+	if w.ws != nil {
+		defaultPath = w.ws.Root()
+	}
 	go func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent: win, Title: locales.OpenFolderTitle(), ButtonLabel: locales.ActionOpen(),
-			Directory: true, CreateDirectories: true,
+			DefaultPath: defaultPath, Directory: true, CreateDirectories: true,
 		})
 		w.update(func() {
 			w.opening = false
@@ -288,7 +292,7 @@ func (w *Workbench) projectName() string {
 	if w.ws == nil {
 		return ""
 	}
-	return filepath.Base(w.ws.Root())
+	return projectBaseName(w.ws.Root())
 }
 
 // relPath returns path relative to the folder open, with slashes, or path

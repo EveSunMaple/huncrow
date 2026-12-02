@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 var restartBackoff = [...]time.Duration{time.Second, 2 * time.Second, 4 * time.Second}
@@ -29,6 +31,7 @@ type serverSession struct {
 	enc             PosEncoding
 	sync            textSync
 	documentSymbols bool
+	wslDistro       string
 
 	progress      []workProgress
 	progressTimer *time.Timer
@@ -89,7 +92,14 @@ func (m *Manager) reopenLocked(s *server) {
 func (m *Manager) supervise(s *server, run *serverRun) {
 	defer m.finishRun(s, run)
 
-	executable, err := lookCommand(s.env, s.spec.Command)
+	wslDistro, wslExe := m.wslConfig()
+	var executable string
+	var err error
+	if wslDistro != "" {
+		executable, err = lookWSLCommand(run.ctx, wslExe, wslDistro, s.env, s.spec.Command)
+	} else {
+		executable, err = lookCommand(s.env, s.spec.Command)
+	}
 	if err != nil {
 		m.mu.Lock()
 		if run.ctx.Err() == nil {
@@ -179,13 +189,25 @@ func (m *Manager) retry(s *server, run *serverRun, attempt int, cause error) boo
 }
 
 func (m *Manager) serve(s *server, run *serverRun, executable, root string) (crashErr, shutdownErr error) {
-	cmd := exec.Command(executable, s.spec.Command[1:]...)
-	cmd.Dir, cmd.Env = root, s.env
+	wslDistro, wslExe := m.wslConfig()
+	var cmd *exec.Cmd
+	if wslDistro != "" {
+		linuxRoot := ""
+		if target, ok := wsl.ParsePath(root); ok && strings.EqualFold(target.Distro, wslDistro) {
+			linuxRoot = target.LinuxPath
+		}
+		wslCmd := wslServerCommand(s.spec.Env, append([]string{executable}, s.spec.Command[1:]...))
+		cmd = exec.Command(wslExe, wsl.ShellCommandArgs(wslDistro, linuxRoot, wslCmd)...)
+		cmd.Env = s.env
+	} else {
+		cmd = exec.Command(executable, s.spec.Command[1:]...)
+		cmd.Dir, cmd.Env = root, s.env
+	}
 	p, err := startProcess(cmd, m)
 	if err != nil {
 		return err, nil
 	}
-	session := &serverSession{}
+	session := &serverSession{wslDistro: wslDistro}
 	m.mu.Lock()
 	if run.ctx.Err() == nil {
 		s.activeSession = session
@@ -272,6 +294,40 @@ func serverRoot(root, path string, markers []string) string {
 		}
 	}
 	return root
+}
+
+func lookWSLCommand(ctx context.Context, wslExe, distro string, env, command []string) (string, error) {
+	if len(command) == 0 {
+		return "", errors.New("lsp: empty server command")
+	}
+	bin := command[0]
+	check := `command -v "$1"`
+	if strings.HasPrefix(bin, "/") {
+		check = `test -x "$1" && printf '%s\n' "$1"`
+	}
+	cmd := exec.CommandContext(ctx, wslExe, wsl.CommandArgs(distro, "", "sh", "-lc", check, "_", bin)...)
+	cmd.Env = env
+	hideConsole(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("lsp: %q not found in WSL %s: %w", bin, distro, err)
+	}
+	resolved := strings.TrimSpace(string(out))
+	if resolved == "" {
+		return "", fmt.Errorf("lsp: %q not found in WSL %s", bin, distro)
+	}
+	return resolved, nil
+}
+
+func wslServerCommand(specEnv, command []string) []string {
+	if len(specEnv) == 0 {
+		return command
+	}
+	out := make([]string, 0, 1+len(specEnv)+len(command))
+	out = append(out, "env")
+	out = append(out, specEnv...)
+	out = append(out, command...)
+	return out
 }
 
 func localDirectory(physicalRoot, dir string) bool {

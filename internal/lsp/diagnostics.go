@@ -73,7 +73,7 @@ func (m *Manager) publishDiagnostics(s *server, session *serverSession, params j
 		m.report(fmt.Errorf("lsp: decode diagnostics: %w", err))
 		return
 	}
-	path, err := uriPath(notice.URI)
+	path, err := uriPathForWSL(session.wslDistro, notice.URI)
 	if err != nil {
 		m.report(err)
 		return

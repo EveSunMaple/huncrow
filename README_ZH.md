@@ -71,6 +71,7 @@ Huncrow 是一款基于 Go 与 [mygo](https://github.com/egoist/mygo) 打造的�
   - 底部面板内置原生 PTY 终端，与“问题”和“输出”面板共用区域，支持拖拽高度与一键最大化
   - 支持多终端会话与自定义会话名称，16 色 ANSI 调色板自动同步当前编辑器主题，可自定义 Shell 与字号
   - 智能快捷键处理：终端聚焦时按键优先交给 Shell，白名单内的应用快捷键仍可正常触发
+  - 支持 Windows Subsystem for Linux（`\wsl.localhost`）：直接打开发行版内的文件夹，Git 与语言服务器在发行版内原生运行，终端自动进入对应发行版
 
 - **主题与定制**
   - 内置 17 套浅色与深色配色主题（Huncrow、GitHub、Catppuccin、Tokyo Night、One、Gruvbox、Solarized、Rosé Pine、Ayu、Everforest、Vitesse、Dracula、Nord、Monokai Pro、Kanagawa、Night Owl、Quiet Light），支持跟随系统外观自动切换

@@ -45,6 +45,7 @@ const (
 	pickTheme
 	pickLocale
 	pickProject
+	pickWSL
 )
 
 // omniState is the omnibar: open over its entry, the text typed, and the
@@ -347,6 +348,12 @@ func (w *Workbench) omniCommands() []omniCommand {
 			omniCommand{name: locales.CommandMarkdownEdit(), run: func() { w.setMarkdownMode(tab, mdModeEdit) }},
 		)
 	}
+	if w.isWindows() {
+		cmds = append(cmds,
+			omniCommand{name: actionName(actionWSLOpenFolder), action: actionWSLOpenFolder, run: func() { w.run(actionWSLOpenFolder) }},
+			omniCommand{name: actionName(actionWSLNewTerminal), action: actionWSLNewTerminal, run: func() { w.run(actionWSLNewTerminal) }},
+		)
+	}
 	return append(cmds,
 		omniCommand{name: actionName(actionCheckUpdates), action: actionCheckUpdates, run: func() { w.run(actionCheckUpdates) }, disabled: w.opts.Updates == nil},
 		omniCommand{name: locales.CommandPickTheme(), run: func() { w.openPicker(pickTheme) }},
@@ -396,6 +403,8 @@ func (w *Workbench) pickerItems(query string) []omniItem {
 		return w.themePickerOmniItems(query)
 	case pickProject:
 		return w.projectPickerItems(query)
+	case pickWSL:
+		return w.wslPickerItems(query)
 	case pickLocale:
 		for _, choice := range w.localeChoices() {
 			title := choice.label()

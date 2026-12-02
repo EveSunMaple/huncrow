@@ -20,6 +20,7 @@ import (
 	"github.com/Licoy/huncrow/internal/fsutil"
 	"github.com/Licoy/huncrow/internal/recovery"
 	"github.com/Licoy/huncrow/internal/shellenv"
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 var (
@@ -43,6 +44,8 @@ var (
 type Git struct {
 	Path, Version string
 	Env           []string
+	WSLDistro     string
+	WSLPath       string
 }
 
 // Detect finds Git and checks that it meets the minimum supported version.
@@ -62,6 +65,34 @@ func DetectContext(ctx context.Context, env []string, path string) (Git, error) 
 		return Git{}, err
 	}
 	git := Git{Path: path, Env: slices.Clone(env)}
+	out, err := git.run(ctx, "", commandOptions{}, "--version")
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
+		return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, err)
+	}
+	if err != nil {
+		return git, err
+	}
+	git.Version, err = parseVersion(string(out))
+	return git, err
+}
+
+// DetectWSLContext locates Git inside a WSL distribution via wsl.exe and
+// checks that it meets the minimum supported version.
+func DetectWSLContext(ctx context.Context, env []string, distro string) (Git, error) {
+	wslPath := wsl.FindExecutable(env)
+	if wslPath == "" {
+		return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, wsl.ErrNotInstalled)
+	}
+	return detectWSLWith(ctx, env, wslPath, distro)
+}
+
+func detectWSLWith(ctx context.Context, env []string, wslPath, distro string) (Git, error) {
+	git := Git{
+		Path:      "git",
+		Env:       slices.Clone(env),
+		WSLDistro: distro,
+		WSLPath:   wslPath,
+	}
 	out, err := git.run(ctx, "", commandOptions{}, "--version")
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
 		return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, err)
@@ -148,10 +179,19 @@ func (g Git) revParsePath(dir, arg string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path := filepath.FromSlash(strings.TrimSuffix(string(out), "\n"))
-	if path == "" {
+	raw := strings.TrimSuffix(string(out), "\n")
+	if raw == "" {
 		return "", fmt.Errorf("gitx: rev-parse %s returned an empty path", arg)
 	}
+	if g.WSLDistro != "" {
+		if !strings.HasPrefix(raw, "/") {
+			if base, ok := wsl.ParsePath(dir); ok {
+				raw = strings.TrimRight(base.LinuxPath, "/") + "/" + raw
+			}
+		}
+		return wsl.WindowsPath(g.WSLDistro, raw), nil
+	}
+	path := filepath.FromSlash(raw)
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(dir, path)
 	}
@@ -160,7 +200,7 @@ func (g Git) revParsePath(dir, arg string) (string, error) {
 
 // Init initializes a working tree at dir.
 func (g Git) Init(dir string) error {
-	_, err := g.run(context.Background(), "", commandOptions{}, "init", "--", dir)
+	_, err := g.run(context.Background(), "", commandOptions{}, "init", "--", g.execPath(dir))
 	return err
 }
 
@@ -221,12 +261,39 @@ func (r *Repo) runWith(ctx context.Context, opts commandOptions, args ...string)
 	return r.git.run(ctx, r.root, opts, args...)
 }
 
+func (g Git) execPath(p string) string {
+	if g.WSLDistro == "" {
+		return p
+	}
+	if target, ok := wsl.ParsePath(p); ok && strings.EqualFold(target.Distro, g.WSLDistro) {
+		return target.LinuxPath
+	}
+	return p
+}
+
 func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = slices.Concat(g.Env, []string{
+	fixedEnv := []string{
 		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C", "GCM_INTERACTIVE=never", "GIT_ASKPASS=",
-	}, opts.env)
+	}
+	var cmd *exec.Cmd
+	if g.WSLDistro != "" {
+		linuxDir := ""
+		if target, ok := wsl.ParsePath(dir); ok && strings.EqualFold(target.Distro, g.WSLDistro) {
+			linuxDir = target.LinuxPath
+		}
+		wslCmd := make([]string, 0, 1+len(fixedEnv)+len(opts.env)+3+len(args))
+		wslCmd = append(wslCmd, "env")
+		wslCmd = append(wslCmd, fixedEnv...)
+		wslCmd = append(wslCmd, opts.env...)
+		wslCmd = append(wslCmd, g.Path, "-c", "core.quotepath=false")
+		wslCmd = append(wslCmd, args...)
+		cmd = exec.CommandContext(ctx, g.WSLPath, wsl.CommandArgs(g.WSLDistro, linuxDir, wslCmd...)...)
+		cmd.Env = slices.Clone(g.Env)
+	} else {
+		cmd = exec.CommandContext(ctx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
+		cmd.Dir = dir
+		cmd.Env = slices.Concat(g.Env, fixedEnv, opts.env)
+	}
 	cmd.Stdin = opts.stdin
 	// Descendants may retain the Git process's stdout and stderr pipes.
 	cmd.WaitDelay = 250 * time.Millisecond

@@ -1702,7 +1702,7 @@
   "@settingTerminalShell": {
     "description": "The name of a setting on the settings page."
   },
-  "settingTerminalShellHint": "The terminal's shell; empty for the login shell.",
+  "settingTerminalShellHint": "The terminal's shell; empty for the login shell, or WSL in a WSL folder. Use wsl:<distro> for a specific distribution.",
   "@settingTerminalShellHint": {
     "description": "The description of a setting on the settings page."
   },
@@ -6479,5 +6479,31 @@
   "aiToolWaitingApproval": "Waiting for confirmation",
   "@aiToolWaitingApproval": {"description": "Status text on an AI tool call card waiting for user permission approval."},
   "aiToolCancelled": "Cancelled",
-  "@aiToolCancelled": {"description": "Status text on a cancelled AI tool call card."}
+  "@aiToolCancelled": {"description": "Status text on a cancelled AI tool call card."},
+  "actionWSLOpenFolder": "Open Folder in WSL…",
+  "@actionWSLOpenFolder": {"description": "Command and menu label to open a folder inside a WSL distribution."},
+  "actionWSLNewTerminal": "New WSL Terminal…",
+  "@actionWSLNewTerminal": {"description": "Command and menu label to open a terminal inside a chosen WSL distribution."},
+  "wslStatusLabel": "WSL: {distro}",
+  "@wslStatusLabel": {"description": "Status bar badge showing the active WSL distribution name.", "placeholders": {"distro": {"type": "String"}}},
+  "wslStatusTooltip": "WSL distribution: {distro}",
+  "@wslStatusTooltip": {"description": "Tooltip for the WSL status bar badge.", "placeholders": {"distro": {"type": "String"}}},
+  "wslNewTerminalInDistro": "New Terminal in {distro}",
+  "@wslNewTerminalInDistro": {"description": "Menu item to start a terminal session inside a specific WSL distribution.", "placeholders": {"distro": {"type": "String"}}},
+  "wslLoadingDistros": "Loading WSL distributions…",
+  "@wslLoadingDistros": {"description": "Placeholder row while querying installed WSL distributions."},
+  "wslNoDistros": "No WSL distributions found",
+  "@wslNoDistros": {"description": "Empty state shown when no WSL distributions are installed."},
+  "wslNoMatch": "No matching WSL distributions",
+  "@wslNoMatch": {"description": "Empty state shown when the typed query matches no installed WSL distribution."},
+  "wslNotInstalled": "WSL is not installed",
+  "@wslNotInstalled": {"description": "Empty state shown when wsl.exe is unavailable on the system."},
+  "wslDistroDetail": "WSL {version} · {state}",
+  "@wslDistroDetail": {"description": "Detail text for a WSL distribution row in the picker.", "placeholders": {"version": {"type": "int"}, "state": {"type": "String"}}},
+  "wslDistroDefaultDetail": "WSL {version} · {state} · Default",
+  "@wslDistroDefaultDetail": {"description": "Detail text for the default WSL distribution row in the picker.", "placeholders": {"version": {"type": "int"}, "state": {"type": "String"}}},
+  "wslOpenFailed": "Could not open WSL distribution {distro}: {error}",
+  "@wslOpenFailed": {"description": "Toast shown when opening a WSL distribution fails.", "placeholders": {"distro": {"type": "String"}, "error": {"type": "String"}}},
+  "wslPathBadge": "WSL: {distro} · {path}",
+  "@wslPathBadge": {"description": "Compact display path for a WSL folder in recent projects.", "placeholders": {"distro": {"type": "String"}, "path": {"type": "String"}}}
 }

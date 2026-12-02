@@ -38,13 +38,22 @@ func (info serverInfo) displayVersion() string {
 }
 
 func initializeParams(root string, options json.RawMessage) map[string]any {
-	rootURI := fileURI(root)
+	return initializeParamsFor("", root, options)
+}
+
+func initializeParamsFor(wslDistro, root string, options json.RawMessage) map[string]any {
+	rootURI := fileURIForWSL(wslDistro, root)
 	symbolKinds := make([]SymbolKind, maxSymbolKind)
 	for i := range symbolKinds {
 		symbolKinds[i] = SymbolKind(i + 1)
 	}
+	var processID any = os.Getpid()
+	if wslDistro != "" {
+		// Windows PIDs do not exist inside the WSL PID namespace.
+		processID = nil
+	}
 	params := map[string]any{
-		"processId": os.Getpid(),
+		"processId": processID,
 		"rootUri":   rootURI,
 		"workspaceFolders": []map[string]string{
 			{"uri": rootURI, "name": filepath.Base(root)},
@@ -77,7 +86,7 @@ func initializeParams(root string, options json.RawMessage) map[string]any {
 
 func (m *Manager) initialize(ctx context.Context, s *server, session *serverSession, root string) error {
 	var result initializeResult
-	if err := session.rpc.call(ctx, "initialize", initializeParams(root, s.spec.InitOptions), &result); err != nil {
+	if err := session.rpc.call(ctx, "initialize", initializeParamsFor(session.wslDistro, root, s.spec.InitOptions), &result); err != nil {
 		return err
 	}
 	return m.activate(ctx, s, session, result)

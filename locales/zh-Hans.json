@@ -364,7 +364,7 @@
   "settingGitHostingKind": "Git 托管服务",
   "settingGitHostingKindHint": "生成网页链接时，将自定义 Git 主机名映射到 github、gitlab 等托管平台。",
   "settingTerminalShell": "Shell",
-  "settingTerminalShellHint": "终端使用的 Shell，留空使用登录 Shell。",
+  "settingTerminalShellHint": "终端使用的 Shell，留空使用登录 Shell，在 WSL 文件夹中自动使用 WSL；也可填 wsl:<发行版> 指定发行版。",
   "settingTerminalFontSize": "字号",
   "settingTerminalFontSizeHint": "终端文字的大小（点）。",
   "settingTerminalEnv": "环境变量",
@@ -1896,5 +1896,18 @@
   "aiToolExpand": "展开详情",
   "aiToolCollapse": "收起详情",
   "aiToolWaitingApproval": "等待确认",
-  "aiToolCancelled": "已取消"
+  "aiToolCancelled": "已取消",
+  "actionWSLOpenFolder": "在 WSL 中打开文件夹…",
+  "actionWSLNewTerminal": "新建 WSL 终端…",
+  "wslStatusLabel": "WSL: {distro}",
+  "wslStatusTooltip": "当前 WSL 发行版：{distro}",
+  "wslNewTerminalInDistro": "在 {distro} 中新建终端",
+  "wslLoadingDistros": "正在加载 WSL 发行版…",
+  "wslNoDistros": "未检测到已安装的 WSL 发行版",
+  "wslNoMatch": "没有匹配的 WSL 发行版",
+  "wslNotInstalled": "未安装 WSL",
+  "wslDistroDetail": "WSL {version} · {state}",
+  "wslDistroDefaultDetail": "WSL {version} · {state} · 默认",
+  "wslOpenFailed": "无法打开 WSL 发行版 {distro}：{error}",
+  "wslPathBadge": "WSL: {distro} · {path}"
 }

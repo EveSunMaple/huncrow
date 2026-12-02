@@ -21,6 +21,8 @@ var actionNames = map[string]func() string{
 	actionInstallShellCommand:   locales.ActionInstallShellCommand,
 	actionUninstallShellCommand: locales.ActionUninstallShellCommand,
 	"folder.open":               locales.ActionFolderOpen,
+	actionWSLOpenFolder:         locales.ActionWSLOpenFolder,
+	actionWSLNewTerminal:        locales.ActionWSLNewTerminal,
 	actionProjectOpenRecent:     locales.ActionProjectOpenRecent,
 	"view.files":                locales.ActionViewFiles,
 	"view.search":               locales.ActionViewSearch,

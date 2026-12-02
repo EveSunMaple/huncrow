@@ -48,12 +48,17 @@ func (w *Workbench) trustGuard() func() error {
 	}
 }
 
-func (w *Workbench) searchGit() (string, []string, *gitx.WorkspaceIdentity) {
+func (w *Workbench) searchGit() (string, *gitx.Git, []string, *gitx.WorkspaceIdentity) {
 	if w.trust.ctx == nil || !w.gitReady {
-		return "", nil, nil
+		return "", nil, nil, nil
 	}
 	id := w.trust.id
-	return w.gitEnv.path, w.gitEnv.env, &id
+	var bin *gitx.Git
+	if w.gitEnv.bin.WSLDistro != "" {
+		b := w.gitEnv.bin
+		bin = &b
+	}
+	return w.gitEnv.path, bin, w.gitEnv.env, &id
 }
 
 func (w *Workbench) statusTrust(c *ui.Context, p *theme.Palette) {

@@ -364,7 +364,7 @@
   "settingGitHostingKind": "Git 託管服務",
   "settingGitHostingKindHint": "產生網頁連結時，將自訂 Git 主機名稱對應至 github、gitlab 等託管平台。",
   "settingTerminalShell": "Shell",
-  "settingTerminalShellHint": "終端機使用的 Shell，留空使用登入 Shell。",
+  "settingTerminalShellHint": "終端機使用的 Shell，留空使用登入 Shell，在 WSL 資料夾中自動使用 WSL；也可填 wsl:<發行版> 指定發行版。",
   "settingTerminalFontSize": "字型大小",
   "settingTerminalFontSizeHint": "終端機文字的大小（點）。",
   "settingTerminalEnv": "環境變數",
@@ -1896,5 +1896,18 @@
   "aiToolExpand": "展開詳情",
   "aiToolCollapse": "收起詳情",
   "aiToolWaitingApproval": "等待確認",
-  "aiToolCancelled": "已取消"
+  "aiToolCancelled": "已取消",
+  "actionWSLOpenFolder": "在 WSL 中開啟資料夾…",
+  "actionWSLNewTerminal": "新增 WSL 終端…",
+  "wslStatusLabel": "WSL: {distro}",
+  "wslStatusTooltip": "目前 WSL 發行版：{distro}",
+  "wslNewTerminalInDistro": "在 {distro} 中新增終端",
+  "wslLoadingDistros": "正在載入 WSL 發行版…",
+  "wslNoDistros": "未偵測到已安裝的 WSL 發行版",
+  "wslNoMatch": "沒有符合的 WSL 發行版",
+  "wslNotInstalled": "未安裝 WSL",
+  "wslDistroDetail": "WSL {version} · {state}",
+  "wslDistroDefaultDetail": "WSL {version} · {state} · 預設",
+  "wslOpenFailed": "無法開啟 WSL 發行版 {distro}：{error}",
+  "wslPathBadge": "WSL: {distro} · {path}"
 }

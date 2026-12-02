@@ -196,7 +196,7 @@ func (m *Manager) Definition(ctx context.Context, path string, offset int) ([]Lo
 		return nil, err
 	}
 	source := m.documentPath(path)
-	return decodeDefinition(ctx, raw, enc, func(target string) (string, error) {
+	return decodeDefinitionWith(ctx, raw, enc, m.uriPath, func(target string) (string, error) {
 		if target == source {
 			return text, nil
 		}
@@ -212,6 +212,10 @@ type protocolLocation struct {
 }
 
 func decodeDefinition(ctx context.Context, raw json.RawMessage, enc PosEncoding, textForPath func(string) (string, error)) ([]Location, error) {
+	return decodeDefinitionWith(ctx, raw, enc, uriPath, textForPath)
+}
+
+func decodeDefinitionWith(ctx context.Context, raw json.RawMessage, enc PosEncoding, parseURI func(string) (string, error), textForPath func(string) (string, error)) ([]Location, error) {
 	raw = bytes.TrimSpace(raw)
 	var items []protocolLocation
 	if len(raw) > 0 && raw[0] == '{' {
@@ -231,7 +235,7 @@ func decodeDefinition(ctx context.Context, raw json.RawMessage, enc PosEncoding,
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		location, err := item.location(enc, textForPath)
+		location, err := item.location(enc, parseURI, textForPath)
 		if err != nil {
 			return nil, err
 		}
@@ -240,7 +244,7 @@ func decodeDefinition(ctx context.Context, raw json.RawMessage, enc PosEncoding,
 	return locations, nil
 }
 
-func (item protocolLocation) location(enc PosEncoding, textForPath func(string) (string, error)) (Location, error) {
+func (item protocolLocation) location(enc PosEncoding, parseURI func(string) (string, error), textForPath func(string) (string, error)) (Location, error) {
 	uri, span := item.URI, item.Range
 	if item.TargetURI != "" {
 		uri, span = item.TargetURI, item.TargetSelectionRange
@@ -248,7 +252,7 @@ func (item protocolLocation) location(enc PosEncoding, textForPath func(string) 
 	if span == nil {
 		return Location{}, fmt.Errorf("definition location is missing a range")
 	}
-	path, err := uriPath(uri)
+	path, err := parseURI(uri)
 	if err != nil {
 		return Location{}, err
 	}

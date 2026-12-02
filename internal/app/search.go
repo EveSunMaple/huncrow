@@ -80,14 +80,14 @@ type searchRow struct{ file, match int }
 // folders and files the settings exclude.
 func (w *Workbench) searchQuery() search.Query {
 	s := &w.search
-	git, env, trust := w.searchGit()
+	git, gitBin, env, trust := w.searchGit()
 	return search.Query{
 		Workspace: w.ws,
 		Pattern:   s.query, Regex: s.re, CaseSensitive: s.caseSens, WholeWord: s.word,
 		Include:        globs(s.include),
 		Exclude:        slices.Concat(w.set.SearchExclude, globs(s.exclude)),
 		UseIgnoreFiles: w.set.SearchUseIgnore,
-		Git:            git, Env: env, GitTrust: trust, WorkspaceOnly: true,
+		Git:            git, GitBin: gitBin, Env: env, GitTrust: trust, WorkspaceOnly: true,
 	}
 }
 

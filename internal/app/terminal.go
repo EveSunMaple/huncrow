@@ -21,6 +21,7 @@ import (
 	"github.com/Licoy/huncrow/internal/termsvc"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/internal/vscodeimport"
+	"github.com/Licoy/huncrow/internal/wsl"
 	"github.com/Licoy/huncrow/locales"
 )
 
@@ -36,8 +37,11 @@ type termSession struct {
 	// until it sets one; name the user's, "" until they rename it.
 	shell, title, name string
 	// dir is the folder the shell started in.
-	dir      string
-	autoRoot string // Set only for a session restored automatically.
+	dir string
+	// shellOverride starts the session with the given terminal.shell value,
+	// such as "wsl:<distro>", instead of the setting.
+	shellOverride string
+	autoRoot      string // Set only for a session restored automatically.
 	// exited tells that the program ended, with code; closed that the
 	// session closed.
 	exited, closed bool
@@ -263,13 +267,20 @@ type terminalEnvironment struct {
 }
 
 func (e terminalEnvironment) resolve(base []string, project map[string]string) []string {
-	return blankInherited(termsvc.SessionEnv(base, e.dir, e.version, e.user, project), e.inherited, e.goos)
+	cwd := e.dir
+	if target, ok := wsl.ParsePath(cwd); ok {
+		cwd = target.LinuxPath
+	}
+	return blankInherited(termsvc.SessionEnv(base, cwd, e.version, e.user, project), e.inherited, e.goos)
 }
 
 // startTerminal starts s's shell in the background: the shell of the
 // settings, in the login shell's environment.
 func (w *Workbench) startTerminal(s *termSession, check func() error) {
 	setting := w.set.TerminalShell
+	if s.shellOverride != "" {
+		setting = s.shellOverride
+	}
 	env := terminalEnvironment{
 		dir: s.dir, version: mygo.App.Version(), goos: w.goos,
 		inherited: w.processEnv(), user: maps.Clone(w.set.TerminalEnv),
@@ -306,7 +317,7 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 			}
 		}
 		workspaceEnv, ignored, readErr := readTerminalWorkspaceEnv(root, env.goos, trust != nil)
-		shell := termsvc.Default(setting, base)
+		shell, workDir := termsvc.ForDir(setting, base, env.dir)
 		if check != nil {
 			if err := check(); err != nil {
 				w.update(func() {
@@ -320,6 +331,7 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		} else if len(workspaceEnv) > 0 && guard() != nil {
 			workspaceEnv, ignored = nil, true
 		}
+		o.Dir = workDir
 		o.Command = append([]string{shell.Path}, shell.Args...)
 		o.Env = env.resolve(base, workspaceEnv)
 		term, err := terminal.New(o)
@@ -624,7 +636,7 @@ func (w *Workbench) termCapsule(c *ui.Context, p *theme.Palette, s *termSession)
 	label := s.label()
 	tip := label
 	if s.dir != "" {
-		tip = label + " — " + tildePath(s.dir, w.opts.HomeDir)
+		tip = label + " — " + formatDisplayPath(s.dir, w.opts.HomeDir)
 	}
 	b := ui.ButtonBase(c).Height(theme.PillHeight).MinWidth(0).Shrink(1).MaxWidth(theme.TermCapsuleMax).
 		Padding(0, theme.Space8).Gap(theme.Space5).Radius(theme.RadiusS).Border(theme.Hairline, ui.Transparent).

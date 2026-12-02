@@ -20,6 +20,7 @@ type listOptions struct {
 	exclude        globs
 	useIgnoreFiles bool
 	git            string
+	gitBin         *gitx.Git
 	trust          *gitx.WorkspaceIdentity
 	workspaceOnly  bool
 	workspace      *workspace.Workspace
@@ -30,12 +31,16 @@ func listFiles(ctx context.Context, root string, o listOptions, visit func(rel s
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if o.git != "" && o.trust != nil {
+	if (o.git != "" || o.gitBin != nil) && o.trust != nil {
 		if o.trust.Workspace.Path != root {
 			return gitx.ErrWorkspaceChanged
 		}
 		if o.trust.Worktree.Path != "" {
-			output, err := (gitx.Git{Path: o.git, Env: o.env}).ListWorkspaceFiles(ctx, *o.trust)
+			gitBin := gitx.Git{Path: o.git, Env: o.env}
+			if o.gitBin != nil {
+				gitBin = *o.gitBin
+			}
+			output, err := gitBin.ListWorkspaceFiles(ctx, *o.trust)
 			if err == nil {
 				return visitGitPaths(ctx, root, string(output), o, visit)
 			}

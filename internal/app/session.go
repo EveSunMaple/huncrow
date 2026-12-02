@@ -604,9 +604,9 @@ func (w *Workbench) recentProjects(c *ui.Context, p *theme.Palette) {
 // recentProjectRow renders one recent folder entry (used on both the Welcome
 // page and the title bar project switcher popover).
 func (w *Workbench) recentProjectRow(c *ui.Context, p *theme.Palette, e session.RecentEntry, inPopover bool) ui.Element {
-	name := filepath.Base(e.Path)
-	parent := tildePath(filepath.Dir(e.Path), w.opts.HomeDir)
-	tip := tildePath(e.Path, w.opts.HomeDir)
+	name := projectBaseName(e.Path)
+	parent := formatParentPath(e.Path, w.opts.HomeDir)
+	tip := formatDisplayPath(e.Path, w.opts.HomeDir)
 	current := w.ws != nil && fsutil.EqualPath(w.ws.Root(), e.Path)
 
 	row := ui.Row(c).Height(theme.RecentRowHeight).Gap(theme.Space2).Radius(theme.RadiusS).
@@ -803,6 +803,13 @@ func (w *Workbench) projectPanel(c *ui.Context, p *theme.Palette, entry ui.Eleme
 						w.projects.open = false
 						w.chooseFolder()
 					})
+				if w.isWindows() {
+					w.projectActionRow(c.Key("project-open-wsl"), p, icons.Terminal,
+						actionName(actionWSLOpenFolder), "", func() {
+							w.projects.open = false
+							w.openWSLPicker(wslPickOpenFolder)
+						})
+				}
 				if len(w.recentFolders) == 0 {
 					open.AutoFocus()
 				}

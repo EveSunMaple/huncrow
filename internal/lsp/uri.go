@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 func fileURI(path string) string {
@@ -46,4 +48,31 @@ func uriPath(raw string) (string, error) {
 		return "", fmt.Errorf("lsp: non-absolute file URI %q", raw)
 	}
 	return filepath.Clean(path), nil
+}
+
+func fileURIForWSL(distro, p string) string {
+	if distro != "" {
+		if target, ok := wsl.ParsePath(p); ok && strings.EqualFold(target.Distro, distro) {
+			return (&url.URL{Scheme: "file", Path: target.LinuxPath}).String()
+		}
+	}
+	return fileURI(p)
+}
+
+func uriPathForWSL(distro, raw string) (string, error) {
+	if distro == "" {
+		return uriPath(raw)
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("lsp: parse file URI %q: %w", raw, err)
+	}
+	if u.Scheme != "file" || u.Opaque != "" || u.User != nil || u.ForceQuery || u.RawQuery != "" ||
+		u.Fragment != "" || !strings.HasPrefix(u.Path, "/") || strings.ContainsRune(u.Path, 0) {
+		return "", fmt.Errorf("lsp: invalid file URI %q", raw)
+	}
+	if u.Host != "" && !strings.EqualFold(u.Host, "localhost") {
+		return "", fmt.Errorf("lsp: unsupported file URI host %q", u.Host)
+	}
+	return wsl.WindowsPath(distro, u.Path), nil
 }

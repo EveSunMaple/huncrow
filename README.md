@@ -71,6 +71,7 @@ Huncrow is a fast, lightweight native code editor built in Go with [mygo](https:
   - Native PTY terminal docked alongside Problems and LSP Output in a resizable, maximizable bottom panel
   - Multiple renamable sessions with a 16-color ANSI palette synced to the active editor theme and configurable shell and font size
   - Smart shortcut handling: terminal focus forwards keys to the shell while whitelisted app shortcuts keep working
+  - Windows Subsystem for Linux (`\wsl.localhost`): folders open in place, Git and language servers run inside the distribution, and terminals start in the matching distro automatically
 
 - **Themes & customization**
   - 17 built-in light and dark themes (Huncrow, GitHub, Catppuccin, Tokyo Night, One, Gruvbox, Solarized, Rosé Pine, Ayu, Everforest, Vitesse, Dracula, Nord, Monokai Pro, Kanagawa, Night Owl and Quiet Light) with automatic system appearance following

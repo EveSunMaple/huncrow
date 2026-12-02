@@ -32,6 +32,7 @@ type Query struct {
 	MaxResults                      int   // Zero uses 20,000 matches.
 	MaxFileSize                     int64 // Zero uses 20 MiB.
 	Git                             string
+	GitBin                          *gitx.Git
 	GitTrust                        *gitx.WorkspaceIdentity
 	WorkspaceOnly                   bool // Read ignore rules only inside the workspace.
 	Env                             []string
@@ -135,7 +136,7 @@ func searchConfig(q Query) (searchOptions, error) {
 	}
 	return searchOptions{
 		matcher: m, include: include, filter: len(q.Include) > 0,
-		list: listOptions{exclude: exclude, useIgnoreFiles: q.UseIgnoreFiles, git: q.Git, trust: q.GitTrust, workspaceOnly: q.WorkspaceOnly, env: q.Env},
+		list: listOptions{exclude: exclude, useIgnoreFiles: q.UseIgnoreFiles, git: q.Git, gitBin: q.GitBin, trust: q.GitTrust, workspaceOnly: q.WorkspaceOnly, env: q.Env},
 		load: load, limit: limit, overlay: newOverlayIndex(q.Overlay),
 	}, nil
 }

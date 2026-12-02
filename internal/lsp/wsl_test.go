@@ -1,0 +1,28 @@
+package lsp
+
+import "testing"
+
+func TestWSLURITranslation(t *testing.T) {
+	winPath := `\\wsl.localhost\Ubuntu\home\eazed\proj\main.go`
+	uri := fileURIForWSL("Ubuntu", winPath)
+	if want := "file:///home/eazed/proj/main.go"; uri != want {
+		t.Fatalf("fileURIForWSL = %q, want %q", uri, want)
+	}
+
+	gotPath, err := uriPathForWSL("Ubuntu", uri)
+	if err != nil {
+		t.Fatalf("uriPathForWSL: %v", err)
+	}
+	if gotPath != winPath {
+		t.Fatalf("uriPathForWSL = %q, want %q", gotPath, winPath)
+	}
+
+	// Non-WSL paths inside initializeParamsFor keep processId; WSL paths set nil.
+	wslParams := initializeParamsFor("Ubuntu", `\\wsl.localhost\Ubuntu\home\eazed\proj`, nil)
+	if wslParams["processId"] != nil {
+		t.Fatalf("WSL processId = %v, want nil", wslParams["processId"])
+	}
+	if got, want := wslParams["rootUri"], "file:///home/eazed/proj"; got != want {
+		t.Fatalf("WSL rootUri = %v, want %q", got, want)
+	}
+}
