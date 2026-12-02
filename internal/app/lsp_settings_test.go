@@ -400,16 +400,21 @@ func TestLSPPresetDraftAndApply(t *testing.T) {
 		Languages:   []string{"java"},
 		FileTypes:   map[string]string{".java": "java"},
 		RootMarkers: []string{"pom.xml", "build.gradle"},
+		InitOptions: json.RawMessage(`{"typescript":{"tsdk":"${workspaceFolder}/node_modules/typescript/lib"}}`),
+		Settings:    json.RawMessage(`{"typescript":{"validate":{"enable":true}}}`),
 	}
 	draft := newLSPPresetDraft(preset)
-	if draft.name != "jdtls" || draft.command != "jdtls --stdio" || !draft.enabled ||
+	if draft.name != "jdtls" || draft.command != "jdtls --stdio" || !draft.enabled || !draft.advanced ||
+		draft.initOptions != string(preset.InitOptions) || draft.settings != string(preset.Settings) ||
 		!slices.Equal(draft.languages.tokens, []string{"java"}) ||
 		!slices.Equal(draft.fileTypes.tokens, []string{".java"}) ||
 		!slices.Equal(draft.rootMarkers.tokens, []string{"pom.xml", "build.gradle"}) {
 		t.Fatalf("newLSPPresetDraft = %+v", draft)
 	}
 	name, entry, msg := draft.validate("", nil)
-	if msg != "" || name != "jdtls" || !slices.Equal(entry.FileTypes, []string{".java"}) {
+	if msg != "" || name != "jdtls" || !slices.Equal(entry.FileTypes, []string{".java"}) ||
+		!reflect.DeepEqual(entry.InitializationOptions, preset.InitOptions) ||
+		!reflect.DeepEqual(entry.Settings, preset.Settings) {
 		t.Fatalf("preset draft validate = (%q, %+v, %q)", name, entry, msg)
 	}
 
@@ -435,6 +440,12 @@ func TestLSPPresetDraftAndApply(t *testing.T) {
 	}
 	if existing.env != "JAVA_HOME=/jdk" || existing.initOptions != `{"bundles":[]}` || existing.settings != `{"java":{}}` || existing.enabled {
 		t.Errorf("applyPreset did not preserve advanced settings: %+v", existing)
+	}
+
+	blank := &lspServerDraft{name: "astro"}
+	blank.applyPreset(preset)
+	if blank.initOptions != string(preset.InitOptions) || blank.settings != string(preset.Settings) {
+		t.Errorf("applyPreset did not seed blank advanced settings: %+v", blank)
 	}
 }
 
