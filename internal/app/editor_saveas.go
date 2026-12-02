@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/fsutil"
@@ -122,7 +121,7 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 		}
 	}
 	if !t.langOverride {
-		t.st.Buffer.SetLanguage(editor.LanguageFor(path))
+		t.st.Buffer.SetLanguage(languageForPath(path))
 	}
 	for _, tab := range views {
 		releaseMedia(tab)

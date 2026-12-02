@@ -143,7 +143,7 @@ func (w *Workbench) openMergeTab(rel, file string, input mergeText, model *merge
 		model: model, rel: rel, file: file, gen: w.git.gen, versions: input.versions, encoding: input.encoding,
 		ending: input.ending, active: -1,
 	}
-	fileLang := editor.LanguageForText(file, model.result.String())
+	fileLang := languageForText(file, model.result.String())
 	for side := range m.views {
 		buf := model.result
 		if side != mergeResult {

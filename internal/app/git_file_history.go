@@ -140,7 +140,7 @@ func (w *Workbench) loadHistoryDiff(hash, path, headText string, start, end int,
 			d.err, d.binary, d.line = err, binary, line
 			if err == nil && !binary {
 				d.st = &editor.DiffState{Old: editor.NewBuffer(old), New: editor.NewBuffer(next)}
-				lang := editor.LanguageFor(path)
+				lang := languageForPath(path)
 				d.st.Old.SetLanguage(lang)
 				d.st.New.SetLanguage(lang)
 			}

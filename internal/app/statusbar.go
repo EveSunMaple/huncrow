@@ -271,6 +271,9 @@ func (w *Workbench) statusEOLMenuEntries(t *docTab) []menuEntry {
 
 func sortedLanguages() []*editor.Language {
 	langs := slices.Clone(editor.Languages())
+	if astroLanguage != nil {
+		langs = append(langs, astroLanguage)
+	}
 	slices.SortFunc(langs, func(a, b *editor.Language) int {
 		if c := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
 			return c

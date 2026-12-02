@@ -55,7 +55,7 @@ func (w *Workbench) openGitRevisionFile(hash, rel string, annotate bool, line in
 				return
 			}
 			buffer := editor.NewBuffer(text)
-			buffer.SetLanguage(editor.LanguageFor(rel))
+			buffer.SetLanguage(languageForPath(rel))
 			t.st = &editor.State{Buffer: buffer, ReadOnly: true, Label: filepath.Base(rel),
 				OnInput: func(ev ui.InputEvent) bool { return w.editorInputFor(t, ev) }}
 			if line >= 0 {
