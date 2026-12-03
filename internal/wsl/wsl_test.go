@@ -111,8 +111,11 @@ func TestCommandArgs(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	if os.Getenv("HUNCROW_TEST_WSL_HELPER") == "1" {
+	switch os.Getenv("HUNCROW_TEST_WSL_HELPER") {
+	case "1":
 		os.Exit(runHelper())
+	case "proxy-guest":
+		os.Exit(runProxyGuestHelper())
 	}
 	os.Exit(m.Run())
 }

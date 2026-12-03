@@ -38,6 +38,7 @@ func (w *Workbench) detectGit() {
 	gen := w.gitGen
 	w.gitReady = false
 	path := w.set.GitPath
+	proxy := w.opts.Proxy
 	wslDistro := ""
 	if w.isWindows() && w.ws != nil {
 		if target, ok := wsl.ParsePath(w.ws.Root()); ok {
@@ -56,6 +57,7 @@ func (w *Workbench) detectGit() {
 			}
 		}
 		if g.err == nil {
+			g.bin = g.bin.WithProxy(proxy)
 			g.path = g.bin.Path
 		}
 		w.updateLive(func() {

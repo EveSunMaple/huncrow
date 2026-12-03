@@ -52,7 +52,7 @@ func (r *Repo) Update(ctx context.Context, o UpdateOptions, progress func(string
 		if err != nil {
 			return err
 		}
-		if err := r.runRemoteCommand(ctx, progress, "fetch", "--", remote); err != nil {
+		if err := r.runRemoteCommand(ctx, commandOptions{progress: progress}, "fetch", "--", remote); err != nil {
 			return err
 		}
 		// Ensure a missing tracking ref does not fall back to revision DWIM.

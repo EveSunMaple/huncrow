@@ -12,6 +12,8 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/netproxy"
+	"github.com/Licoy/huncrow/locales"
 )
 
 func TestMarkOf(t *testing.T) {
@@ -146,6 +148,25 @@ func TestGitMessage(t *testing.T) {
 	}
 	if got := shortMessage(err); got != "fatal: not possible to fast-forward" {
 		t.Errorf("shortMessage = %q", got)
+	}
+}
+
+func TestGitMessageProxyError(t *testing.T) {
+	for _, tc := range []struct{ kind, want string }{
+		{netproxy.KindConfig, locales.ProxyErrConfig()},
+		{netproxy.KindCredentialMissing, locales.ProxyErrCredentialMissing()},
+		{netproxy.KindCredentialUnavailable, locales.ProxyErrCredentialUnavailable()},
+		{"unrecognized", locales.ProxyErrPrepare()},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			err := fmt.Errorf("gitx: prepare child environment: %w", &netproxy.Error{Kind: tc.kind})
+			if got := gitMessage(err); got != tc.want {
+				t.Errorf("gitMessage = %q, want %q", got, tc.want)
+			}
+			if got := shortMessage(err); got != tc.want {
+				t.Errorf("shortMessage = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 

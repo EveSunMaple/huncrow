@@ -1732,6 +1732,22 @@
   "@settingNetworkProxyHint": {
     "description": "Describes the available network proxy modes."
   },
+  "proxyErrConfig": "The network proxy settings are invalid. Check them in Settings.",
+  "@proxyErrConfig": {
+    "description": "Shown when Git cannot start because the application's network proxy configuration is invalid."
+  },
+  "proxyErrCredentialMissing": "The proxy password is missing. Save it again in Network Proxy settings.",
+  "@proxyErrCredentialMissing": {
+    "description": "Shown when Git cannot start because the proxy password is absent from the system credential store."
+  },
+  "proxyErrCredentialUnavailable": "Could not read the proxy password from the system credential store.",
+  "@proxyErrCredentialUnavailable": {
+    "description": "Shown when Git cannot start because the system credential store could not provide the proxy password."
+  },
+  "proxyErrPrepare": "Could not prepare the network proxy settings for Git.",
+  "@proxyErrPrepare": {
+    "description": "Shown when Git cannot start because preparing the application proxy environment failed."
+  },
   "settingLspServers": "Language Servers",
   "@settingLspServers": {
     "description": "The name of a setting on the settings page."

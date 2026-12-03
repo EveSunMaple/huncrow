@@ -242,6 +242,7 @@ func (g Git) runTrusted(ctx context.Context, id WorkspaceIdentity, dir string, o
 	g = g.withoutRepoOverrides()
 	g.extraEnv = slices.Concat(g.extraEnv, []string{"GIT_COMMON_DIR=" + common})
 	args = append([]string{"--git-dir=" + gitDir, "--work-tree=" + worktree}, args...)
+	o.trust = &id
 	return g.run(ctx, dir, o, args...)
 }
 

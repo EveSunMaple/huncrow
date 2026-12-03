@@ -15,6 +15,7 @@ import (
 
 	"github.com/Licoy/huncrow/internal/fsutil"
 	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
@@ -324,9 +325,22 @@ func failureOf(err error) gitFailure {
 	return gitBroken
 }
 
-// gitMessage is err in Git's words: what it said, without the wrappers
-// of gitx and the exit status.
+// gitMessage formats proxy errors for display and strips gitx wrappers and
+// exit status from Git's own messages.
 func gitMessage(err error) string {
+	var proxyErr *netproxy.Error
+	if errors.As(err, &proxyErr) {
+		switch proxyErr.Kind {
+		case netproxy.KindConfig:
+			return locales.ProxyErrConfig()
+		case netproxy.KindCredentialMissing:
+			return locales.ProxyErrCredentialMissing()
+		case netproxy.KindCredentialUnavailable:
+			return locales.ProxyErrCredentialUnavailable()
+		default:
+			return locales.ProxyErrPrepare()
+		}
+	}
 	s := strings.TrimPrefix(err.Error(), "gitx: ")
 	if i := strings.Index(s, ": gitx: "); i > 0 {
 		s = s[:i]

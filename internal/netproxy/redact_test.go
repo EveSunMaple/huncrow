@@ -113,6 +113,42 @@ func TestProxyRedactionAuthorizationHeaders(t *testing.T) {
 	}
 }
 
+func TestProxyRedactionDiagnosticURLUserinfo(t *testing.T) {
+	for _, tc := range []struct {
+		name, text, want string
+	}{
+		{"malformed host", `fatal: Invalid proxy URL 'http://guest:fake-password@proxy.test:bad': bad port`,
+			`fatal: Invalid proxy URL 'http://[redacted]@proxy.test:bad': bad port`},
+		{"malformed path", `fatal: Invalid proxy URL 'http://guest:fake-password@proxy.test/%ZZ'`,
+			`fatal: Invalid proxy URL 'http://[redacted]@proxy.test/%ZZ'`},
+		{"npm diagnostics", `npm error code EPROXY https://deploy-token@registry.test/`,
+			`npm error code EPROXY https://[redacted]@registry.test/`},
+		{"unix-like schemes and multiple URLs", `git+https://a'b:fake-password@[::1]/example Custom.1-Proto://user%40name@host.test`,
+			`git+https://[redacted]@[::1]/example Custom.1-Proto://[redacted]@host.test`},
+		{"unrelated path and query", `https://host.test/user@domain?q=other@mail.test`,
+			`https://host.test/user@domain?q=other@mail.test`},
+		{"authorization header", `Proxy-Authorization: Basic https://guest:fake-password@proxy.test`,
+			`Proxy-Authorization: [redacted]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Redact(tc.text, nil); got != tc.want {
+				t.Fatal("diagnostic URL userinfo or its surrounding text was not handled correctly")
+			}
+		})
+	}
+}
+
+func TestProxyRedactionMultilineCredential(t *testing.T) {
+	for _, userinfo := range []string{"test-user:fake%0Dpassword", "test-user:fake%0apassword", "fake%0Dtoken", "test-user:fake\npassword"} {
+		env := []string{"HTTP_PROXY=http://" + userinfo + "@proxy.test"}
+		for _, text := range []string{"proxy credential: fake", "password rejected", "proxy credential: fake\npassword rejected"} {
+			if Redact(text, env) != redactedDiagnostic {
+				t.Fatal("diagnostic retained text when the credential could span multiple lines")
+			}
+		}
+	}
+}
+
 func TestProxyRedactionOverlappingFields(t *testing.T) {
 	const password = "left-middle"
 	const adjacentPassword = "abcdef-secret"
@@ -120,6 +156,7 @@ func TestProxyRedactionOverlappingFields(t *testing.T) {
 		"HTTP_PROXY=http://test-user:" + password + "@proxy.test",
 		"HTTPS_PROXY=http://test-user:middle-right@proxy.test",
 		"ALL_PROXY=http://test-user:" + adjacentPassword + "@proxy.test",
+		"all_proxy=http://test-user:ecret%40overlap@proxy.test",
 	}
 	for _, tc := range []struct {
 		name, text, want string
@@ -128,6 +165,7 @@ func TestProxyRedactionOverlappingFields(t *testing.T) {
 		{"complete password at start", password + " finished", redactedDiagnostic + " finished"},
 		{"complete password at end", "trace " + password, "trace " + redactedDiagnostic},
 		{"password beside a percent sign", "trace %" + adjacentPassword + " finished", "trace %" + redactedDiagnostic + " finished"},
+		{"overlapping with URL userinfo", "trace http://guest:fake-secret@overlap.test/", "trace http://" + redactedDiagnostic + ".test/"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if Redact(tc.text, env) != tc.want {

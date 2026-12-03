@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Licoy/huncrow/internal/fsutil"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/recovery"
 	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/internal/wsl"
@@ -49,6 +50,14 @@ type Git struct {
 	WSLDistro     string
 	WSLPath       string
 	extraEnv      []string // Git-specific overrides, also passed to Git inside WSL.
+	proxy         *netproxy.Service
+}
+
+// WithProxy returns a copy that reads the shared service before each explicit
+// network command. A nil service keeps the original environment policy.
+func (g Git) WithProxy(service *netproxy.Service) Git {
+	g.proxy = service
+	return g
 }
 
 // Detect finds Git and checks that it meets the minimum supported version.
@@ -239,10 +248,13 @@ func (r *Repo) write(ctx context.Context, fn func() error) error {
 }
 
 type commandOptions struct {
-	stdin    io.Reader
-	progress func(string)
-	env      []string
-	isPush   bool
+	stdin       io.Reader
+	progress    func(string)
+	env         []string
+	trust       *WorkspaceIdentity
+	network     bool
+	isPush      bool
+	upstreamRef string
 }
 
 func (r *Repo) run(ctx context.Context, args ...string) ([]byte, error) {
@@ -318,30 +330,9 @@ func (g Git) nullDevice() string {
 }
 
 func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...string) ([]byte, error) {
-	env := slices.Concat([]string{
-		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C", "GCM_INTERACTIVE=never", "GIT_ASKPASS=",
-	}, g.extraEnv, opts.env)
-	args = append([]string{"-c", "core.quotepath=false"}, args...)
-	var cmd *exec.Cmd
-	if g.WSLDistro != "" {
-		linuxDir, err := g.execHostPath(dir)
-		if err != nil {
-			return nil, err
-		}
-		if linuxDir != "" && !path.IsAbs(linuxDir) {
-			return nil, fmt.Errorf("gitx: WSL working directory %q must be absolute", dir)
-		}
-		wslCmd := make([]string, 0, 2+len(env)+len(args))
-		wslCmd = append(wslCmd, "env")
-		wslCmd = append(wslCmd, env...)
-		wslCmd = append(wslCmd, g.Path)
-		wslCmd = append(wslCmd, args...)
-		cmd = exec.CommandContext(ctx, g.WSLPath, wsl.CommandArgs(g.WSLDistro, linuxDir, wslCmd...)...)
-		cmd.Env = slices.Clone(g.Env)
-	} else {
-		cmd = exec.CommandContext(ctx, g.Path, args...)
-		cmd.Dir = dir
-		cmd.Env = slices.Concat(g.Env, env)
+	cmd, proxyEnv, err := g.command(ctx, dir, opts, args)
+	if err != nil {
+		return nil, err
 	}
 	cmd.Stdin = opts.stdin
 	// Descendants may retain the Git process's stdout and stderr pipes.
@@ -349,30 +340,66 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	configureProcess(cmd)
 
 	var stdout bytes.Buffer
-	stderr := progressWriter{progress: opts.progress}
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	stderr.emit()
+	stderr := progressWriter{progress: opts.progress, proxyEnv: proxyEnv}
+	cmd.Stderr = &stderr
+	if !opts.network {
+		cmd.Stdout = &stdout
+	}
+	if proxyEnv != nil && opts.trust != nil {
+		// A system credential prompt can delay launch after the first check.
+		if err := opts.trust.Validate(); err != nil {
+			return nil, err
+		}
+	}
+	err = cmd.Run()
+	stderr.finish(ctx.Err() != nil)
 	if err != nil {
-		return stdout.Bytes(), commandFailure(ctx, err, stderr.buffer.String(), opts.isPush)
+		return stdout.Bytes(), commandFailure(ctx, err, &stderr, opts)
 	}
 	return stdout.Bytes(), nil
 }
 
-func commandFailure(ctx context.Context, err error, stderr string, isPush bool) error {
-	if exit, ok := err.(*exec.ExitError); ok {
-		exit.Stderr = []byte(stderr)
+func commandFailure(ctx context.Context, err error, stderr *progressWriter, opts commandOptions) error {
+	raw := stderr.raw.String()
+	kind := gitErrorKind(raw, opts.isPush)
+	exit, exited := err.(*exec.ExitError)
+	if exited && opts.upstreamRef != "" && ctx.Err() == nil && kind != ErrAuthRequired && missingFetchUpstreamRef(raw, opts.upstreamRef) {
+		return ErrNoUpstream
 	}
-	if kind := gitErrorKind(stderr, isPush); kind != nil {
+	diagnostic := raw
+	if stderr.proxyEnv != nil {
+		diagnostic = stderr.safe.String()
+		if submodules, ok := kind.(*SubmoduleNotPushedError); ok {
+			submodules.Paths = unchangedSubmodulePaths(submodules.Paths, diagnostic)
+		}
+	}
+	if exited {
+		exit.Stderr = []byte(diagnostic)
+	}
+	if kind != nil {
 		err = fmt.Errorf("%w: %w", kind, err)
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(err, ctxErr) {
 		err = fmt.Errorf("%w: %w", ctxErr, err)
 	}
-	if message := strings.TrimSpace(stderr); message != "" {
+	if message := strings.TrimSpace(diagnostic); message != "" {
 		return fmt.Errorf("gitx: %s: %w", message, err)
 	}
 	return fmt.Errorf("gitx: %w", err)
+}
+
+func unchangedSubmodulePaths(paths []string, diagnostic string) []string {
+	safe := submodulePushError(diagnostic)
+	if safe == nil {
+		return nil
+	}
+	var unchanged []string
+	for _, name := range paths {
+		if slices.Contains(safe.Paths, name) {
+			unchanged = append(unchanged, strings.Clone(name))
+		}
+	}
+	return unchanged
 }
 
 func gitErrorKind(stderr string, isPush bool) error {
@@ -409,32 +436,70 @@ func gitErrorKind(stderr string, isPush bool) error {
 }
 
 type progressWriter struct {
-	buffer   bytes.Buffer
-	line     []byte
-	progress func(string)
+	raw       bytes.Buffer
+	safe      strings.Builder
+	lineStart int
+	progress  func(string)
+	proxyEnv  []string
+	eof       bool
+}
+
+func (w *progressWriter) ReadFrom(reader io.Reader) (int64, error) {
+	// os/exec copies the pipe with io.Copy, but a nonzero exit can hide its
+	// read error from Cmd.Wait. Keep track of whether stderr reached EOF.
+	n, err := io.Copy(struct{ io.Writer }{w}, reader)
+	w.eof = err == nil
+	return n, err
 }
 
 func (w *progressWriter) Write(data []byte) (int, error) {
-	n, err := w.buffer.Write(data)
-	if w.progress == nil {
+	start := w.raw.Len()
+	n, err := w.raw.Write(data)
+	if w.progress == nil && w.proxyEnv == nil {
 		return n, err
 	}
-	for len(data) > 0 {
-		end := bytes.IndexAny(data, "\r\n")
-		if end < 0 {
-			w.line = append(w.line, data...)
-			break
+	raw := w.raw.Bytes()
+	for i, separator := range data {
+		if separator != '\r' && separator != '\n' {
+			continue
 		}
-		w.line = append(w.line, data[:end]...)
-		w.emit()
-		data = data[end+1:]
+		end := start + i
+		w.emit(raw[w.lineStart:end], false)
+		w.lineStart = end + 1
+		if w.proxyEnv != nil {
+			w.safe.WriteByte(separator)
+		}
 	}
 	return n, err
 }
 
-func (w *progressWriter) emit() {
-	if len(w.line) > 0 {
-		w.progress(string(w.line))
-		w.line = w.line[:0]
+func (w *progressWriter) emit(line []byte, truncated bool) {
+	if len(line) == 0 {
+		return
 	}
+	safe := string(line)
+	if w.proxyEnv != nil {
+		const marker = "[redacted]"
+		if truncated {
+			safe = marker
+		} else {
+			safe = netproxy.Redact(safe, w.proxyEnv)
+		}
+		// Preserve the indentation Git uses to separate submodule paths.
+		if safe == marker && bytes.HasPrefix(line, []byte("  ")) {
+			safe = "  " + marker
+		}
+		w.safe.WriteString(safe)
+	}
+	if w.progress != nil && !truncated {
+		w.progress(safe)
+	}
+}
+
+func (w *progressWriter) finish(canceled bool) {
+	if w.progress == nil && w.proxyEnv == nil {
+		return
+	}
+	truncated := w.proxyEnv != nil && (!w.eof || canceled)
+	w.emit(w.raw.Bytes()[w.lineStart:], truncated)
 }

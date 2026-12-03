@@ -159,7 +159,7 @@ func (g Git) stageClone(ctx context.Context, request cloneRequest, root *os.Root
 	if err := root.Mkdir(checkout, 0o777); err != nil {
 		return err
 	}
-	_, err = g.run(ctx, filepath.Join(root.Name(), checkout), commandOptions{progress: request.progress}, append(args, "--", request.url, ".")...)
+	_, err = g.run(ctx, filepath.Join(root.Name(), checkout), commandOptions{progress: request.progress, network: true}, append(args, "--", request.url, ".")...)
 	if request.original != nil {
 		err = errors.Join(err, unchangedCloneDirectory(root, request.original))
 	}

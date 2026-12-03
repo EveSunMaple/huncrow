@@ -131,6 +131,10 @@ func runGitTestHelper(mode string) int {
 		time.Sleep(4 * time.Second)
 	case "wsl":
 		return runWSLTestHelper()
+	case "proxy-env":
+		return runProxyGitTestHelper()
+	case "proxy-diagnostic":
+		return runGitProxyDiagnosticTestHelper()
 	default:
 		return 1
 	}

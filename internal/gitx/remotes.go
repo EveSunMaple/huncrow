@@ -182,6 +182,6 @@ func (r *Repo) pushSingleRef(ctx context.Context, remote, ref string, deleteRef 
 		if deleteRef {
 			args = []string{"push", "--no-follow-tags", "--delete", "--", remote, ref}
 		}
-		return r.runRemoteCommand(ctx, progress, args...)
+		return r.runRemoteCommand(ctx, commandOptions{progress: progress}, args...)
 	})
 }

@@ -5392,6 +5392,70 @@ func (msgs Messages) SettingNetworkProxyHint() string {
 	return Catalog.Format(msgs.locale, "settingNetworkProxyHint", nil)
 }
 
+// ProxyErrConfig says "The network proxy settings are invalid. Check them in Settings."
+// in the language the app shows.
+//
+// Shown when Git cannot start because the application's network proxy
+// configuration is invalid.
+func ProxyErrConfig() string { return In(i18n.Locale()).ProxyErrConfig() }
+
+// ProxyErrConfig says "The network proxy settings are invalid. Check them in Settings."
+// in the language of msgs.
+//
+// Shown when Git cannot start because the application's network proxy
+// configuration is invalid.
+func (msgs Messages) ProxyErrConfig() string {
+	return Catalog.Format(msgs.locale, "proxyErrConfig", nil)
+}
+
+// ProxyErrCredentialMissing says "The proxy password is missing. Save it again in Network Proxy settings."
+// in the language the app shows.
+//
+// Shown when Git cannot start because the proxy password is absent from the
+// system credential store.
+func ProxyErrCredentialMissing() string { return In(i18n.Locale()).ProxyErrCredentialMissing() }
+
+// ProxyErrCredentialMissing says "The proxy password is missing. Save it again in Network Proxy settings."
+// in the language of msgs.
+//
+// Shown when Git cannot start because the proxy password is absent from the
+// system credential store.
+func (msgs Messages) ProxyErrCredentialMissing() string {
+	return Catalog.Format(msgs.locale, "proxyErrCredentialMissing", nil)
+}
+
+// ProxyErrCredentialUnavailable says "Could not read the proxy password from the system credential store."
+// in the language the app shows.
+//
+// Shown when Git cannot start because the system credential store could not
+// provide the proxy password.
+func ProxyErrCredentialUnavailable() string { return In(i18n.Locale()).ProxyErrCredentialUnavailable() }
+
+// ProxyErrCredentialUnavailable says "Could not read the proxy password from the system credential store."
+// in the language of msgs.
+//
+// Shown when Git cannot start because the system credential store could not
+// provide the proxy password.
+func (msgs Messages) ProxyErrCredentialUnavailable() string {
+	return Catalog.Format(msgs.locale, "proxyErrCredentialUnavailable", nil)
+}
+
+// ProxyErrPrepare says "Could not prepare the network proxy settings for Git."
+// in the language the app shows.
+//
+// Shown when Git cannot start because preparing the application proxy
+// environment failed.
+func ProxyErrPrepare() string { return In(i18n.Locale()).ProxyErrPrepare() }
+
+// ProxyErrPrepare says "Could not prepare the network proxy settings for Git."
+// in the language of msgs.
+//
+// Shown when Git cannot start because preparing the application proxy
+// environment failed.
+func (msgs Messages) ProxyErrPrepare() string {
+	return Catalog.Format(msgs.locale, "proxyErrPrepare", nil)
+}
+
 // SettingLspServers says "Language Servers"
 // in the language the app shows.
 //

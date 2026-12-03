@@ -273,7 +273,7 @@ func (r *Repo) SubmoduleUpdate(ctx context.Context, o SubmoduleUpdateOptions, pr
 	}
 	return r.write(ctx, func() error {
 		// Unlike fetch/pull/push, progress is an option of the update subcommand.
-		_, err := r.runWith(ctx, commandOptions{progress: progress, env: submodulePathspecEnv}, args...)
+		_, err := r.runWith(ctx, commandOptions{progress: progress, env: submodulePathspecEnv, network: true}, args...)
 		return err
 	})
 }

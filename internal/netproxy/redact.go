@@ -14,8 +14,10 @@ const redactedDiagnostic = "[redacted]"
 const minCredentialFragment = 5
 
 var diagnosticAuthorizationHeader = regexp.MustCompile(`(?i)(?:^|[^a-z0-9!#$%&'*+\-.^_\x60|~])["']?(?:proxy-)?authorization["']?[ \t]*:[ \t]*([^ \t\r\n][^\r\n]*)`)
+var diagnosticURLUserinfo = regexp.MustCompile(`(?i)[a-z][a-z0-9+.-]*://([^[:space:]/?#"<>]+)@`)
 
-// Redact removes proxy endpoints and credentials from diagnostic text.
+// Redact removes known proxy endpoints and credentials, authorization values,
+// and URL userinfo from diagnostic text.
 // Pass complete diagnostic lines. If input was truncated before redaction,
 // use a safe error category for fragments whose origin cannot be determined.
 func Redact(text string, childEnv []string) string {
@@ -61,6 +63,10 @@ func addProxyDiagnosticForms(forms map[string]bool, endpoint string) bool {
 	rawUser, rawPassword, _ := strings.Cut(rawUserinfo, ":")
 	user := u.User.Username()
 	password, hasPassword := u.User.Password()
+	if strings.ContainsAny(user, "\r\n") || strings.ContainsAny(password, "\r\n") {
+		// Parts of a decoded credential can appear on separate diagnostic lines.
+		return false
+	}
 	addDiagnosticForms(forms, user, !hasPassword)
 	addDiagnosticForms(forms, rawUserinfo, true)
 	addDiagnosticForms(forms, u.User.String(), true)
@@ -104,6 +110,10 @@ func redactDiagnosticForms(text string, forms map[string]bool) string {
 	normalized := upperPercentEscapes(text)
 	var spans []diagnosticSpan
 	for _, match := range diagnosticAuthorizationHeader.FindAllStringSubmatchIndex(text, -1) {
+		spans = append(spans, diagnosticSpan{match[2], match[3]})
+	}
+	// Work on the authority so malformed hosts and paths do not prevent masking.
+	for _, match := range diagnosticURLUserinfo.FindAllStringSubmatchIndex(text, -1) {
 		spans = append(spans, diagnosticSpan{match[2], match[3]})
 	}
 	for form := range forms {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"strings"
 )
 
@@ -40,11 +39,7 @@ func (r *Repo) FetchUpstream(ctx context.Context, progress func(string)) error {
 			args = append(args, "--no-write-fetch-head")
 		}
 		args = append(args, "--", remote, "+"+upstream.source+":"+upstream.tracking)
-		err = r.runRemoteCommand(ctx, progress, args...)
-		if missingFetchUpstreamRef(ctx, err, upstream.source) {
-			return ErrNoUpstream
-		}
-		return err
+		return r.runRemoteCommand(ctx, commandOptions{progress: progress, upstreamRef: upstream.source}, args...)
 	})
 }
 
@@ -90,13 +85,9 @@ func (r *Repo) fetchUpstreamTarget(ctx context.Context) (fetchUpstreamTarget, er
 	return fetchUpstreamTarget{}, ErrNoUpstream
 }
 
-func missingFetchUpstreamRef(ctx context.Context, err error, source string) bool {
-	var exit *exec.ExitError
-	if ctx.Err() != nil || errors.Is(err, ErrAuthRequired) || !errors.As(err, &exit) {
-		return false
-	}
+func missingFetchUpstreamRef(stderr, source string) bool {
 	want := "fatal: couldn't find remote ref " + source
-	for line := range strings.Lines(string(exit.Stderr)) {
+	for line := range strings.Lines(stderr) {
 		if strings.TrimRight(line, "\r\n") == want {
 			return true
 		}

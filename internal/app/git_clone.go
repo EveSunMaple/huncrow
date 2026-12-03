@@ -176,6 +176,7 @@ func (w *Workbench) runClone(d *formDialog, s *gitCloneForm) {
 	ctx, cancel := context.WithCancel(w.ctx)
 	d.cancelRunning = cancel
 	path, env, shell := w.set.GitPath, w.processEnv(), w.goos
+	proxy := w.opts.Proxy
 	go func() {
 		defer cancel()
 		var last time.Time
@@ -185,6 +186,7 @@ func (w *Workbench) runClone(d *formDialog, s *gitCloneForm) {
 		}
 		bin, err := gitx.DetectContext(ctx, env, path)
 		if err == nil {
+			bin = bin.WithProxy(proxy)
 			err = bin.Clone(ctx, source, dir, o, func(progress string) {
 				if time.Since(last) >= progressInterval {
 					last = time.Now()
