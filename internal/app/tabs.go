@@ -152,11 +152,12 @@ type docTab struct {
 	loadGen  uint64
 	checkGen uint64
 	pathGen  uint64
-	// saving tells a save is under way; recheck that the file changed on
-	// disk meanwhile.
+	// saving spans formatting and writing; recheck records a disk change
+	// notification received while saving.
 	saving, recheck, saveAgain bool
 	saveErr                    error
 	afterSave                  func(bool)
+	formatting                 tabFormatting
 	// deleted tells the file is gone from disk; conflict that it changed
 	// there while edited, which the banner asks about; force that the
 	// user keeps their version, which the next save writes over the disk's.
@@ -231,6 +232,27 @@ func matchesSavedText(buffer *editor.Buffer, saved string) bool {
 
 func (t *docTab) canSaveOriginal() bool {
 	return t.kind == kindText && t.st != nil && !t.st.ReadOnly && !t.lossy
+}
+
+func (t *docTab) addSaveCallback(done func(bool)) {
+	if done == nil {
+		return
+	}
+	if earlier := t.afterSave; earlier != nil {
+		t.afterSave = func(saved bool) {
+			earlier(saved)
+			done(saved)
+		}
+	} else {
+		t.afterSave = done
+	}
+}
+
+func (t *docTab) finishSave() func(bool) {
+	done := t.afterSave
+	t.afterSave = nil
+	t.saving, t.recheck, t.saveAgain = false, false, false
+	return done
 }
 
 func (t *docTab) needsClosePrompt() bool { return t.dirty() || t.deleted || t.conflict || t.force }

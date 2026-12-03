@@ -288,7 +288,7 @@ func (w *Workbench) applyGitLinesFor(rs *repoState, req gitLineRequest, current 
 	}
 	if t := w.tabFor(req.file); t != nil && (t.dirty() || w.savingTab(t) != nil) {
 		if saving := w.savingTab(t); saving != nil {
-			saving.afterSave = start
+			saving.addSaveCallback(start)
 		} else {
 			w.saveTabAfter(t, false, start)
 		}

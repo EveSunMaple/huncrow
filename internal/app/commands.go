@@ -67,6 +67,9 @@ func (w *Workbench) commands() map[string]func() {
 		"nav.forward":             w.goForward,
 		"editor.suggest":          func() { w.runEditor(editor.ShowCompletions) },
 		"editor.definition":       func() { w.runEditor(editor.GoToDefinition) },
+		actionFormatDocument:      func() { w.runFormatAction(w.activeTab(), actionFormatDocument) },
+		actionFormatSelection:     func() { w.runFormatAction(w.activeTab(), actionFormatSelection) },
+		actionFormatWith:          func() { w.runFormatAction(w.activeTab(), actionFormatWith) },
 
 		actionToggleColumnSelection: w.toggleColumnSelectionMode,
 

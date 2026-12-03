@@ -21,7 +21,10 @@ import (
 func TestKeymapActionCommands(t *testing.T) {
 	w := newTestWorkbench(t, "")
 	// These editor actions are app aliases or operate on workbench state.
-	workbenchActions := []string{"replace", "suggest", "definition", "split", "moveToOtherGroup", "focusOtherGroup", "toggleColumnSelection"}
+	workbenchActions := []string{
+		"replace", "suggest", "definition", "split", "moveToOtherGroup", "focusOtherGroup", "toggleColumnSelection",
+		"format", "formatSelection", "formatWith",
+	}
 	for _, action := range keymap.Actions() {
 		if actionNames[action] == nil || actionName(action) == action {
 			t.Errorf("%s is missing a localized name", action)

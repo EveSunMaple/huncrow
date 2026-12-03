@@ -191,6 +191,9 @@ var actionDefaults = [...]struct {
 	{"editor.moveToBracket", platformKeys{{`mod+shift+\`}, {`ctrl+shift+\`}}, platformKeys{{"ctrl+m"}, {"ctrl+shift+m"}}, editorFocus, false},
 	{"editor.toggleSoftWrap", platformKeys{{"alt+z"}, {"alt+z"}}, platformKeys{}, editorFocus, false},
 	{"editor.toggleColumnSelection", platformKeys{}, platformKeys{{"mod+shift+8"}, {"alt+shift+insert"}}, editorFocus, false},
+	{"editor.format", platformKeys{{"shift+alt+f"}, {"shift+alt+f"}, {"ctrl+shift+i"}}, platformKeys{{"alt+mod+l"}, {"ctrl+alt+l"}}, editorFocus, false},
+	{"editor.formatSelection", platformKeys{{"mod+k mod+f"}, {"ctrl+k ctrl+f"}}, platformKeys{}, editorFocus, false},
+	{"editor.formatWith", platformKeys{}, platformKeys{}, editorFocus, false},
 }
 
 // Presets returns the built-in shortcut layouts in display order.

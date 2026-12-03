@@ -10548,6 +10548,498 @@ func (msgs Messages) EditorMenuToggleComment() string {
 	return Catalog.Format(msgs.locale, "editorMenuToggleComment", nil)
 }
 
+// ActionEditorFormat says "Format Document"
+// in the language the app shows.
+//
+// Command and editor context menu item for formatting the entire document.
+func ActionEditorFormat() string { return In(i18n.Locale()).ActionEditorFormat() }
+
+// ActionEditorFormat says "Format Document"
+// in the language of msgs.
+//
+// Command and editor context menu item for formatting the entire document.
+func (msgs Messages) ActionEditorFormat() string {
+	return Catalog.Format(msgs.locale, "actionEditorFormat", nil)
+}
+
+// ActionEditorFormatSelection says "Format Selection"
+// in the language the app shows.
+//
+// Command and editor context menu item for formatting the selected text.
+func ActionEditorFormatSelection() string { return In(i18n.Locale()).ActionEditorFormatSelection() }
+
+// ActionEditorFormatSelection says "Format Selection"
+// in the language of msgs.
+//
+// Command and editor context menu item for formatting the selected text.
+func (msgs Messages) ActionEditorFormatSelection() string {
+	return Catalog.Format(msgs.locale, "actionEditorFormatSelection", nil)
+}
+
+// ActionEditorFormatWith says "Format With…"
+// in the language the app shows.
+//
+// Command and editor context menu item for choosing a formatter once.
+func ActionEditorFormatWith() string { return In(i18n.Locale()).ActionEditorFormatWith() }
+
+// ActionEditorFormatWith says "Format With…"
+// in the language of msgs.
+//
+// Command and editor context menu item for choosing a formatter once.
+func (msgs Messages) ActionEditorFormatWith() string {
+	return Catalog.Format(msgs.locale, "actionEditorFormatWith", nil)
+}
+
+// FormatPickerTitle says "Choose a Formatter"
+// in the language the app shows.
+//
+// Title and search placeholder of the formatter picker.
+func FormatPickerTitle() string { return In(i18n.Locale()).FormatPickerTitle() }
+
+// FormatPickerTitle says "Choose a Formatter"
+// in the language of msgs.
+//
+// Title and search placeholder of the formatter picker.
+func (msgs Messages) FormatPickerTitle() string {
+	return Catalog.Format(msgs.locale, "formatPickerTitle", nil)
+}
+
+// FormatPickerNoMatches says "No matching formatters"
+// in the language the app shows.
+//
+// Empty result in the formatter picker.
+func FormatPickerNoMatches() string { return In(i18n.Locale()).FormatPickerNoMatches() }
+
+// FormatPickerNoMatches says "No matching formatters"
+// in the language of msgs.
+//
+// Empty result in the formatter picker.
+func (msgs Messages) FormatPickerNoMatches() string {
+	return Catalog.Format(msgs.locale, "formatPickerNoMatches", nil)
+}
+
+// FormatPickerConfirm says "{keys} Format"
+// in the language the app shows.
+//
+// Keyboard hint confirming a format choice.
+func FormatPickerConfirm(keys string) string { return In(i18n.Locale()).FormatPickerConfirm(keys) }
+
+// FormatPickerConfirm says "{keys} Format"
+// in the language of msgs.
+//
+// Keyboard hint confirming a format choice.
+func (msgs Messages) FormatPickerConfirm(keys string) string {
+	return Catalog.Format(msgs.locale, "formatPickerConfirm", map[string]any{"keys": keys})
+}
+
+// FormatLanguageServer says "Language Server"
+// in the language the app shows.
+//
+// Label for a language server used as a formatter.
+func FormatLanguageServer() string { return In(i18n.Locale()).FormatLanguageServer() }
+
+// FormatLanguageServer says "Language Server"
+// in the language of msgs.
+//
+// Label for a language server used as a formatter.
+func (msgs Messages) FormatLanguageServer() string {
+	return Catalog.Format(msgs.locale, "formatLanguageServer", nil)
+}
+
+// FormatLanguageServerNamed says "Language Server ({name})"
+// in the language the app shows.
+//
+// Label for a named language server used as a formatter.
+func FormatLanguageServerNamed(name string) string {
+	return In(i18n.Locale()).FormatLanguageServerNamed(name)
+}
+
+// FormatLanguageServerNamed says "Language Server ({name})"
+// in the language of msgs.
+//
+// Label for a named language server used as a formatter.
+func (msgs Messages) FormatLanguageServerNamed(name string) string {
+	return Catalog.Format(msgs.locale, "formatLanguageServerNamed", map[string]any{"name": name})
+}
+
+// FormatErrorNoFile says "Open a saved text file to format it."
+// in the language the app shows.
+//
+// Formatting command feedback when there is no saved file to edit.
+func FormatErrorNoFile() string { return In(i18n.Locale()).FormatErrorNoFile() }
+
+// FormatErrorNoFile says "Open a saved text file to format it."
+// in the language of msgs.
+//
+// Formatting command feedback when there is no saved file to edit.
+func (msgs Messages) FormatErrorNoFile() string {
+	return Catalog.Format(msgs.locale, "formatErrorNoFile", nil)
+}
+
+// FormatErrorReadOnly says "Formatting is unavailable in read-only editors and previews."
+// in the language the app shows.
+//
+// Formatting command feedback for a read-only or preview editor.
+func FormatErrorReadOnly() string { return In(i18n.Locale()).FormatErrorReadOnly() }
+
+// FormatErrorReadOnly says "Formatting is unavailable in read-only editors and previews."
+// in the language of msgs.
+//
+// Formatting command feedback for a read-only or preview editor.
+func (msgs Messages) FormatErrorReadOnly() string {
+	return Catalog.Format(msgs.locale, "formatErrorReadOnly", nil)
+}
+
+// FormatErrorLossy says "This file could not be decoded without data loss."
+// in the language the app shows.
+//
+// Formatting command feedback for a file decoded with data loss.
+func FormatErrorLossy() string { return In(i18n.Locale()).FormatErrorLossy() }
+
+// FormatErrorLossy says "This file could not be decoded without data loss."
+// in the language of msgs.
+//
+// Formatting command feedback for a file decoded with data loss.
+func (msgs Messages) FormatErrorLossy() string {
+	return Catalog.Format(msgs.locale, "formatErrorLossy", nil)
+}
+
+// FormatErrorUnavailable says "Formatting is unavailable in this editor."
+// in the language the app shows.
+//
+// Formatting command feedback for an unsupported editor type.
+func FormatErrorUnavailable() string { return In(i18n.Locale()).FormatErrorUnavailable() }
+
+// FormatErrorUnavailable says "Formatting is unavailable in this editor."
+// in the language of msgs.
+//
+// Formatting command feedback for an unsupported editor type.
+func (msgs Messages) FormatErrorUnavailable() string {
+	return Catalog.Format(msgs.locale, "formatErrorUnavailable", nil)
+}
+
+// FormatErrorOff says "Formatting is turned off for this file."
+// in the language the app shows.
+//
+// Formatting command feedback when the configured formatter is off.
+func FormatErrorOff() string { return In(i18n.Locale()).FormatErrorOff() }
+
+// FormatErrorOff says "Formatting is turned off for this file."
+// in the language of msgs.
+//
+// Formatting command feedback when the configured formatter is off.
+func (msgs Messages) FormatErrorOff() string {
+	return Catalog.Format(msgs.locale, "formatErrorOff", nil)
+}
+
+// FormatErrorNoFormatter says "No formatter is available for {fileType}."
+// in the language the app shows.
+//
+// Formatting command feedback when no formatter supports the file type.
+func FormatErrorNoFormatter(fileType string) string {
+	return In(i18n.Locale()).FormatErrorNoFormatter(fileType)
+}
+
+// FormatErrorNoFormatter says "No formatter is available for {fileType}."
+// in the language of msgs.
+//
+// Formatting command feedback when no formatter supports the file type.
+func (msgs Messages) FormatErrorNoFormatter(fileType string) string {
+	return Catalog.Format(msgs.locale, "formatErrorNoFormatter", map[string]any{"fileType": fileType})
+}
+
+// FormatErrorFormatterNotFound says "The configured formatter {name} could not be found."
+// in the language the app shows.
+//
+// Formatting command feedback for a missing configured formatter.
+func FormatErrorFormatterNotFound(name string) string {
+	return In(i18n.Locale()).FormatErrorFormatterNotFound(name)
+}
+
+// FormatErrorFormatterNotFound says "The configured formatter {name} could not be found."
+// in the language of msgs.
+//
+// Formatting command feedback for a missing configured formatter.
+func (msgs Messages) FormatErrorFormatterNotFound(name string) string {
+	return Catalog.Format(msgs.locale, "formatErrorFormatterNotFound", map[string]any{"name": name})
+}
+
+// FormatErrorFormatterDisabled says "The configured formatter {name} is disabled."
+// in the language the app shows.
+//
+// Formatting command feedback for a disabled configured formatter.
+func FormatErrorFormatterDisabled(name string) string {
+	return In(i18n.Locale()).FormatErrorFormatterDisabled(name)
+}
+
+// FormatErrorFormatterDisabled says "The configured formatter {name} is disabled."
+// in the language of msgs.
+//
+// Formatting command feedback for a disabled configured formatter.
+func (msgs Messages) FormatErrorFormatterDisabled(name string) string {
+	return Catalog.Format(msgs.locale, "formatErrorFormatterDisabled", map[string]any{"name": name})
+}
+
+// FormatErrorServerUnavailable says "Language server formatting is unavailable for this file."
+// in the language the app shows.
+//
+// Formatting command feedback when the default language server cannot
+// format the file.
+func FormatErrorServerUnavailable() string { return In(i18n.Locale()).FormatErrorServerUnavailable() }
+
+// FormatErrorServerUnavailable says "Language server formatting is unavailable for this file."
+// in the language of msgs.
+//
+// Formatting command feedback when the default language server cannot
+// format the file.
+func (msgs Messages) FormatErrorServerUnavailable() string {
+	return Catalog.Format(msgs.locale, "formatErrorServerUnavailable", nil)
+}
+
+// FormatErrorNoRange says "This file’s language server does not support formatting a selection."
+// in the language the app shows.
+//
+// Formatting command feedback when range formatting is unsupported.
+func FormatErrorNoRange() string { return In(i18n.Locale()).FormatErrorNoRange() }
+
+// FormatErrorNoRange says "This file’s language server does not support formatting a selection."
+// in the language of msgs.
+//
+// Formatting command feedback when range formatting is unsupported.
+func (msgs Messages) FormatErrorNoRange() string {
+	return Catalog.Format(msgs.locale, "formatErrorNoRange", nil)
+}
+
+// FormatErrorNoSelection says "Select text to format first."
+// in the language the app shows.
+//
+// Formatting command feedback when the main selection is empty.
+func FormatErrorNoSelection() string { return In(i18n.Locale()).FormatErrorNoSelection() }
+
+// FormatErrorNoSelection says "Select text to format first."
+// in the language of msgs.
+//
+// Formatting command feedback when the main selection is empty.
+func (msgs Messages) FormatErrorNoSelection() string {
+	return Catalog.Format(msgs.locale, "formatErrorNoSelection", nil)
+}
+
+// FormatErrorNoAlternative says "There is only one formatter available for this file."
+// in the language the app shows.
+//
+// Formatting command feedback when there is no alternative formatter.
+func FormatErrorNoAlternative() string { return In(i18n.Locale()).FormatErrorNoAlternative() }
+
+// FormatErrorNoAlternative says "There is only one formatter available for this file."
+// in the language of msgs.
+//
+// Formatting command feedback when there is no alternative formatter.
+func (msgs Messages) FormatErrorNoAlternative() string {
+	return Catalog.Format(msgs.locale, "formatErrorNoAlternative", nil)
+}
+
+// FormatErrorTargetChanged says "The file changed or closed while choosing a formatter."
+// in the language the app shows.
+//
+// Formatting command feedback when the file identity changes while the
+// picker is open.
+func FormatErrorTargetChanged() string { return In(i18n.Locale()).FormatErrorTargetChanged() }
+
+// FormatErrorTargetChanged says "The file changed or closed while choosing a formatter."
+// in the language of msgs.
+//
+// Formatting command feedback when the file identity changes while the
+// picker is open.
+func (msgs Messages) FormatErrorTargetChanged() string {
+	return Catalog.Format(msgs.locale, "formatErrorTargetChanged", nil)
+}
+
+// FormatErrorChoiceUnavailable says "{name} is no longer available for this file."
+// in the language the app shows.
+//
+// Formatting command feedback when a picked formatter is no longer
+// available.
+func FormatErrorChoiceUnavailable(name string) string {
+	return In(i18n.Locale()).FormatErrorChoiceUnavailable(name)
+}
+
+// FormatErrorChoiceUnavailable says "{name} is no longer available for this file."
+// in the language of msgs.
+//
+// Formatting command feedback when a picked formatter is no longer
+// available.
+func (msgs Messages) FormatErrorChoiceUnavailable(name string) string {
+	return Catalog.Format(msgs.locale, "formatErrorChoiceUnavailable", map[string]any{"name": name})
+}
+
+// FormatErrorFailed says "{tool} failed to format the file ({reason})"
+// in the language the app shows.
+//
+// Short notification for a failed formatting attempt.
+func FormatErrorFailed(tool string, reason string) string {
+	return In(i18n.Locale()).FormatErrorFailed(tool, reason)
+}
+
+// FormatErrorFailed says "{tool} failed to format the file ({reason})"
+// in the language of msgs.
+//
+// Short notification for a failed formatting attempt.
+func (msgs Messages) FormatErrorFailed(tool string, reason string) string {
+	return Catalog.Format(msgs.locale, "formatErrorFailed", map[string]any{"tool": tool, "reason": reason})
+}
+
+// FormatErrorTimeout says "timed out"
+// in the language the app shows.
+//
+// Formatting failure reason when a request times out.
+func FormatErrorTimeout() string { return In(i18n.Locale()).FormatErrorTimeout() }
+
+// FormatErrorTimeout says "timed out"
+// in the language of msgs.
+//
+// Formatting failure reason when a request times out.
+func (msgs Messages) FormatErrorTimeout() string {
+	return Catalog.Format(msgs.locale, "formatErrorTimeout", nil)
+}
+
+// FormatErrorLSPPending says "The language server is not ready to format this file."
+// in the language the app shows.
+//
+// Notification when the language server did not become ready before the
+// formatting deadline.
+func FormatErrorLSPPending() string { return In(i18n.Locale()).FormatErrorLSPPending() }
+
+// FormatErrorLSPPending says "The language server is not ready to format this file."
+// in the language of msgs.
+//
+// Notification when the language server did not become ready before the
+// formatting deadline.
+func (msgs Messages) FormatErrorLSPPending() string {
+	return Catalog.Format(msgs.locale, "formatErrorLSPPending", nil)
+}
+
+// FormatErrorUnsupported says "formatting is unsupported"
+// in the language the app shows.
+//
+// Formatting failure reason when a language server does not support the
+// requested operation.
+func FormatErrorUnsupported() string { return In(i18n.Locale()).FormatErrorUnsupported() }
+
+// FormatErrorUnsupported says "formatting is unsupported"
+// in the language of msgs.
+//
+// Formatting failure reason when a language server does not support the
+// requested operation.
+func (msgs Messages) FormatErrorUnsupported() string {
+	return Catalog.Format(msgs.locale, "formatErrorUnsupported", nil)
+}
+
+// FormatErrorExternalExit says "exited with code {code}"
+// in the language the app shows.
+//
+// Formatting failure reason when a formatter exits with a nonzero code.
+func FormatErrorExternalExit(code int) string { return In(i18n.Locale()).FormatErrorExternalExit(code) }
+
+// FormatErrorExternalExit says "exited with code {code}"
+// in the language of msgs.
+//
+// Formatting failure reason when a formatter exits with a nonzero code.
+func (msgs Messages) FormatErrorExternalExit(code int) string {
+	return Catalog.Format(msgs.locale, "formatErrorExternalExit", map[string]any{"code": code})
+}
+
+// FormatErrorExecutableMissing says "executable not found"
+// in the language the app shows.
+//
+// Formatting failure reason when an external formatter cannot be found on
+// PATH.
+func FormatErrorExecutableMissing() string { return In(i18n.Locale()).FormatErrorExecutableMissing() }
+
+// FormatErrorExecutableMissing says "executable not found"
+// in the language of msgs.
+//
+// Formatting failure reason when an external formatter cannot be found on
+// PATH.
+func (msgs Messages) FormatErrorExecutableMissing() string {
+	return Catalog.Format(msgs.locale, "formatErrorExecutableMissing", nil)
+}
+
+// FormatErrorEmptyOutput says "returned empty output"
+// in the language the app shows.
+//
+// Formatting failure reason when a formatter returns empty output for a
+// nonempty file.
+func FormatErrorEmptyOutput() string { return In(i18n.Locale()).FormatErrorEmptyOutput() }
+
+// FormatErrorEmptyOutput says "returned empty output"
+// in the language of msgs.
+//
+// Formatting failure reason when a formatter returns empty output for a
+// nonempty file.
+func (msgs Messages) FormatErrorEmptyOutput() string {
+	return Catalog.Format(msgs.locale, "formatErrorEmptyOutput", nil)
+}
+
+// FormatErrorUnexpected says "see the Output panel for details"
+// in the language the app shows.
+//
+// Generic formatting failure reason when the output panel contains the
+// details.
+func FormatErrorUnexpected() string { return In(i18n.Locale()).FormatErrorUnexpected() }
+
+// FormatErrorUnexpected says "see the Output panel for details"
+// in the language of msgs.
+//
+// Generic formatting failure reason when the output panel contains the
+// details.
+func (msgs Messages) FormatErrorUnexpected() string {
+	return Catalog.Format(msgs.locale, "formatErrorUnexpected", nil)
+}
+
+// FormatErrorRestricted says "Trust this workspace to use external formatters."
+// in the language the app shows.
+//
+// Formatting feedback when the workspace is not trusted.
+func FormatErrorRestricted() string { return In(i18n.Locale()).FormatErrorRestricted() }
+
+// FormatErrorRestricted says "Trust this workspace to use external formatters."
+// in the language of msgs.
+//
+// Formatting feedback when the workspace is not trusted.
+func (msgs Messages) FormatErrorRestricted() string {
+	return Catalog.Format(msgs.locale, "formatErrorRestricted", nil)
+}
+
+// FormatLogDiscarded says "Discarded formatting result for {path} because the document changed."
+// in the language the app shows.
+//
+// Output line when formatting results are no longer current.
+func FormatLogDiscarded(path string) string { return In(i18n.Locale()).FormatLogDiscarded(path) }
+
+// FormatLogDiscarded says "Discarded formatting result for {path} because the document changed."
+// in the language of msgs.
+//
+// Output line when formatting results are no longer current.
+func (msgs Messages) FormatLogDiscarded(path string) string {
+	return Catalog.Format(msgs.locale, "formatLogDiscarded", map[string]any{"path": path})
+}
+
+// FormatLogFailure says "Formatting {path} with {tool} failed. {detail}"
+// in the language the app shows.
+//
+// Output line recording a formatting failure and its detailed diagnostics.
+func FormatLogFailure(path string, tool string, detail string) string {
+	return In(i18n.Locale()).FormatLogFailure(path, tool, detail)
+}
+
+// FormatLogFailure says "Formatting {path} with {tool} failed. {detail}"
+// in the language of msgs.
+//
+// Output line recording a formatting failure and its detailed diagnostics.
+func (msgs Messages) FormatLogFailure(path string, tool string, detail string) string {
+	return Catalog.Format(msgs.locale, "formatLogFailure", map[string]any{"path": path, "tool": tool, "detail": detail})
+}
+
 // EditorMenuSelection says "Selection"
 // in the language the app shows.
 //

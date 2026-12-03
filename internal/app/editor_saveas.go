@@ -73,11 +73,14 @@ func (w *Workbench) saveAsPicked(t *docTab, source reloadSnapshot, path string, 
 
 func (w *Workbench) endSaveAs(t *docTab) {
 	recheck := t.recheck
-	t.saving, t.recheck, t.saveAgain = false, false, false
+	done := t.finishSave()
 	if recheck && w.hasTab(t) {
 		w.check(t)
 	}
 	w.continueClose()
+	if done != nil {
+		done(false)
+	}
 }
 
 func (w *Workbench) reportSaveAsFailure(name string, err error) {

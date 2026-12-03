@@ -76,6 +76,8 @@ func (w *Workbench) editorContextMenuEntries(t *docTab) []menuEntry {
 			Shortcut: w.shortcut("editor.toggleComment").Text,
 			Do:       runCmd(editor.ToggleComment),
 		})
+		entries = append(entries, menuEntry{Sep: true})
+		entries = append(entries, w.formatMenuEntries(t)...)
 	}
 
 	entries = append(entries, menuEntry{

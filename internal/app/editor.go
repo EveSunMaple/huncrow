@@ -504,7 +504,23 @@ func (w *Workbench) saveTab(t *docTab, forceWrite bool) {
 	w.saveTabAfter(t, forceWrite, nil)
 }
 
+type saveSource uint8
+
+const (
+	saveRequested saveSource = iota
+	saveAfterDelay
+	saveForceWrite
+)
+
 func (w *Workbench) saveTabAfter(t *docTab, forceWrite bool, done func(bool)) {
+	source := saveRequested
+	if forceWrite {
+		source = saveForceWrite
+	}
+	w.saveTabFrom(t, source, done)
+}
+
+func (w *Workbench) saveTabFrom(t *docTab, source saveSource, done func(bool)) {
 	fail := func() {
 		if done != nil {
 			done(false)
@@ -515,8 +531,9 @@ func (w *Workbench) saveTabAfter(t *docTab, forceWrite bool, done func(bool)) {
 		fail()
 		return
 	}
+	saving := w.savingTab(t)
 	if !t.canSaveOriginal() || (t.conflict && !t.deleted) ||
-		(!forceWrite && !t.dirty() && !t.deleted && !t.force) {
+		(saving == nil && source != saveForceWrite && !t.dirty() && !t.deleted && !t.force) {
 		fail()
 		return
 	}
@@ -525,19 +542,46 @@ func (w *Workbench) saveTabAfter(t *docTab, forceWrite bool, done func(bool)) {
 		fail()
 		return
 	}
-	if saving := w.savingTab(t); saving != nil {
-		saving.saveAgain = saving.saveAgain || forceWrite
-		if done != nil {
-			saving.afterSave = done
-		}
+	if saving != nil {
+		saving.saveAgain = saving.saveAgain || source == saveForceWrite
+		saving.addSaveCallback(done)
 		return
 	}
 	t.saving = true
 	t.afterSave = done
-	t.preview = false
+	w.formatAndWriteTab(t, source)
+}
+
+func (w *Workbench) formatAndWriteTab(t *docTab, source saveSource) {
 	before := snapshotReload(t)
+	if source == saveRequested && w.set.EditorFormatOnSave && t.dirty() && formatEligible(t) {
+		resolution, _ := w.formatResolution(t)
+		if !resolution.Off && resolution.Chosen != nil {
+			w.startFormat(t, *resolution.Chosen, nil, func() { w.writeAfterFormat(t, before) })
+			return
+		}
+		if resolution.Err != nil {
+			w.reportFormatResolutionError(t, resolution, true)
+		}
+	}
+	t.preview = false
+	w.writeTab(t, before)
+}
+
+func (w *Workbench) writeAfterFormat(t *docTab, before reloadSnapshot) {
+	if w.shutDown || !w.isSameDocument(t, before) || t.loadGen != before.loadGen || t.stamp != before.stamp ||
+		!t.canSaveOriginal() || t.conflict && !t.deleted || w.tree.changingPath(t.path) {
+		w.cancelTabSave(t)
+		return
+	}
+	w.writeTab(t, snapshotReload(t))
+}
+
+func (w *Workbench) writeTab(t *docTab, before reloadSnapshot) {
+	// The snapshot incorporates any encoding requested while formatting.
+	t.saveAgain = false
 	result := w.prepareSave(t, before)
-	expect := t.stamp
+	expect := before.stamp
 	if t.deleted && before.file.Workspace == nil {
 		expect = document.Stamp{}
 	}
@@ -587,10 +631,24 @@ func (w *Workbench) isSameDocument(t *docTab, before reloadSnapshot) bool {
 	return w.hasTab(t) && t.path == before.path && t.pathGen == before.pathGen && t.st == before.st
 }
 
+func (w *Workbench) cancelTabSave(t *docTab) {
+	done := t.finishSave()
+	w.abortClose(t)
+	if !w.shutDown && w.hasTab(t) {
+		w.check(t)
+	}
+	if done != nil {
+		done(false)
+	}
+}
+
 func (w *Workbench) saved(t *docTab, result saveResult) {
 	before := result.before
-	current := w.isSameDocument(t, before)
-	if current && t.recheck && result.err == nil && result.verifyErr == nil && result.diskState == document.Unchanged {
+	if !w.isSameDocument(t, before) {
+		w.cancelTabSave(t)
+		return
+	}
+	if t.recheck && result.err == nil && result.verifyErr == nil && result.diskState == document.Unchanged {
 		t.recheck = false
 		go func() {
 			result.diskState, result.verifyErr = before.file.Check(result.stamp)
@@ -598,21 +656,14 @@ func (w *Workbench) saved(t *docTab, result saveResult) {
 		}()
 		return
 	}
-	done := t.afterSave
-	t.afterSave = nil
-	saved := false
-	if done != nil {
-		defer func() { done(saved) }()
-	}
 	again, recheck := t.saveAgain, t.recheck
-	t.saving, t.saveAgain, t.recheck = false, false, false
-	if !current {
-		w.abortClose(t)
-		if w.hasTab(t) {
-			w.check(t)
+	done := t.finishSave()
+	saved := false
+	defer func() {
+		if done != nil {
+			done(saved)
 		}
-		return
-	}
+	}()
 	if result.err != nil {
 		w.saveFailed(t, result.err)
 		if recheck {
@@ -632,9 +683,11 @@ func (w *Workbench) saved(t *docTab, result saveResult) {
 	case document.Modified:
 		w.markDiskConflict(t)
 	default:
-		saved = !t.dirty()
-		if again {
-			w.save(t)
+		if again && t.dirty() {
+			w.saveTabAfter(t, true, done)
+			done = nil
+		} else {
+			saved = !t.dirty()
 		}
 	}
 	w.continueClose()

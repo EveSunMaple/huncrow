@@ -111,7 +111,7 @@ func (w *Workbench) runAutoSave(buf *editor.Buffer, job *autoSaveJob) {
 	t := job.tab
 	if w.set.FilesAutoSave == autoSaveAfterDelay && job.delay == time.Duration(w.set.FilesAutoSaveDelay)*time.Millisecond &&
 		w.hasTab(t) && w.canAutoSave(t) && sameAutoSaveRevision(job.before, snapshotReload(t)) {
-		w.save(t)
+		w.saveTabFrom(t, saveAfterDelay, nil)
 	}
 }
 

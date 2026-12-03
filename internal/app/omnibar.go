@@ -46,6 +46,7 @@ const (
 	pickLocale
 	pickProject
 	pickWSL
+	pickFormatter
 )
 
 // omniState is the omnibar: open over its entry, the text typed, and the
@@ -65,6 +66,8 @@ type omniState struct {
 	sel        int
 	list       ui.ListState
 	items      []omniItem
+	// formatChoices captures the tab and formatter identities when the picker opens.
+	formatChoices []omniItem
 	// built is the text and picker the items were made for; gen orders
 	// the lookups of files in the background.
 	built string
@@ -110,6 +113,7 @@ func (w *Workbench) openOmni(text string) {
 	w.lsp.defPicker.open = false
 	o := &w.omni
 	o.open, o.text, o.placed, o.picker, o.sel = true, text, false, pickNone, 0
+	o.formatChoices = nil
 	o.filesMode = false
 	o.focusInput = true
 	o.stale = true
@@ -129,6 +133,9 @@ func (w *Workbench) openPicker(p omniPicker) {
 }
 
 func (w *Workbench) closeOmni() {
+	if w.omni.picker == pickFormatter {
+		w.omni.items, w.omni.formatChoices = nil, nil
+	}
 	w.omni.open = false
 	w.omni.filesMode = false
 	w.omni.focusInput = false
@@ -184,6 +191,10 @@ func (w *Workbench) refreshOmni() {
 	text := o.text
 	var items []omniItem
 	switch {
+	case o.picker == pickFormatter:
+		items := w.formatPickerItems(text)
+		w.setOmniItemsAt(items, slices.IndexFunc(items, func(it omniItem) bool { return it.on }))
+		return
 	case o.picker != pickNone:
 		o.filesMode = false
 		items = w.pickerItems(text)
@@ -765,7 +776,7 @@ func (w *Workbench) omniPanel(c *ui.Context, p *theme.Palette, entry ui.Element)
 	ui.Overlay(c, func() {
 		panel := ui.Column(c.Key("omni-panel")).AttachTo(entry, ui.AnchorTop, ui.AnchorTop).
 			Width(theme.OmniPanelWidth).AlignItems(ui.Stretch).Background(p.Elev).Border(theme.Hairline, p.Line).
-			Radius(theme.RadiusXL).Clip().Role(ui.RoleDialog).Label(locales.OmnibarPlaceholder())
+			Radius(theme.RadiusXL).Clip().Role(ui.RoleDialog).Label(w.omniPlaceholder())
 		theme.ShadowPopover.On(panel, p)
 		panel.Children(func() {
 			w.omniInput(c, p)
@@ -779,17 +790,24 @@ func (w *Workbench) omniPanel(c *ui.Context, p *theme.Palette, entry ui.Element)
 	})
 }
 
+func (w *Workbench) omniPlaceholder() string {
+	switch w.omni.picker {
+	case pickTheme:
+		return locales.CommandPickTheme()
+	case pickLocale:
+		return locales.CommandPickLocale()
+	case pickProject:
+		return locales.OmniProjectPlaceholder()
+	case pickFormatter:
+		return locales.FormatPickerTitle()
+	default:
+		return locales.OmnibarPlaceholder()
+	}
+}
+
 func (w *Workbench) omniInput(c *ui.Context, p *theme.Palette) {
 	o := &w.omni
-	placeholder := locales.OmnibarPlaceholder()
-	switch o.picker {
-	case pickTheme:
-		placeholder = locales.CommandPickTheme()
-	case pickLocale:
-		placeholder = locales.CommandPickLocale()
-	case pickProject:
-		placeholder = locales.OmniProjectPlaceholder()
-	}
+	placeholder := w.omniPlaceholder()
 	ui.Row(c).Height(theme.OmniInputHeight).Padding(0, theme.Space12).Gap(theme.Space8).Children(func() {
 		ui.Icon(c, icons.Search).FontSize(theme.IconSize).TextColor(p.Text3)
 		in := ui.TextInputBase(c.Key("omni-input"), &o.text).Bind(&o.input).Grow(1).MinWidth(0).
@@ -853,7 +871,7 @@ func (w *Workbench) omniList(c *ui.Context, p *theme.Palette) {
 	items := o.items
 	ui.List(c.Key("omni-list"), &o.list, len(items)).MaxHeight(theme.OmniListMax).
 		Padding(theme.Space4, theme.ScrollbarGutter, theme.Space4, theme.Space4).
-		KeepFocus().Label(locales.OmnibarPlaceholder()).Rows(func(row ui.ListRow) {
+		KeepFocus().Label(w.omniPlaceholder()).Rows(func(row ui.ListRow) {
 		c := row.Context
 		idx := row.Index
 		it := items[idx]
@@ -869,6 +887,9 @@ func (w *Workbench) omniList(c *ui.Context, p *theme.Palette) {
 		if it.tooltip != "" {
 			b.Tooltip(it.tooltip)
 		}
+		if o.picker == pickFormatter && it.on {
+			b.Current(ui.CurrentItem)
+		}
 		if !it.disabled {
 			b.Cursor(ui.CursorPointer)
 		}
@@ -878,7 +899,7 @@ func (w *Workbench) omniList(c *ui.Context, p *theme.Palette) {
 		color, iconColor := p.Text, p.Text3
 		if it.disabled {
 			color = p.Text3
-		} else if idx == o.sel {
+		} else if idx == o.sel || (o.picker == pickFormatter && it.on) {
 			b.Background(p.Select)
 			color, iconColor = p.AccentText, p.AccentText
 		}
@@ -973,12 +994,16 @@ func (w *Workbench) omniFooter(c *ui.Context, p *theme.Palette) {
 		BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(p.Line).FontSize(theme.FontCaption).TextColor(p.Text3).
 		KeepFocus().Children(func() {
 		ui.Text(c, locales.OmniFooterChoose(keys("up")+keys("down"))).SingleLine()
-		ui.Text(c, locales.OmniFooterOpen(keys("enter"))).SingleLine()
-		side := locales.OmniFooterSide(keys("mod+enter"))
-		if w.omni.picker == pickProject {
-			side = locales.OmniFooterNewWindow(keys("mod+enter"))
+		if w.omni.picker == pickFormatter {
+			ui.Text(c, locales.FormatPickerConfirm(keys("enter"))).SingleLine()
+		} else {
+			ui.Text(c, locales.OmniFooterOpen(keys("enter"))).SingleLine()
+			side := locales.OmniFooterSide(keys("mod+enter"))
+			if w.omni.picker == pickProject {
+				side = locales.OmniFooterNewWindow(keys("mod+enter"))
+			}
+			ui.Text(c, side).SingleLine()
 		}
-		ui.Text(c, side).SingleLine()
 		ui.Spacer(c)
 		ui.Text(c, locales.OmniFooterClose(keys("escape"))).SingleLine()
 	})
