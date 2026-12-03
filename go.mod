@@ -33,4 +33,4 @@ require (
 	golang.org/x/crypto v0.57.0 // indirect
 )
 
-replace github.com/zkrebbekx/go-mermaid => github.com/Licoy/go-mermaid-huncrow v0.0.0-20261203020900-427bb4afac49
+replace github.com/zkrebbekx/go-mermaid => github.com/Licoy/go-mermaid-huncrow v0.0.0-20261203021940-31c82bf2a04e
