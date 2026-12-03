@@ -335,7 +335,11 @@ func (t *docTab) syncGitEditorInlays() {
 func (w *Workbench) codeEditorView(c *ui.Context, p *theme.Palette, t *docTab, key string) {
 	w.syncEditorBlame(c, t)
 	drawEditor := func() {
+		t.findBarSeen = false
 		editor.View(c.Key(key), t.st).Bind(&t.editorHandle).Grow(1).MinHeight(0).MinWidth(0)
+		if !t.findBarSeen {
+			t.findBarWasOpen = false
+		}
 		t.editorBounds = t.editorHandle.Bounds(c)
 		if t.focusEditor {
 			t.focusEditor = false

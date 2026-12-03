@@ -157,6 +157,9 @@ type docTab struct {
 	mdAnchorVer        uint64
 	mdSyncSuppress     bool
 	focusEditor        bool
+	findBarHandle      ui.Handle
+	findBarSeen        bool
+	findBarWasOpen     bool
 
 	// Per-tab cached document structure (Markdown headings or LSP symbols).
 	structure tabStructureState

@@ -104,6 +104,11 @@ func (w *Workbench) runEditorCommand(t *docTab, cmd editor.Command) bool {
 		if w.pasteEditorBlock(t, w.services.ReadClipboard()) {
 			return true
 		}
+	case editor.Find, editor.FindReplace:
+		t.focusEditor = false
+		if w.focusGroupPending == t.group+1 {
+			w.focusGroupPending = 0
+		}
 	}
 	return st.Run(cmd)
 }

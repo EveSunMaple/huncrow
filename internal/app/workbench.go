@@ -470,10 +470,24 @@ func (w *Workbench) stopWindowCallbacks() {
 // built element's state.parent is still 0, so rootHandle.FocusWithin(c) returns
 // false even after applyFocusRequests focuses it.
 func (w *Workbench) focusControl(c *ui.Context, h *ui.Handle) {
+	w.requestControlFocus(c, h, false)
+}
+
+// selectAllControl requests focus with full selection for a text control inside
+// rootHandle and tracks its handle until the frame commits.
+func (w *Workbench) selectAllControl(c *ui.Context, h *ui.Handle) {
+	w.requestControlFocus(c, h, true)
+}
+
+func (w *Workbench) requestControlFocus(c *ui.Context, h *ui.Handle, selectAll bool) {
 	if h == nil {
 		return
 	}
-	h.Focus(c)
+	if selectAll {
+		h.SelectAll(c)
+	} else {
+		h.Focus(c)
+	}
 	w.pendingFocus = *h
 }
 
@@ -611,10 +625,15 @@ func (w *Workbench) updateLive(fn func()) {
 }
 
 // pickView is a click on a view's rail button: it shows the view in the
-// left panel, or hides the panel when it shows it already.
+// left panel, or hides the panel when it shows it already. Opening search via
+// the rail focuses its query input just like the Search shortcut.
 func (w *Workbench) pickView(v leftView) {
 	if w.leftOpen && w.view == v {
 		w.leftOpen = false
+		return
+	}
+	if v == viewSearch {
+		w.focusSearch()
 		return
 	}
 	w.showView(v)

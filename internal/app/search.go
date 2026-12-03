@@ -361,8 +361,7 @@ func (w *Workbench) searchBox(c *ui.Context, p *theme.Palette) {
 					PlaceholderColor(p.Text3).Label(locales.SearchPlaceholder())
 				if s.focus {
 					s.focus = false
-					s.queryIn.Focus(c)
-					s.queryIn.SelectAll(c)
+					w.selectAllControl(c, &s.queryIn)
 				}
 				if in.Submitted() {
 					w.runSearch()
@@ -630,12 +629,15 @@ func previewParts(m search.Match) (before, match, after string) {
 	return trimmed, match, after
 }
 
-// openMatch opens path, in the preview tab unless pinned, and selects the
-// match.
+// openMatch opens path, in the preview tab unless pinned, selects the match,
+// and moves focus into the editor when opening a match with Enter.
 func (w *Workbench) openMatch(path string, m search.Match, preview bool) {
 	t := w.openFile(path, preview)
 	if t == nil {
 		return
+	}
+	if !preview && (t.kind == kindLoading || (t.kind == kindText && t.mdMode != mdModePreview)) {
+		t.focusEditor = true
 	}
 	pos := editor.Pos{Line: m.Line, Col: m.Col}
 	if t.st != nil && t.kind == kindText {

@@ -780,6 +780,17 @@ func (w *Workbench) configure(t *docTab, p *theme.Palette) {
 		t.colSel.reset()
 	}
 	st.Theme = w.editorTheme(p)
+	if st.RenderFindBar == nil {
+		st.RenderFindBar = func(c *ui.Context, bar ui.Element, f *editor.FindBar) {
+			t.findBarSeen = true
+			bar.Bind(&t.findBarHandle)
+			if !t.findBarWasOpen {
+				t.findBarWasOpen = true
+				w.pendingFocus = t.findBarHandle
+			}
+			editor.DefaultFindBar(c, bar, f)
+		}
+	}
 	w.syncEditorDiagBackgrounds(t, p)
 }
 
@@ -891,6 +902,8 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 				w.focusControl(c, &t.editorHandle)
 			}
 		case mdModePreview:
+			t.focusEditor = false
+			t.findBarWasOpen = false
 			w.markdownPreviewPane(c, p, t, true)
 		default:
 			w.codeEditorView(c, p, t, "editor-"+strconv.Itoa(t.id))
@@ -1145,7 +1158,7 @@ func (w *Workbench) pathBarFor(c *ui.Context, p *theme.Palette, gi int) {
 			Build(c.Key("editor-find-" + gs)).OnClick(func() {
 			w.setActiveGroup(gi)
 			if tab := w.activeTabIn(gi); tab != nil && tab.st != nil {
-				tab.st.Run(editor.Find)
+				w.runEditorCommand(tab, editor.Find)
 			}
 		})
 		IconButton{Icon: icons.WordWrap, Label: locales.ActionWordWrap(), On: w.wrap, Disabled: !editorVisible}.
