@@ -14,11 +14,11 @@ import (
 	"github.com/Licoy/huncrow/internal/fsutil"
 )
 
-// ponytail: one lock serializes appends to all paths within the process.
+// ponytail: one lock serializes keymap file changes across paths in the process.
 // Use per-path locks if writes to multiple files contend.
-var appendUserMu sync.Mutex
+var keymapFilesMu sync.Mutex
 
-type appendedBinding struct {
+type storedBinding struct {
 	Key     string `json:"key"`
 	Command string `json:"command"`
 	When    string `json:"when,omitempty"`
@@ -26,20 +26,16 @@ type appendedBinding struct {
 
 // AppendUser appends new bindings to a JSONC array and returns the number written.
 func AppendUser(path, goos string, bindings []Binding) (int, error) {
-	appendUserMu.Lock()
-	defer appendUserMu.Unlock()
+	keymapFilesMu.Lock()
+	defer keymapFilesMu.Unlock()
 
-	original, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	original, existing, err := readUserBindings(path)
+	if err != nil {
 		return 0, err
 	}
 	source := original
-	if err != nil {
+	if source == nil {
 		source = []byte("[\n]\n")
-	}
-	existing, err := decodeUserBindings(source)
-	if err != nil {
-		return 0, fmt.Errorf("parse keybindings %q: %w", path, err)
 	}
 	additions, err := newUserBindings(goos, existing, bindings)
 	if err != nil || len(additions) == 0 {
@@ -49,9 +45,6 @@ func AppendUser(path, goos string, bindings []Binding) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return 0, err
-	}
 	if err := writeUserBindings(path, original, updated); err != nil {
 		return 0, fmt.Errorf("write keybindings %q: %w", path, err)
 	}
@@ -59,6 +52,9 @@ func AppendUser(path, goos string, bindings []Binding) (int, error) {
 }
 
 func writeUserBindings(path string, original, updated []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
 	options := fsutil.AtomicWriteOptions{Perm: 0o600, NoReplace: original == nil}
 	if original != nil {
 		options.BeforeCommit = func() error {
@@ -82,25 +78,29 @@ func writeUserBindings(path string, original, updated []byte) error {
 	return err
 }
 
-func newUserBindings(goos string, existing, incoming []Binding) ([]appendedBinding, error) {
+func newUserBindings(goos string, existing, incoming []Binding) ([]storedBinding, error) {
 	seen := make(map[Binding]bool, len(existing)+len(incoming))
 	for _, binding := range existing {
 		if identity, err := bindingIdentity(binding, goos); err == nil {
 			seen[identity] = true
 		}
 	}
-	var additions []appendedBinding
+	var additions []storedBinding
 	for _, binding := range incoming {
 		identity, err := bindingIdentity(binding, goos)
 		if err != nil {
 			return nil, fmt.Errorf("keybinding %q: %w", binding.Action, err)
 		}
 		if !seen[identity] {
-			additions = append(additions, appendedBinding{binding.Keys, binding.Action, binding.When})
+			additions = append(additions, storeBinding(binding))
 			seen[identity] = true
 		}
 	}
 	return additions, nil
+}
+
+func storeBinding(binding Binding) storedBinding {
+	return storedBinding{Key: binding.Keys, Command: binding.Action, When: binding.When}
 }
 
 func bindingIdentity(binding Binding, goos string) (Binding, error) {
@@ -120,7 +120,7 @@ const jsonBindingSpace = " \t\r\n"
 
 // The source has already been validated as a JSONC array. Masking comments
 // preserves offsets so brackets and commas inside comments cannot affect edits.
-func insertUserBindings(source []byte, additions []appendedBinding) ([]byte, error) {
+func insertUserBindings(source []byte, additions []storedBinding) ([]byte, error) {
 	masked, err := withoutComments(source)
 	if err != nil {
 		return nil, err

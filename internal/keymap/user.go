@@ -30,18 +30,23 @@ type userBinding struct {
 
 // LoadUser reads JSONC keybindings from path. A missing file returns nil, nil.
 func LoadUser(path string) ([]Binding, error) {
+	_, bindings, err := readUserBindings(path)
+	return bindings, err
+}
+
+func readUserBindings(path string) ([]byte, []Binding, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	bindings, err := decodeUserBindings(data)
 	if err != nil {
-		return nil, fmt.Errorf("parse keybindings %q: %w", path, err)
+		return nil, nil, fmt.Errorf("parse keybindings %q: %w", path, err)
 	}
-	return bindings, nil
+	return data, bindings, nil
 }
 
 func decodeUserBindings(data []byte) ([]Binding, error) {
