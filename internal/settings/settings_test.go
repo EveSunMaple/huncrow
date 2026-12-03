@@ -14,7 +14,7 @@ func TestDefaultsAndKeys(t *testing.T) {
 		`workbench.locale=""`, `workbench.theme="system"`, `workbench.colorTheme="huncrow"`,
 		`workbench.colorCustomizations={}`, `workbench.tabsWrap=false`, `workbench.railIconSize="small"`, `workbench.keymap="vscode"`,
 		`editor.fontSize=13`, `editor.fontFamily=""`, `editor.tabSize=4`, `editor.insertSpaces=true`,
-		`editor.detectIndentation=true`, `editor.wordWrap=false`,
+		`editor.detectIndentation=true`, `editor.wordWrap=false`, `editor.vimMode=false`,
 		`editor.lineNumbers=true`, `editor.selectionMode="line"`, `editor.wordWrapColumn=0`,
 		`editor.renderWhitespace="selection"`, `editor.cursorShape="bar"`, `editor.indentGuides=true`, `editor.scrollPastEnd=true`,
 		`editor.minimap=true`, `editor.diffOverview=true`, `editor.mouseWheelZoom=true`,

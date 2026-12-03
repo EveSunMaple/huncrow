@@ -56,6 +56,7 @@ type Settings struct {
 	EditorInsertSpaces     bool
 	EditorDetectIndent     bool
 	EditorWordWrap         bool
+	EditorVimMode          bool
 	EditorLineNumbers      bool
 	EditorSelectionMode    string
 	EditorWordWrapColumn   int // Zero follows the viewport width.

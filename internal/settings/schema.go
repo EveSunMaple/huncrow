@@ -49,6 +49,7 @@ var fields = [...]settingField{
 	field("editor.insertSpaces", func(s *Settings) *bool { return &s.EditorInsertSpaces }, nil),
 	field("editor.detectIndentation", func(s *Settings) *bool { return &s.EditorDetectIndent }, nil),
 	field("editor.wordWrap", func(s *Settings) *bool { return &s.EditorWordWrap }, nil),
+	field("editor.vimMode", func(s *Settings) *bool { return &s.EditorVimMode }, nil),
 	field("editor.lineNumbers", func(s *Settings) *bool { return &s.EditorLineNumbers }, nil),
 	enumField("editor.selectionMode", func(s *Settings) *string { return &s.EditorSelectionMode }, "line", "column"),
 	field("editor.wordWrapColumn", func(s *Settings) *int { return &s.EditorWordWrapColumn }, validateWordWrapColumn),
