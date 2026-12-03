@@ -370,6 +370,8 @@
   "settingTerminalFontSizeHint": "終端機文字的大小（點）。",
   "settingTerminalEnv": "環境變數",
   "settingTerminalEnvHint": "用於所有新建的終端機工作階段，工作區受信任時，.vscode/settings.json 中的 terminal.integrated.env.* 會覆寫同名變數，支援 $'{env:NAME}'。",
+  "settingNetworkProxy": "網路代理",
+  "settingNetworkProxyHint": "選擇系統代理、直接連線，或手動設定 HTTP 或 SOCKS5 代理。",
   "settingLspServers": "語言伺服器",
   "settingLspServersHint": "修改內建伺服器的指令和參數，或新增自訂語言伺服器。",
   "settingLspEnabled": "語言服務",

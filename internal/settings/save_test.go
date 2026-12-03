@@ -300,19 +300,19 @@ func TestSaveMultilineValues(t *testing.T) {
 	assertLoadedSettings(t, path, settings, []string{"future.option"})
 }
 
-func TestSaveRewritesMalformedDocument(t *testing.T) {
-	path := writeSettings(t, "{ invalid JSONC\n")
+func TestSaveRejectsMalformedDocument(t *testing.T) {
+	const source = "{ invalid JSONC\n"
+	path := writeSettings(t, source)
 	settings := Defaults()
 	settings.Locale = "en-US"
 	settings.Theme = ThemeLight
 	settings.WorkbenchTabsWrap = true
-	saveAndCheck(t, path, settings, `{
-  "workbench.locale": "en-US",
-  "workbench.theme": "light",
-  "workbench.tabsWrap": true
-}
-`)
-	assertLoadedSettings(t, path, settings, nil)
+	if err := Save(path, settings); err == nil {
+		t.Fatal("Save succeeded with a malformed source")
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != source {
+		t.Fatalf("malformed source changed to %q, error = %v", data, err)
+	}
 }
 
 func TestSaveRemovalDoesNotExposeCommentedSettings(t *testing.T) {
@@ -326,7 +326,7 @@ func TestSaveRemovalDoesNotExposeCommentedSettings(t *testing.T) {
 `)
 	settings := Defaults()
 	settings.Theme = "dark"
-	saveAndCheck(t, path, settings, "{\n  \"future.option\": true,\n  \"workbench.theme\": \"dark\"\n}\n")
+	saveAndCheck(t, path, settings, "{\n   /* note\n  \"commented.option\": true,\n  // */\n  \"future.option\": true,\n  \"workbench.theme\": \"dark\"\n}\n")
 	assertLoadedSettings(t, path, settings, []string{"future.option"})
 }
 

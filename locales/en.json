@@ -1724,6 +1724,14 @@
   "@settingTerminalEnvHint": {
     "description": "Explains where terminal environment variables apply, how workspace overrides work, and the syntax for referencing an inherited variable."
   },
+  "settingNetworkProxy": "Network Proxy",
+  "@settingNetworkProxy": {
+    "description": "The name of the application's network proxy setting."
+  },
+  "settingNetworkProxyHint": "Choose the system proxy, a direct connection, or a manual HTTP or SOCKS5 proxy.",
+  "@settingNetworkProxyHint": {
+    "description": "Describes the available network proxy modes."
+  },
   "settingLspServers": "Language Servers",
   "@settingLspServers": {
     "description": "The name of a setting on the settings page."

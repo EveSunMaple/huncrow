@@ -35,7 +35,12 @@ func (file document) editCommentedSetting(property property, value json.RawMessa
 			equivalent = equivalentAIAgent
 		}
 		if equivalent != nil {
-			edited, ok := editMapEntries(file.source[property.valueStart:property.end], value, equivalent)
+			nested, warning := parseDocument(file.source[property.valueStart:property.end])
+			var entries map[string]json.RawMessage
+			if warning != nil || json.Unmarshal(value, &entries) != nil {
+				return nil, false
+			}
+			edited, ok := nested.editMapEntries(entries, equivalent, false)
 			return []textEdit{{property.valueStart, property.end, edited}}, ok
 		}
 	}
@@ -49,22 +54,18 @@ func equivalentString(raw, value []byte) bool {
 		json.Unmarshal(value, &current) == nil && *previous == current
 }
 
-func editMapEntries(source, value []byte, equivalent func([]byte, []byte) bool) ([]byte, bool) {
-	file, warning := parseDocument(source)
-	if warning != nil {
-		return nil, false
-	}
-	var entries map[string]json.RawMessage
-	if err := json.Unmarshal(value, &entries); err != nil {
-		return nil, false
-	}
+func (file document) editMapEntries(entries map[string]json.RawMessage, equivalent func([]byte, []byte) bool, preserveUnmentioned bool) ([]byte, bool) {
 	var edits []textEdit
 	var lastRemaining *property
 	seen := make(map[string]bool, len(entries))
 	for i := range file.properties {
 		property := &file.properties[i]
-		entry, wanted := entries[property.key]
-		if !wanted {
+		entry, mentioned := entries[property.key]
+		if !mentioned && preserveUnmentioned {
+			lastRemaining = property
+			continue
+		}
+		if entry == nil {
 			edits = append(edits, file.removePropertyKeepingComments(*property)...)
 			continue
 		}
@@ -77,7 +78,7 @@ func editMapEntries(source, value []byte, equivalent func([]byte, []byte) bool) 
 	}
 	var additions []string
 	for _, key := range slices.Sorted(maps.Keys(entries)) {
-		if !seen[key] {
+		if !seen[key] && entries[key] != nil {
 			encodedKey, _ := json.Marshal(key)
 			additions = append(additions, string(encodedKey)+": "+string(entries[key]))
 		}
@@ -88,7 +89,7 @@ func editMapEntries(source, value []byte, equivalent func([]byte, []byte) bool) 
 	if len(additions) > 0 {
 		edits = append(edits, file.insertMapEntries(additions))
 	}
-	return applyEdits(source, edits)
+	return applyEdits(file.source, edits)
 }
 
 func (file document) insertMapEntries(additions []string) textEdit {
@@ -130,6 +131,10 @@ func (file document) removePropertyKeepingComments(property property) []textEdit
 	if edits, ok := removeProperty(file, property); ok && !file.hasComment(edits[0]) {
 		return edits
 	}
+	return file.removePropertyTokens(property)
+}
+
+func (file document) removePropertyTokens(property property) []textEdit {
 	edit := file.keepComments(textEdit{start: property.start, end: property.end})
 	return append([]textEdit{edit}, editComma(property, false)...)
 }

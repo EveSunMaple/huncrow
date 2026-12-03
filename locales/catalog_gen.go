@@ -5364,6 +5364,34 @@ func (msgs Messages) SettingTerminalEnvHint() string {
 	return Catalog.Format(msgs.locale, "settingTerminalEnvHint", nil)
 }
 
+// SettingNetworkProxy says "Network Proxy"
+// in the language the app shows.
+//
+// The name of the application's network proxy setting.
+func SettingNetworkProxy() string { return In(i18n.Locale()).SettingNetworkProxy() }
+
+// SettingNetworkProxy says "Network Proxy"
+// in the language of msgs.
+//
+// The name of the application's network proxy setting.
+func (msgs Messages) SettingNetworkProxy() string {
+	return Catalog.Format(msgs.locale, "settingNetworkProxy", nil)
+}
+
+// SettingNetworkProxyHint says "Choose the system proxy, a direct connection, or a manual HTTP or SOCKS5 proxy."
+// in the language the app shows.
+//
+// Describes the available network proxy modes.
+func SettingNetworkProxyHint() string { return In(i18n.Locale()).SettingNetworkProxyHint() }
+
+// SettingNetworkProxyHint says "Choose the system proxy, a direct connection, or a manual HTTP or SOCKS5 proxy."
+// in the language of msgs.
+//
+// Describes the available network proxy modes.
+func (msgs Messages) SettingNetworkProxyHint() string {
+	return Catalog.Format(msgs.locale, "settingNetworkProxyHint", nil)
+}
+
 // SettingLspServers says "Language Servers"
 // in the language the app shows.
 //

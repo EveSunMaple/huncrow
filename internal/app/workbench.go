@@ -17,6 +17,7 @@ import (
 	"github.com/Licoy/huncrow/internal/completion"
 	"github.com/Licoy/huncrow/internal/keymap"
 	"github.com/Licoy/huncrow/internal/langpack"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/recovery"
 	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/settings"
@@ -59,6 +60,8 @@ type Options struct {
 	Trasher    workspace.Trasher
 	Quarantine recovery.QuarantineFunc
 	Watcher    workspace.WatchFunc
+	// Proxy is the effective configuration shared by all workbench windows.
+	Proxy *netproxy.Service
 	// Open is a folder to open as the window opens, "" for none.
 	Open string
 	// SkipOnboarding suppresses the automatic first-run walkthrough.
@@ -88,6 +91,7 @@ type Workbench struct {
 	stop         context.CancelFunc
 	stopUpdates  func()
 	stopLocale   func()
+	stopProxy    func()
 	menuSnapshot nativeMenuSnapshot
 	menuSynced   bool
 	// title is the native window title set last.
@@ -117,6 +121,7 @@ type Workbench struct {
 	// that its directory is watched.
 	settingsGen      uint64
 	watchingSettings bool
+	proxyRevision    uint64
 	// applied is the settings as they were applied last; settingsSaving
 	// tells that a write of them runs, settingsResave that they changed
 	// since it began.
@@ -358,6 +363,10 @@ func New(o Options) *Workbench {
 			w.toast(locales.SettingsInvalid())
 		}
 	}
+	if o.Proxy != nil {
+		snapshot := o.Proxy.Current()
+		w.set.Proxy, w.proxyRevision = snapshot.Config, snapshot.Revision
+	}
 	w.applied = cloneSettings(w.set)
 	w.mode = modeOf(w.set.Theme)
 	w.initThemes()
@@ -371,6 +380,7 @@ func New(o Options) *Workbench {
 func (w *Workbench) Attach(win *mygo.Window) {
 	w.win = win
 	w.watchUpdates(win.Invalidate)
+	w.watchProxy()
 	w.stopLocale = mygo.App.OnLocaleChanged(func(string) {
 		w.updateLive(func() {
 			w.title = ""
@@ -445,6 +455,10 @@ func (w *Workbench) stopWindowCallbacks() {
 	if w.stopUpdates != nil {
 		w.stopUpdates()
 		w.stopUpdates = nil
+	}
+	if w.stopProxy != nil {
+		w.stopProxy()
+		w.stopProxy = nil
 	}
 }
 

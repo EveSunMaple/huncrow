@@ -92,6 +92,7 @@ type Settings struct {
 	TerminalShell          string
 	TerminalFontSize       float32
 	TerminalEnv            map[string]string
+	Proxy                  ProxyConfig
 	LSPServers             map[string]LSPServer
 	LSPEnabled             bool
 	AIEnabled              bool
@@ -150,6 +151,7 @@ func Defaults() Settings {
 		GitHostingKind:         map[string]string{},
 		TerminalFontSize:       13,
 		TerminalEnv:            map[string]string{},
+		Proxy:                  defaultProxy(),
 		LSPServers:             map[string]LSPServer{},
 		LSPEnabled:             true,
 		AIEnabled:              true,
@@ -181,6 +183,7 @@ func (s Settings) Clone() Settings {
 	s.GitIgnoredRepositories = slices.Clone(s.GitIgnoredRepositories)
 	s.GitHostingKind = maps.Clone(s.GitHostingKind)
 	s.TerminalEnv = maps.Clone(s.TerminalEnv)
+	s.Proxy.NoProxy = slices.Clone(s.Proxy.NoProxy)
 	s.LSPServers = maps.Clone(s.LSPServers)
 	for name, server := range s.LSPServers {
 		s.LSPServers[name] = server.Clone()
@@ -237,7 +240,9 @@ func Load(path string) (Settings, []Warning, error) {
 			if err := field.decode(&settings, property.value); err == nil {
 				continue
 			} else {
-				field.reset(&settings, &defaults)
+				if field.reset != nil {
+					field.reset(&settings, &defaults)
+				}
 				message = err.Error()
 			}
 		}

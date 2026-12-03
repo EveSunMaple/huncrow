@@ -1,16 +1,10 @@
 package settings
 
 import (
-	"bytes"
+	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"slices"
-	"strconv"
-
-	"github.com/Licoy/huncrow/internal/fsutil"
 )
 
 // SaveAIAgent saves a custom agent or a preset's overrides in ai.agents.
@@ -70,45 +64,24 @@ func updateAIAgent(path, id string, entry json.RawMessage) error {
 }
 
 func updateAISetting(path, key string, change func(json.RawMessage) (json.RawMessage, error)) error {
-	source, err := os.ReadFile(path)
-	missing := errors.Is(err, fs.ErrNotExist)
-	if err != nil && !missing {
+	settingsWriteMu.Lock()
+	defer settingsWriteMu.Unlock()
+	file, missing, err := readSettingsDocument(path)
+	if err != nil {
 		return err
-	}
-	if missing {
-		source = []byte("{}\n")
-	}
-	file, warning := parseDocument(source)
-	if warning != nil {
-		return fmt.Errorf("%s:%d: %s", path, warning.Line, warning.Msg)
 	}
 	edits, err := file.editAISetting(key, change)
 	if err != nil || len(edits) == 0 {
 		return err
 	}
-	edited, ok := applyEdits(source, edits)
+	edited, ok := applyEdits(file.source, edits)
 	if !ok {
 		return fmt.Errorf("overlapping edits for %s", key)
-	}
-	if bytes.Equal(source, edited) {
-		return nil
 	}
 	if _, warning := parseDocument(edited); warning != nil {
 		return fmt.Errorf("edit %s at line %d: %s", key, warning.Line, warning.Msg)
 	}
-	_, err = fsutil.WriteFileAtomicChecked(path, edited, fsutil.AtomicWriteOptions{
-		Perm: 0o600, NoReplace: missing,
-		BeforeCommit: func() error {
-			if missing {
-				return nil
-			}
-			current, err := os.ReadFile(path)
-			if errors.Is(err, fs.ErrNotExist) || err == nil && !bytes.Equal(source, current) {
-				return fsutil.ErrDestinationChanged
-			}
-			return err
-		},
-	})
+	_, err = writeSettingsDocument(context.Background(), path, file, missing, edited)
 	return err
 }
 
@@ -131,10 +104,5 @@ func (file document) editAISetting(key string, change func(json.RawMessage) (jso
 	if err != nil || value == nil {
 		return nil, err
 	}
-	var edits []textEdit
-	if len(file.properties) > 0 {
-		edits = editComma(file.properties[len(file.properties)-1], true)
-	}
-	addition := "  " + strconv.Quote(key) + ": " + string(value)
-	return append(edits, insertProperties(file.source, file.close, []string{addition}, file.hasTrailingComma())), nil
+	return file.addProperty(key, value), nil
 }

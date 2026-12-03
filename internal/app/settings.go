@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/internal/workspace"
@@ -229,7 +230,13 @@ func (w *Workbench) watchSettings() {
 		parentCtx: w.ctx,
 		dir:       w.opts.UserData,
 		ignore:    watchUserDataRootIgnored,
-		onReady:   w.onUserDataRootWatchReady,
+		onReady: func() {
+			w.onUserDataRootWatchReady()
+			// Writes before the watcher is ready do not produce an event.
+			if w.opts.Proxy != nil {
+				w.reloadSettings()
+			}
+		},
 		onBatch: func(events []workspace.WatchEvent) func() {
 			var settingsChanged, keybindingsChanged bool
 			for _, ev := range events {
@@ -262,6 +269,22 @@ func (w *Workbench) watchSettings() {
 	})
 }
 
+func (w *Workbench) watchProxy() {
+	if w.opts.Proxy == nil {
+		return
+	}
+	w.stopProxy = w.opts.Proxy.OnChange(func(snapshot netproxy.Snapshot) {
+		w.updateLive(func() {
+			if snapshot.Revision <= w.proxyRevision {
+				return
+			}
+			w.proxyRevision = snapshot.Revision
+			w.set.Proxy, w.applied.Proxy = snapshot.Config, snapshot.Config
+			w.applied.Proxy.NoProxy = slices.Clone(snapshot.Config.NoProxy)
+		})
+	})
+}
+
 // reloadSettings loads settings.json again in the background and applies
 // it, unless a later load overtook it.
 func (w *Workbench) reloadSettings() {
@@ -273,9 +296,13 @@ func (w *Workbench) reloadSettings() {
 func (w *Workbench) reloadSettingsAfter(after func()) {
 	w.settingsGen++
 	gen := w.settingsGen
-	path := w.settingsPath()
+	path, ctx, proxy := w.settingsPath(), w.ctx, w.opts.Proxy
 	go func() {
 		s, warnings, err := settings.Load(path)
+		var proxyErr error
+		if proxy != nil {
+			proxyErr = proxy.Reload(ctx)
+		}
 		w.update(func() {
 			// A write of the settings changes the file again as it ends,
 			// which loads it again.
@@ -289,7 +316,7 @@ func (w *Workbench) reloadSettingsAfter(after func()) {
 				w.toast(locales.SettingsInvalid())
 				return
 			}
-			if len(warnings) > 0 {
+			if len(warnings) > 0 || proxyErr != nil {
 				w.toast(locales.SettingsInvalid())
 			}
 			w.applySettings(s)
@@ -299,6 +326,10 @@ func (w *Workbench) reloadSettingsAfter(after func()) {
 
 // applySettings makes s, which settings.json gives, the settings.
 func (w *Workbench) applySettings(s settings.Settings) {
+	// The service publishes the effective proxy independently of disk reads.
+	if w.opts.Proxy != nil {
+		s.Proxy = w.set.Proxy
+	}
 	old := w.applied
 	w.set, w.applied = s, cloneSettings(s)
 	w.settingsChanged(old, s)

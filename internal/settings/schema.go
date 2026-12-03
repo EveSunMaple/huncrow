@@ -21,6 +21,7 @@ const (
 	aiEnabledKey               = "ai.enabled"
 	aiDefaultAgentKey          = "ai.defaultAgent"
 	aiAgentsKey                = "ai.agents"
+	proxyKey                   = "network.proxy"
 	defaultUpdateCheckInterval = "6h"
 )
 
@@ -89,6 +90,15 @@ var fields = [...]settingField{
 	field("terminal.shell", func(s *Settings) *string { return &s.TerminalShell }, nil),
 	field("terminal.fontSize", func(s *Settings) *float32 { return &s.TerminalFontSize }, validateFontSize),
 	field("terminal.env", func(s *Settings) *map[string]string { return &s.TerminalEnv }, validateTerminalEnv),
+	{
+		key: proxyKey,
+		decode: func(s *Settings, raw []byte) error {
+			source := decodeProxy(raw)
+			s.Proxy = source.Config
+			return source.Err
+		},
+		encode: func(s *Settings) ([]byte, error) { return json.Marshal(s.Proxy) },
+	},
 	field(lspServersKey, func(s *Settings) *map[string]LSPServer { return &s.LSPServers }, validateLSPServers),
 	field("lsp.enabled", func(s *Settings) *bool { return &s.LSPEnabled }, nil),
 	field(aiEnabledKey, func(s *Settings) *bool { return &s.AIEnabled }, nil),

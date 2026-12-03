@@ -2,17 +2,13 @@ package settings
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/Licoy/huncrow/internal/fsutil"
 )
 
 // Save validates settings and atomically persists values that differ from the defaults.
@@ -21,31 +17,28 @@ func Save(path string, settings Settings) error {
 	if err != nil {
 		return err
 	}
-	source, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if err == nil {
-		file, warning := parseDocument(source)
-		if warning == nil {
-			if edited, ok := file.editDocument(values); ok {
-				if bytes.Equal(edited, source) {
-					return nil
-				}
-				return fsutil.WriteFileAtomic(path, edited, 0o600)
-			}
-			for _, property := range file.properties {
-				if _, known := fieldsByKey[property.key]; !known {
-					values[property.key] = property.value
-				}
-			}
-		}
-	}
-	encoded, err := marshalSettings(values)
+	settingsWriteMu.Lock()
+	defer settingsWriteMu.Unlock()
+	file, missing, err := readSettingsDocument(path)
 	if err != nil {
 		return err
 	}
-	return fsutil.WriteFileAtomic(path, append(encoded, '\n'), 0o600)
+	var edited []byte
+	if missing {
+		encoded, err := marshalSettings(values)
+		if err != nil {
+			return err
+		}
+		edited = append(encoded, '\n')
+	} else {
+		var ok bool
+		edited, ok = file.editDocument(values)
+		if !ok {
+			return fmt.Errorf("%s: could not edit settings document", path)
+		}
+	}
+	_, err = writeSettingsDocument(context.Background(), path, file, missing, edited)
+	return err
 }
 
 func marshalSettings(values map[string]json.RawMessage) ([]byte, error) {
@@ -81,6 +74,9 @@ func nonDefaultValues(settings *Settings) (map[string]json.RawMessage, error) {
 	values := make(map[string]json.RawMessage)
 	var validated Settings
 	for _, field := range fields {
+		if field.key == proxyKey {
+			continue
+		}
 		encoded, err := field.encode(settings)
 		if err != nil {
 			return nil, fmt.Errorf("encode %s: %w", field.key, err)
@@ -112,6 +108,7 @@ func (file document) editDocument(values map[string]json.RawMessage) ([]byte, bo
 	for i := range file.properties {
 		property := &file.properties[i]
 		field, known := fieldsByKey[property.key]
+		known = known && property.key != proxyKey
 		value := values[property.key]
 		keepDefault := isFormatSetting(property.key) || keepDefaults && !isColorSetting(property.key)
 		if known && value == nil && keepDefault && equivalentValue(property.value, field, defaultJSON(field, &defaults)) {
@@ -160,17 +157,22 @@ func (file document) editProperty(property property, field settingField, value j
 	case colorThemeKey, colorCustomizationsKey, gitHostingKindKey, lspServersKey, aiEnabledKey, aiDefaultAgentKey, aiAgentsKey:
 		return file.editCommentedSetting(property, value)
 	}
-	start := property.start
 	if value != nil {
-		start = property.valueStart
+		return []textEdit{file.keepComments(textEdit{property.valueStart, property.end, value})}, true
 	}
-	if bytes.ContainsAny(file.masked[start:property.end], lineBreaks) {
-		return nil, false
+	if edits, ok := removeProperty(file, property); ok {
+		return edits, true
 	}
-	if value != nil {
-		return []textEdit{{property.valueStart, property.end, value}}, true
+	return file.removePropertyTokens(property), true
+}
+
+func (file document) addProperty(key string, value []byte) []textEdit {
+	var edits []textEdit
+	if len(file.properties) > 0 {
+		edits = editComma(file.properties[len(file.properties)-1], true)
 	}
-	return removeProperty(file, property)
+	addition := "  " + strconv.Quote(key) + ": " + string(value)
+	return append(edits, insertProperties(file.source, file.close, []string{addition}, file.hasTrailingComma()))
 }
 
 func equivalentValue(raw []byte, field settingField, value []byte) bool {
@@ -193,7 +195,7 @@ func removeProperty(file document, property property) ([]textEdit, bool) {
 		end = afterLineBreak(masked, property.end+nextLine)
 	}
 	for _, comment := range file.comments {
-		if start < comment.end && end > comment.start && bytes.ContainsAny(masked[comment.start:comment.end], lineBreaks) {
+		if start < comment.end && end > comment.start && bytes.HasPrefix(file.source[comment.start:comment.end], []byte("/*")) {
 			return nil, false
 		}
 	}

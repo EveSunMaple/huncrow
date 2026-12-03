@@ -211,7 +211,8 @@ func TestSaveAISettingsMissingAndInvalidFile(t *testing.T) {
 func TestSaveAISettingsRejectsConcurrentChange(t *testing.T) {
 	path := writeSettings(t, "{}\n")
 	err := updateAISetting(path, aiDefaultAgentKey, func(json.RawMessage) (json.RawMessage, error) {
-		if err := SaveAIAgent(path, AIAgentCodex, AIAgent{Disabled: true}); err != nil {
+		// Editor writes reach the file without taking the settings writer lock.
+		if err := os.WriteFile(path, []byte(`{"ai.agents":{"codex":{"disabled":true}}}`), 0o600); err != nil {
 			return nil, err
 		}
 		return json.Marshal(AIAgentKimi)

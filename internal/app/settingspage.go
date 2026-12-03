@@ -52,8 +52,12 @@ const (
 
 // categoryOf is the category of a setting's key, by its first part.
 func categoryOf(key string) settingsCategory {
-	if key == "workbench.keymap" {
+	switch key {
+	case "workbench.keymap":
 		return catKeys
+	case "network.proxy":
+		// The proxy needs its own form before it can appear in the settings page.
+		return catCount
 	}
 	switch strings.SplitN(key, ".", 2)[0] {
 	case "editor":
@@ -158,6 +162,7 @@ var settingTexts = map[string][2]func() string{
 	"terminal.shell":                {locales.SettingTerminalShell, locales.SettingTerminalShellHint},
 	"terminal.fontSize":             {locales.SettingTerminalFontSize, locales.SettingTerminalFontSizeHint},
 	"terminal.env":                  {locales.SettingTerminalEnv, locales.SettingTerminalEnvHint},
+	"network.proxy":                 {locales.SettingNetworkProxy, locales.SettingNetworkProxyHint},
 	"lsp.servers":                   {locales.SettingLspServers, locales.SettingLspServersHint},
 	"lsp.enabled":                   {locales.SettingLspEnabled, locales.SettingLspEnabledHint},
 	"ai.enabled":                    {locales.SettingAIEnabled, locales.SettingAIEnabledHint},

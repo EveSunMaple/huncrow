@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	mygonetproxy "github.com/egoist/mygo/netproxy"
 	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/plugins/updater/native"
 
@@ -21,8 +22,10 @@ import (
 	"github.com/Licoy/huncrow/internal/fileassoc"
 	"github.com/Licoy/huncrow/internal/fonts"
 	"github.com/Licoy/huncrow/internal/langpack"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/recovery"
 	"github.com/Licoy/huncrow/internal/settings"
+	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/internal/userpath"
 	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
@@ -204,6 +207,7 @@ func launchOptions(version string) app.Options {
 		Trasher:        trasher{},
 		Quarantine:     quarantine,
 		Watcher:        watchFiles,
+		Proxy:          configureProxy(dataDir),
 		AppVersion:     version,
 		Updates:        configureUpdates(dataDir),
 		FileAssoc:      fileAssocDefaulter(),
@@ -214,6 +218,35 @@ func launchOptions(version string) app.Options {
 		SkipOnboarding: openSet || skipOnboarding,
 		DevTools:       devTools,
 	}
+}
+
+func configureProxy(dataDir string) *netproxy.Service {
+	if dataDir == "" {
+		return nil
+	}
+	service, err := netproxy.New(netproxy.Options{
+		Path:        app.SettingsPath(dataDir),
+		Secrets:     proxySecrets{mygo.Secrets},
+		SystemProxy: mygonetproxy.Proxy,
+		Environment: func(ctx context.Context) ([]string, error) {
+			return shellenv.Resolve(ctx, 5*time.Second)
+		},
+	})
+	if err != nil {
+		log.Printf("load proxy settings: %v", err)
+	}
+	// Keep an invalid-on-disk service so the editor can repair its settings.
+	return service
+}
+
+type proxySecrets struct{ mygo.SecretsModule }
+
+func (s proxySecrets) Get(key string) ([]byte, error) {
+	value, err := s.SecretsModule.Get(key)
+	if errors.Is(err, mygo.ErrSecretNotFound) {
+		return nil, netproxy.ErrSecretNotFound
+	}
+	return value, err
 }
 
 // fileAssocDefaulter reads and changes whether the system opens the
