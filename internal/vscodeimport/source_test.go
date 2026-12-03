@@ -47,6 +47,55 @@ func TestSourceDetect(t *testing.T) {
 	}
 }
 
+func TestSourceDetectLinuxFlatpakAndOSS(t *testing.T) {
+	home := t.TempDir()
+	config := filepath.Join(home, ".config")
+	codeApp := filepath.Join(home, ".var", "app", "com.visualstudio.code")
+	codiumApp := filepath.Join(home, ".var", "app", "com.vscodium.codium")
+	makeSourceDir(t, filepath.Join(config, "Code", "User"))
+	makeSourceDir(t, filepath.Join(config, "Code - OSS", "User"))
+	makeSourceDir(t, filepath.Join(codeApp, "config", "Code", "User"))
+	makeSourceDir(t, filepath.Join(codeApp, "data", "vscode", "extensions"))
+	makeSourceDir(t, filepath.Join(codiumApp, "config", "VSCodium", "User"))
+	// No data directory: VSCodium's extensions fall back to the shared dot directory.
+	makeSourceDir(t, filepath.Join(home, ".vscode-oss", "extensions"))
+
+	want := []Install{
+		{"Visual Studio Code", filepath.Join(config, "Code", "User"), filepath.Join(home, ".vscode", "extensions")},
+		{"Visual Studio Code (Flatpak)", filepath.Join(codeApp, "config", "Code", "User"), filepath.Join(codeApp, "data", "vscode", "extensions")},
+		{"Code - OSS", filepath.Join(config, "Code - OSS", "User"), filepath.Join(home, ".vscode-oss", "extensions")},
+		{"VSCodium (Flatpak)", filepath.Join(codiumApp, "config", "VSCodium", "User"), filepath.Join(home, ".vscode-oss", "extensions")},
+	}
+	if got := Detect(home, "linux", func(string) string { return "" }); !reflect.DeepEqual(got, want) {
+		t.Errorf("Detect = %#v, want %#v", got, want)
+	}
+
+	// Flatpak and Code - OSS are Linux only.
+	for _, goos := range []string{"darwin", "windows"} {
+		for _, got := range Detect(home, goos, func(string) string { return config }) {
+			if strings.Contains(got.Name, "Flatpak") || got.Name == "Code - OSS" {
+				t.Errorf("Detect(%s) found %q", goos, got.Name)
+			}
+		}
+	}
+}
+
+func TestSourceDetectFlatpakOnlyWithoutConfig(t *testing.T) {
+	home := t.TempDir()
+	app := filepath.Join(home, ".var", "app", "com.visualstudio.code")
+	makeSourceDir(t, filepath.Join(app, "config", "Code", "User"))
+	got := Detect(home, "linux", func(key string) string {
+		if key == "XDG_CONFIG_HOME" {
+			return filepath.Join(home, "missing")
+		}
+		return ""
+	})
+	want := []Install{{"Visual Studio Code (Flatpak)", filepath.Join(app, "config", "Code", "User"), filepath.Join(app, "data", "vscode", "extensions")}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Detect = %#v, want %#v", got, want)
+	}
+}
+
 func TestSourceDetectMissingDirectories(t *testing.T) {
 	home := t.TempDir()
 	writeSourceFixture(t, filepath.Join(home, ".config", "Code", "User"), "file")

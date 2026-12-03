@@ -22,7 +22,9 @@ type Install struct {
 	ExtensionsDir string
 }
 
-// Detect returns installed distributions in Code, Code - Insiders, VSCodium order.
+// Detect returns installed distributions in Code, Code - Insiders, VSCodium
+// order. On Linux it also finds Code - OSS and the Flatpak builds of Code and
+// VSCodium, whose data is under ~/.var/app/<app id>.
 func Detect(home, goos string, getenv func(string) string) []Install {
 	var config string
 	switch goos {
@@ -38,26 +40,68 @@ func Detect(home, goos string, getenv func(string) string) []Install {
 	case "windows":
 		config = getenv("APPDATA")
 	}
-	if config == "" {
-		return nil
+
+	// extensions lists candidate directories; the first existing one wins,
+	// else the first.
+	type dist struct {
+		name, userDir string
+		extensions    []string
 	}
+	var candidates []dist
+	native := func(name, configDir, dotdir string) {
+		if config == "" {
+			return
+		}
+		d := dist{name: name, userDir: filepath.Join(config, configDir, "User")}
+		if home != "" {
+			d.extensions = []string{filepath.Join(home, dotdir, "extensions")}
+		}
+		candidates = append(candidates, d)
+	}
+	// Flatpak keeps an app's XDG directories under ~/.var/app/<id>; its
+	// extensions are in the app's data directory, or in the dot directory of
+	// the home the sandbox shares.
+	flatpak := func(name, id, configDir, dataDir, dotdir string) {
+		if goos != "linux" || home == "" {
+			return
+		}
+		app := filepath.Join(home, ".var", "app", id)
+		candidates = append(candidates, dist{name, filepath.Join(app, "config", configDir, "User"), []string{
+			filepath.Join(app, "data", dataDir, "extensions"), filepath.Join(home, dotdir, "extensions"),
+		}})
+	}
+	native("Visual Studio Code", "Code", ".vscode")
+	flatpak("Visual Studio Code (Flatpak)", "com.visualstudio.code", "Code", "vscode", ".vscode")
+	native("Visual Studio Code - Insiders", "Code - Insiders", ".vscode-insiders")
+	if goos == "linux" {
+		native("Code - OSS", "Code - OSS", ".vscode-oss")
+	}
+	native("VSCodium", "VSCodium", ".vscode-oss")
+	flatpak("VSCodium (Flatpak)", "com.vscodium.codium", "VSCodium", "codium", ".vscode-oss")
 
 	var installs []Install
-	for _, dist := range [...]struct{ name, configDir, dotdir string }{
-		{"Visual Studio Code", "Code", ".vscode"},
-		{"Visual Studio Code - Insiders", "Code - Insiders", ".vscode-insiders"},
-		{"VSCodium", "VSCodium", ".vscode-oss"},
-	} {
-		userDir := filepath.Join(config, dist.configDir, "User")
-		if info, err := os.Stat(userDir); err == nil && info.IsDir() {
-			install := Install{Name: dist.name, UserDir: userDir}
-			if home != "" {
-				install.ExtensionsDir = filepath.Join(home, dist.dotdir, "extensions")
-			}
-			installs = append(installs, install)
+	for _, d := range candidates {
+		if !isDir(d.userDir) {
+			continue
 		}
+		install := Install{Name: d.name, UserDir: d.userDir}
+		if len(d.extensions) > 0 {
+			install.ExtensionsDir = d.extensions[0]
+			for _, dir := range d.extensions {
+				if isDir(dir) {
+					install.ExtensionsDir = dir
+					break
+				}
+			}
+		}
+		installs = append(installs, install)
 	}
 	return installs
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // Source is an immutable snapshot safe for concurrent use.
