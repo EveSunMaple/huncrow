@@ -6899,5 +6899,21 @@
   "vsCodeImportSnippetsCount": "{count, plural, one {# snippet file} other {# snippet files}}",
   "@vsCodeImportSnippetsCount": {"description": "Toggle label showing the number of VS Code snippet files available to import.", "placeholders": {"count": {"type": "int"}}},
   "vsCodeImportSnippets": "Snippets",
-  "@vsCodeImportSnippets": {"description": "Part name used in the VS Code import results summary for imported snippets."}
+  "@vsCodeImportSnippets": {"description": "Part name used in the VS Code import results summary for imported snippets."},
+  "actionTerminalNext": "Next Terminal",
+  "@actionTerminalNext": {"description": "The command switching to the next terminal session."},
+  "actionTerminalPrevious": "Previous Terminal",
+  "@actionTerminalPrevious": {"description": "The command switching to the previous terminal session."},
+  "terminalNewWithShell": "New Terminal with Shell",
+  "@terminalNewWithShell": {"description": "Tooltip and accessible label for the dropdown button that picks a shell to start a new terminal session."},
+  "terminalShellsDetecting": "Detecting shells…",
+  "@terminalShellsDetecting": {"description": "Disabled menu row shown while detecting installed shells."},
+  "terminalShellsEmpty": "No shells detected",
+  "@terminalShellsEmpty": {"description": "Disabled menu row shown when no installed shells are detected."},
+  "terminalWSLDistros": "WSL Distributions…",
+  "@terminalWSLDistros": {"description": "Menu item in the terminal shell picker that opens the WSL distribution selector."},
+  "terminalSettings": "Terminal Settings",
+  "@terminalSettings": {"description": "Menu item at the bottom of the terminal shell picker that opens terminal settings."},
+  "terminalSessionNumbered": "{name} ({n})",
+  "@terminalSessionNumbered": {"description": "Display label for duplicate terminal sessions sharing the same base name.", "placeholders": {"name": {"type": "String", "example": "zsh"}, "n": {"type": "int", "example": "2"}}}
 }

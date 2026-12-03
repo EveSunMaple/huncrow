@@ -161,6 +161,7 @@ type keyIndex struct {
 	gitChanges []keyPress
 	merge      []keyPress
 	aiInput    []keyPress
+	terminal   []keyPress
 }
 
 // treeFocus is the When condition of the file tree's bindings,
@@ -171,6 +172,7 @@ const (
 	gitChangesFocus = "gitChangesFocus"
 	mergeFocus      = "mergeFocus"
 	aiInputFocus    = "aiInputFocus"
+	terminalFocus   = "terminalFocus"
 )
 
 func indexKeys(k *keymap.Keymap, goos string) keyIndex {
@@ -181,6 +183,7 @@ func indexKeys(k *keymap.Keymap, goos string) keyIndex {
 	seenChanges := map[keymap.Key]bool{}
 	seenMerge := map[keymap.Key]bool{}
 	seenAIInput := map[keymap.Key]bool{}
+	seenTerminal := map[keymap.Key]bool{}
 	for _, b := range k.Bindings() {
 		chord, err := keymap.Parse(b.Keys, goos)
 		if err != nil || len(chord) == 0 {
@@ -225,6 +228,12 @@ func indexKeys(k *keymap.Keymap, goos string) keyIndex {
 			if len(chord) == 1 && !seenAIInput[chord[0]] {
 				seenAIInput[chord[0]] = true
 				idx.aiInput = append(idx.aiInput, keyPress{m, key, chord[0]})
+			}
+			continue
+		case terminalFocus:
+			if len(chord) == 1 && !seenTerminal[chord[0]] {
+				seenTerminal[chord[0]] = true
+				idx.terminal = append(idx.terminal, keyPress{m, key, chord[0]})
 			}
 			continue
 		default:
@@ -300,12 +309,21 @@ func (w *Workbench) chordExpired() bool {
 // key when one waits, and runs the action it completes. It reports whether
 // the press was the keymap's: an action's key, or the first of a chord.
 func (w *Workbench) press(k keymap.Key, inEditor bool) bool {
+	return w.pressContext(k, inEditor, !inEditor && w.termHasFocus && !w.omni.open)
+}
+
+func (w *Workbench) pressContext(k keymap.Key, inEditor, inTerminal bool) bool {
 	if w.hasModalDialog() {
 		return false
 	}
 	w.doubleShift.cancel()
 	t := w.activeTab()
-	ctx := keymap.Context{"editorFocus": inEditor, treeFocus: false, mergeFocus: t != nil && t.merge != nil && !w.omni.open}
+	ctx := keymap.Context{
+		"editorFocus": inEditor,
+		treeFocus:     false,
+		mergeFocus:    t != nil && t.merge != nil && !w.omni.open,
+		terminalFocus: inTerminal,
+	}
 	if w.chordExpired() {
 		w.pending = nil
 	}

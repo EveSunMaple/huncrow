@@ -87,7 +87,7 @@ func checkPresetBindings(t *testing.T, goos string, defaults []Binding) {
 	}
 	passToApp := []string{
 		"omnibar.files", "omnibar.commands", "view.files", "view.search", "view.git", "view.structure", "view.ai",
-		"panel.left", "panel.bottom", "terminal.toggle", "terminal.new", "settings.open", "git.showLog",
+		"panel.left", "panel.bottom", "terminal.toggle", "terminal.new", "terminal.next", "terminal.previous", "settings.open", "git.showLog",
 	}
 	for _, binding := range defaults {
 		wantPass := slices.Contains(passToApp, binding.Action)

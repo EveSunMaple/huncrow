@@ -29,6 +29,7 @@ const (
 	editorFocus     = "editorFocus"
 	gitChangesFocus = "gitChangesFocus"
 	aiInputFocus    = "aiInputFocus"
+	terminalFocus   = "terminalFocus"
 )
 
 var actionDefaults = [...]struct {
@@ -57,6 +58,8 @@ var actionDefaults = [...]struct {
 	{"panel.bottom", platformKeys{{"mod+j"}, {"ctrl+j"}}, platformKeys{}, "", true},
 	{"terminal.toggle", platformKeys{{"ctrl+`"}, {"ctrl+`"}}, platformKeys{{"alt+f12"}, {"alt+f12"}}, "", true},
 	{"terminal.new", platformKeys{{"ctrl+shift+`"}, {"ctrl+shift+`"}}, platformKeys{{"ctrl+shift+t"}, {"ctrl+shift+t"}}, "", true},
+	{"terminal.next", platformKeys{{"mod+shift+]"}, {"ctrl+pagedown"}}, platformKeys{{"mod+shift+]"}, {"ctrl+pagedown"}}, terminalFocus, true},
+	{"terminal.previous", platformKeys{{"mod+shift+["}, {"ctrl+pageup"}}, platformKeys{{"mod+shift+["}, {"ctrl+pageup"}}, terminalFocus, true},
 	{"editor.find", platformKeys{{"mod+f"}, {"ctrl+f"}}, platformKeys{{"mod+f"}, {"ctrl+f"}}, "", false},
 	{"editor.replace", platformKeys{{"alt+mod+f"}, {"ctrl+h"}}, platformKeys{{"mod+r"}, {"ctrl+r"}}, "", false},
 	{"editor.split", platformKeys{{`mod+\`}, {`ctrl+\`}}, platformKeys{}, "", false},

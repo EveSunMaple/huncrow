@@ -30839,3 +30839,123 @@ func VsCodeImportSnippets() string { return In(i18n.Locale()).VsCodeImportSnippe
 func (msgs Messages) VsCodeImportSnippets() string {
 	return Catalog.Format(msgs.locale, "vsCodeImportSnippets", nil)
 }
+
+// ActionTerminalNext says "Next Terminal"
+// in the language the app shows.
+//
+// The command switching to the next terminal session.
+func ActionTerminalNext() string { return In(i18n.Locale()).ActionTerminalNext() }
+
+// ActionTerminalNext says "Next Terminal"
+// in the language of msgs.
+//
+// The command switching to the next terminal session.
+func (msgs Messages) ActionTerminalNext() string {
+	return Catalog.Format(msgs.locale, "actionTerminalNext", nil)
+}
+
+// ActionTerminalPrevious says "Previous Terminal"
+// in the language the app shows.
+//
+// The command switching to the previous terminal session.
+func ActionTerminalPrevious() string { return In(i18n.Locale()).ActionTerminalPrevious() }
+
+// ActionTerminalPrevious says "Previous Terminal"
+// in the language of msgs.
+//
+// The command switching to the previous terminal session.
+func (msgs Messages) ActionTerminalPrevious() string {
+	return Catalog.Format(msgs.locale, "actionTerminalPrevious", nil)
+}
+
+// TerminalNewWithShell says "New Terminal with Shell"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the dropdown button that picks a shell
+// to start a new terminal session.
+func TerminalNewWithShell() string { return In(i18n.Locale()).TerminalNewWithShell() }
+
+// TerminalNewWithShell says "New Terminal with Shell"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the dropdown button that picks a shell
+// to start a new terminal session.
+func (msgs Messages) TerminalNewWithShell() string {
+	return Catalog.Format(msgs.locale, "terminalNewWithShell", nil)
+}
+
+// TerminalShellsDetecting says "Detecting shells…"
+// in the language the app shows.
+//
+// Disabled menu row shown while detecting installed shells.
+func TerminalShellsDetecting() string { return In(i18n.Locale()).TerminalShellsDetecting() }
+
+// TerminalShellsDetecting says "Detecting shells…"
+// in the language of msgs.
+//
+// Disabled menu row shown while detecting installed shells.
+func (msgs Messages) TerminalShellsDetecting() string {
+	return Catalog.Format(msgs.locale, "terminalShellsDetecting", nil)
+}
+
+// TerminalShellsEmpty says "No shells detected"
+// in the language the app shows.
+//
+// Disabled menu row shown when no installed shells are detected.
+func TerminalShellsEmpty() string { return In(i18n.Locale()).TerminalShellsEmpty() }
+
+// TerminalShellsEmpty says "No shells detected"
+// in the language of msgs.
+//
+// Disabled menu row shown when no installed shells are detected.
+func (msgs Messages) TerminalShellsEmpty() string {
+	return Catalog.Format(msgs.locale, "terminalShellsEmpty", nil)
+}
+
+// TerminalWSLDistros says "WSL Distributions…"
+// in the language the app shows.
+//
+// Menu item in the terminal shell picker that opens the WSL distribution
+// selector.
+func TerminalWSLDistros() string { return In(i18n.Locale()).TerminalWSLDistros() }
+
+// TerminalWSLDistros says "WSL Distributions…"
+// in the language of msgs.
+//
+// Menu item in the terminal shell picker that opens the WSL distribution
+// selector.
+func (msgs Messages) TerminalWSLDistros() string {
+	return Catalog.Format(msgs.locale, "terminalWSLDistros", nil)
+}
+
+// TerminalSettings says "Terminal Settings"
+// in the language the app shows.
+//
+// Menu item at the bottom of the terminal shell picker that opens terminal
+// settings.
+func TerminalSettings() string { return In(i18n.Locale()).TerminalSettings() }
+
+// TerminalSettings says "Terminal Settings"
+// in the language of msgs.
+//
+// Menu item at the bottom of the terminal shell picker that opens terminal
+// settings.
+func (msgs Messages) TerminalSettings() string {
+	return Catalog.Format(msgs.locale, "terminalSettings", nil)
+}
+
+// TerminalSessionNumbered says "{name} ({n})"
+// in the language the app shows.
+//
+// Display label for duplicate terminal sessions sharing the same base name.
+func TerminalSessionNumbered(name string, n int) string {
+	return In(i18n.Locale()).TerminalSessionNumbered(name, n)
+}
+
+// TerminalSessionNumbered says "{name} ({n})"
+// in the language of msgs.
+//
+// Display label for duplicate terminal sessions sharing the same base name.
+func (msgs Messages) TerminalSessionNumbered(name string, n int) string {
+	return Catalog.Format(msgs.locale, "terminalSessionNumbered", map[string]any{"name": name, "n": n})
+}

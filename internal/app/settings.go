@@ -396,6 +396,9 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 	if s.TerminalFontSize != old.TerminalFontSize {
 		w.setTerminalFont()
 	}
+	if s.TerminalShell != old.TerminalShell && (w.term.shellsLoaded || w.term.shellsLoading) {
+		w.detectTermShells()
+	}
 	if s.GitAutoFetch != old.GitAutoFetch || s.GitAutoFetchPeriod != old.GitAutoFetchPeriod {
 		w.syncGitAutoFetch()
 	}

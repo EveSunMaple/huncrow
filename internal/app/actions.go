@@ -41,6 +41,8 @@ var actionNames = map[string]func() string{
 	"panel.bottom":              locales.ActionPanelBottom,
 	"terminal.toggle":           locales.ActionTerminalToggle,
 	"terminal.new":              locales.ActionTerminalNew,
+	"terminal.next":             locales.ActionTerminalNext,
+	"terminal.previous":         locales.ActionTerminalPrevious,
 	"editor.find":               locales.ActionEditorFind,
 	"editor.replace":            locales.ActionEditorReplace,
 	"editor.split":              locales.ActionEditorSplit,

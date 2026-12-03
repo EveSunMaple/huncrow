@@ -195,14 +195,7 @@ func (w *Workbench) chooseWSLFolder(distro string) {
 // newWSLTerminal starts a bottom-panel terminal inside the named WSL
 // distribution.
 func (w *Workbench) newWSLTerminal(distro string) *termSession {
-	t := &w.term
-	t.nextID++
-	s := &termSession{id: t.nextID, dir: w.termDir(), shellOverride: "wsl:" + distro}
-	t.sessions = append(t.sessions, s)
-	t.active, t.focus = s.id, true
-	w.bottomOpen, w.section = true, sectionTerminal
-	w.startTerminal(s, nil)
-	return s
+	return w.newTerminalWithShell("", "wsl:"+distro)
 }
 
 // statusWSL renders a clickable WSL distribution badge in the status bar when

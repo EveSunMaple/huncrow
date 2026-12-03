@@ -2098,5 +2098,13 @@
   "snippetsUnavailable": "请先打开可编辑的文本文件再插入代码片段。",
   "snippetsNeedSelection": "请先选中文本再使用代码片段包围。",
   "vsCodeImportSnippetsCount": "{count} 个代码片段文件",
-  "vsCodeImportSnippets": "代码片段"
+  "vsCodeImportSnippets": "代码片段",
+  "actionTerminalNext": "下一个终端",
+  "actionTerminalPrevious": "上一个终端",
+  "terminalNewWithShell": "选择 Shell 新建终端",
+  "terminalShellsDetecting": "正在检测 Shell…",
+  "terminalShellsEmpty": "未检测到 Shell",
+  "terminalWSLDistros": "WSL 发行版…",
+  "terminalSettings": "终端设置",
+  "terminalSessionNumbered": "{name} ({n})"
 }

@@ -2098,5 +2098,13 @@
   "snippetsUnavailable": "請先開啟可編輯的文字檔案再插入程式碼片段。",
   "snippetsNeedSelection": "請先選取文字再使用程式碼片段包圍。",
   "vsCodeImportSnippetsCount": "{count} 個程式碼片段檔案",
-  "vsCodeImportSnippets": "程式碼片段"
+  "vsCodeImportSnippets": "程式碼片段",
+  "actionTerminalNext": "下一個終端機",
+  "actionTerminalPrevious": "上一個終端機",
+  "terminalNewWithShell": "選擇 Shell 新增終端機",
+  "terminalShellsDetecting": "正在偵測 Shell…",
+  "terminalShellsEmpty": "未偵測到 Shell",
+  "terminalWSLDistros": "WSL 發行版…",
+  "terminalSettings": "終端機設定",
+  "terminalSessionNumbered": "{name} ({n})"
 }

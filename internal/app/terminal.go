@@ -81,6 +81,16 @@ type termState struct {
 	rename *termRename
 	// envIgnored tracks the roots already reported while restricted.
 	envIgnored map[string]bool
+
+	shells        []termsvc.Shell
+	defaultShell  termsvc.Shell
+	shellsLoaded  bool
+	shellsLoading bool
+	shellsGen     uint64
+	// startFn overrides startTerminal in tests without spawning a PTY.
+	startFn func(*termSession, func() error)
+	// viewFn overrides terminal.View in tests without loading libghostty-vt.
+	viewFn func(*ui.Context, *theme.Palette, *termSession, string) ui.Element
 }
 
 // termRename is a capsule's name being typed.
@@ -164,6 +174,12 @@ func (w *Workbench) newTerminal(dir string) *termSession {
 	return w.newTerminalSession(dir, false)
 }
 
+// newTerminalWithShell starts a session in dir (the default folder when "")
+// using override as its terminal.shell setting and shows it with the focus.
+func (w *Workbench) newTerminalWithShell(dir, override string) *termSession {
+	return w.startNewTerminalSession(dir, override, false)
+}
+
 // newTerminalCommand starts a new terminal session executing command directly
 // in dir with env (falling back to the login shell environment when env is nil).
 func (w *Workbench) newTerminalCommand(dir, title string, command, env []string) *termSession {
@@ -237,12 +253,16 @@ func (w *Workbench) newTerminalCommand(dir, title string, command, env []string)
 }
 
 func (w *Workbench) newTerminalSession(dir string, automatic bool) *termSession {
+	return w.startNewTerminalSession(dir, "", automatic)
+}
+
+func (w *Workbench) startNewTerminalSession(dir, override string, automatic bool) *termSession {
 	if dir == "" {
 		dir = w.termDir()
 	}
 	t := &w.term
 	t.nextID++
-	s := &termSession{id: t.nextID, dir: dir}
+	s := &termSession{id: t.nextID, dir: dir, shellOverride: override}
 	t.sessions = append(t.sessions, s)
 	t.active, t.focus = s.id, true
 	w.bottomOpen, w.section = true, sectionTerminal
@@ -251,7 +271,11 @@ func (w *Workbench) newTerminalSession(dir string, automatic bool) *termSession 
 		s.autoRoot = dir
 		check = w.trustGuard()
 	}
-	w.startTerminal(s, check)
+	if t.startFn != nil {
+		t.startFn(s, check)
+	} else {
+		w.startTerminal(s, check)
+	}
 	return s
 }
 
@@ -639,8 +663,7 @@ func (w *Workbench) termExited(s *termSession, code int) {
 // to the terminal, Ctrl+C and the editing keys among them.
 func (w *Workbench) termKey(s *termSession, mods ui.Modifiers, key ui.Key) bool {
 	if k, ok := chordKey(mods, key); ok && w.keys.PassToApp(keymap.Chord{k}) {
-		w.press(k, false)
-		return true
+		return w.pressContext(k, false, !w.omni.open)
 	}
 	if s.exited {
 		if mods&ui.Super != 0 {
@@ -772,29 +795,203 @@ func (w *Workbench) setTerminalFont() {
 	}
 }
 
+const termShellMenuID = "term-shell-menu"
+
+// switchTerminal cycles the active terminal session by delta steps, ensuring
+// the terminal panel section is visible and focused.
+func (w *Workbench) switchTerminal(delta int) {
+	t := &w.term
+	n := len(t.sessions)
+	if n == 0 {
+		return
+	}
+	idx := slices.IndexFunc(t.sessions, func(s *termSession) bool { return s.id == t.active })
+	var next int
+	if idx < 0 {
+		if delta < 0 {
+			next = n - 1
+		}
+	} else {
+		next = (idx + delta%n + n) % n
+	}
+	t.active = t.sessions[next].id
+	t.focus = true
+	w.bottomOpen = true
+	w.section = sectionTerminal
+}
+
+func (w *Workbench) openTerminalSettings() {
+	w.page.cat = catTerminal
+	w.page.filter = ""
+	w.openSettingsPage()
+}
+
+func (w *Workbench) detectTermShells() {
+	w.term.shellsGen++
+	gen := w.term.shellsGen
+	w.term.shellsLoading = true
+	if w.win == nil && w.updateFn == nil {
+		return
+	}
+	env := slices.Clone(w.processEnv())
+	setting := w.set.TerminalShell
+	go func() {
+		shells := termsvc.Detect(env)
+		def := termsvc.Default(setting, env)
+		w.updateLive(func() {
+			if gen != w.term.shellsGen {
+				return
+			}
+			w.term.shells = shells
+			w.term.defaultShell = def
+			w.term.shellsLoaded = true
+			w.term.shellsLoading = false
+		})
+	}()
+}
+
+func shellPathsEqual(goos, a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	if goos == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+func (w *Workbench) termShellMenuEntries() []menuEntry {
+	var entries []menuEntry
+	switch {
+	case w.term.shellsLoading && !w.term.shellsLoaded:
+		entries = append(entries, menuEntry{
+			Key:      "term-shell-loading",
+			Label:    locales.TerminalShellsDetecting(),
+			Disabled: true,
+		})
+	case len(w.term.shells) == 0:
+		entries = append(entries, menuEntry{
+			Key:      "term-shell-empty",
+			Label:    locales.TerminalShellsEmpty(),
+			Disabled: true,
+		})
+	default:
+		for i, sh := range w.term.shells {
+			shell := sh
+			displayPath := formatDisplayPath(shell.Path, w.opts.HomeDir)
+			checked := shellPathsEqual(w.goos, shell.Path, w.term.defaultShell.Path)
+			if w.isWindows() && shell.ID == "wsl" {
+				entries = append(entries, menuEntry{
+					Key:      "term-shell-wsl",
+					Icon:     icons.Session,
+					Label:    locales.TerminalWSLDistros(),
+					Subtitle: displayPath,
+					Tooltip:  displayPath,
+					Checked:  checked,
+					Do:       func() { w.openWSLPicker(wslPickNewTerminal) },
+				})
+				continue
+			}
+			override := termsvc.SettingValue(shell)
+			entries = append(entries, menuEntry{
+				Key:      "term-shell-" + strconv.Itoa(i) + "-" + shell.Path,
+				Icon:     icons.Session,
+				Label:    shell.Name,
+				Subtitle: displayPath,
+				Tooltip:  displayPath,
+				Checked:  checked,
+				Do:       func() { w.newTerminalWithShell("", override) },
+			})
+		}
+	}
+	entries = append(entries,
+		menuEntry{Sep: true},
+		menuEntry{
+			Key:   "term-shell-settings",
+			Icon:  icons.Settings,
+			Label: locales.TerminalSettings(),
+			Do:    w.openTerminalSettings,
+		},
+	)
+	return entries
+}
+
+// numberedSessionLabels formats capsule display names, preserving the first
+// occurrence of each label and suffixing subsequent duplicates from 2.
+func numberedSessionLabels(labels []string) []string {
+	if len(labels) == 0 {
+		return nil
+	}
+	counts := make(map[string]int, len(labels))
+	out := make([]string, len(labels))
+	for i, label := range labels {
+		counts[label]++
+		if counts[label] == 1 {
+			out[i] = label
+		} else {
+			out[i] = locales.TerminalSessionNumbered(label, counts[label])
+		}
+	}
+	return out
+}
+
+func (t *termState) displayLabels() []string {
+	raw := make([]string, len(t.sessions))
+	for i, s := range t.sessions {
+		raw[i] = s.label()
+	}
+	return numberedSessionLabels(raw)
+}
+
+func (t *termState) displayLabel(id int) string {
+	labels := t.displayLabels()
+	for i, s := range t.sessions {
+		if s.id == id {
+			return labels[i]
+		}
+	}
+	return ""
+}
+
 // termCapsules are the sessions' capsules, beside the panel's sections,
-// and the button starting another.
+// and the buttons starting another.
 func (w *Workbench) termCapsules(c *ui.Context, p *theme.Palette) {
+	labels := w.term.displayLabels()
 	ui.Row(c).MinWidth(0).Shrink(1).Gap(theme.Space4).Clip().Role(ui.RoleTabList).
 		Label(locales.TerminalSessions()).FocusGroup(ui.Horizontal).Children(func() {
-		for _, s := range w.term.sessions {
-			w.termCapsule(c.Key("term-cap-"+strconv.Itoa(s.id)), p, s)
+		for i, s := range w.term.sessions {
+			w.termCapsule(c.Key("term-cap-"+strconv.Itoa(s.id)), p, s, labels[i])
 		}
 	})
-	IconButton{Icon: icons.Add, Label: locales.ActionTerminalNew(), Keys: w.shortcut("terminal.new")}.
-		Build(c.Key("term-new")).Cursor(ui.CursorPointer).OnClick(func() { w.newTerminal("") })
+	open := !w.menu.ctx && w.menu.id == termShellMenuID
+	var shellBtn ui.Element
+	ui.Row(c).Shrink(0).Gap(theme.Space2).AlignItems(ui.Center).Children(func() {
+		IconButton{Icon: icons.Add, Label: locales.ActionTerminalNew(), Keys: w.shortcut("terminal.new")}.
+			Build(c.Key("term-new")).Cursor(ui.CursorPointer).OnClick(func() { w.newTerminal("") })
+		shellBtn = IconButton{Icon: icons.ChevronDown, Label: locales.TerminalNewWithShell(), On: open}.
+			Build(c.Key("term-shell-picker"))
+	})
+	if !open && shellBtn.Clicked() {
+		w.detectTermShells()
+	}
+	w.popupMenu(c, p, shellBtn, popupMenuOptions{
+		ID:        termShellMenuID,
+		At:        ui.AnchorBottomStart,
+		Self:      ui.AnchorTopStart,
+		MarginTop: theme.Space4,
+		MaxHeight: theme.MenuMaxHeight,
+	}, w.termShellMenuEntries)
 }
 
 // termCapsule is session s's capsule: its name, grayed with its exit code
 // once its program ended; a click shows it, a middle click closes it,
 // double-click renames it, and its menu renames, clears or closes it.
-func (w *Workbench) termCapsule(c *ui.Context, p *theme.Palette, s *termSession) {
+func (w *Workbench) termCapsule(c *ui.Context, p *theme.Palette, s *termSession, label string) {
 	if r := w.term.rename; r != nil && r.id == s.id {
 		w.termRenameInput(c, p, r)
 		return
 	}
 	on := s.id == w.term.active
-	label := s.label()
 	tip := label
 	if s.dir != "" {
 		tip = label + " — " + formatDisplayPath(s.dir, w.opts.HomeDir)
@@ -907,20 +1104,33 @@ func (w *Workbench) terminalView(c *ui.Context, p *theme.Palette) {
 			locales.TerminalEmpty(w.withKeys(locales.ActionTerminalNew(), "terminal.new")))
 		return
 	}
-	if s.term == nil {
+	if s.term == nil && w.term.viewFn == nil {
 		// Starting: the base the terminal will show on.
 		ui.Box(c.Key("term-" + strconv.Itoa(s.id))).Grow(1).MinHeight(0).Background(p.Base)
 		return
 	}
-	if tt := w.terminalTheme(p); s.theme != tt {
-		s.theme = tt
-		s.term.SetTheme(tt, tt)
+	label := w.term.displayLabel(s.id)
+	if label == "" {
+		label = s.label()
 	}
-	terminal.View(c.Key("term-"+strconv.Itoa(s.id)), s.term).Bind(&s.view).Grow(1).MinHeight(0).
-		Label(locales.TerminalLabel(s.label()))
+	if w.term.viewFn != nil {
+		el := w.term.viewFn(c, p, s, label)
+		if !el.Valid() {
+			ui.Box(c.Key("term-" + strconv.Itoa(s.id))).Grow(1).MinHeight(0).Background(p.Base)
+			return
+		}
+		el.Bind(&s.view)
+	} else {
+		if tt := w.terminalTheme(p); s.theme != tt {
+			s.theme = tt
+			s.term.SetTheme(tt, tt)
+		}
+		terminal.View(c.Key("term-"+strconv.Itoa(s.id)), s.term).Bind(&s.view).Grow(1).MinHeight(0).
+			Label(locales.TerminalLabel(label))
+	}
 	if w.term.focus {
 		w.term.focus = false
-		s.view.Focus(c)
+		w.focusControl(c, &s.view)
 	}
 }
 

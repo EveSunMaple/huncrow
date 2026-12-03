@@ -58,6 +58,8 @@ func (w *Workbench) commands() map[string]func() {
 		},
 		"terminal.toggle":         w.toggleTerminal,
 		"terminal.new":            func() { w.newTerminal("") },
+		"terminal.next":           func() { w.switchTerminal(1) },
+		"terminal.previous":       func() { w.switchTerminal(-1) },
 		"editor.find":             func() { w.runEditor(editor.Find) },
 		"editor.replace":          func() { w.runEditor(editor.FindReplace) },
 		"editor.split":            w.splitActiveEditor,

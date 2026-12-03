@@ -252,3 +252,65 @@ func TestTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestSettingValueRoundTrip(t *testing.T) {
+	const (
+		customUnix  = "/opt/bin/elvish"
+		preferredSh = "/opt/bin/bash"
+		systemBash  = "/bin/bash"
+		systemZsh   = "/bin/zsh"
+		pwsh        = `C:\Program Files\PowerShell\7\pwsh.exe`
+		powershell  = `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
+		cmd         = `C:\Windows\System32\cmd.exe`
+		gitBash     = `C:\Program Files\Git\bin\bash.exe`
+		wsl         = `C:\Windows\System32\wsl.exe`
+	)
+
+	t.Run("unix", func(t *testing.T) {
+		p := detectFixture{
+			shellsFile: systemZsh + "\n" + systemBash + "\n",
+			files:      []string{customUnix, preferredSh, systemBash, systemZsh},
+		}.probe()
+		for _, env := range [][]string{
+			{"SHELL=" + preferredSh},
+			{"SHELL=" + customUnix},
+		} {
+			for _, shell := range p.detect("darwin", env) {
+				val := SettingValue(shell)
+				if val != shell.Path {
+					t.Fatalf("SettingValue(%#v) = %q, want %q", shell, val, shell.Path)
+				}
+				checkDefaultShell(t, p.defaultShell("darwin", val, env), shell)
+			}
+		}
+	})
+
+	t.Run("windows", func(t *testing.T) {
+		p := detectFixture{
+			files: []string{pwsh, cmd, gitBash, wsl},
+			onPath: map[string]string{
+				"powershell": powershell,
+			},
+		}.probe()
+		env := []string{
+			`ProgramFiles=C:\Program Files`,
+			`SystemRoot=C:\Windows`,
+			`ComSpec=` + cmd,
+		}
+		shells := p.detect("windows", env)
+		if len(shells) != 5 {
+			t.Fatalf("detected %d windows shells, want 5: %#v", len(shells), shells)
+		}
+		for _, shell := range shells {
+			val := SettingValue(shell)
+			wantVal := shell.Path
+			if shell.ID == "wsl" {
+				wantVal = "wsl"
+			}
+			if val != wantVal {
+				t.Fatalf("SettingValue(%#v) = %q, want %q", shell, val, wantVal)
+			}
+			checkDefaultShell(t, p.defaultShell("windows", val, env), shell)
+		}
+	})
+}

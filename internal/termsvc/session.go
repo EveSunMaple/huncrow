@@ -302,3 +302,11 @@ func Title(shell Shell) string {
 	}
 	return name
 }
+
+// SettingValue is the terminal.shell value that resolves back to shell.
+func SettingValue(shell Shell) string {
+	if shell.ID == "wsl" {
+		return "wsl"
+	}
+	return shell.Path
+}

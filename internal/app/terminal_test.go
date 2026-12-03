@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -14,9 +15,12 @@ import (
 
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/keymap"
 	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/termsvc"
+	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/internal/workspace"
+	"github.com/Licoy/huncrow/locales"
 )
 
 func TestBlankInherited(t *testing.T) {
@@ -429,4 +433,460 @@ func TestTerminalLinkDropsStaleResults(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNumberedSessionLabels(t *testing.T) {
+	if got := numberedSessionLabels(nil); got != nil {
+		t.Fatalf("numberedSessionLabels(nil) = %v, want nil", got)
+	}
+	cases := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{
+			name: "unique",
+			in:   []string{"zsh", "bash", "fish"},
+			want: []string{"zsh", "bash", "fish"},
+		},
+		{
+			name: "duplicates",
+			in:   []string{"zsh", "zsh", "zsh"},
+			want: []string{"zsh", locales.TerminalSessionNumbered("zsh", 2), locales.TerminalSessionNumbered("zsh", 3)},
+		},
+		{
+			name: "interleaved and renamed",
+			in:   []string{"zsh", "bash", "zsh", "API", "API", "zsh"},
+			want: []string{"zsh", "bash", locales.TerminalSessionNumbered("zsh", 2), "API", locales.TerminalSessionNumbered("API", 2), locales.TerminalSessionNumbered("zsh", 3)},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := numberedSessionLabels(tc.in); !slices.Equal(got, tc.want) {
+				t.Fatalf("numberedSessionLabels(%v) = %v, want %v", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	ts := termState{
+		sessions: []*termSession{
+			{id: 1, shell: "zsh"},
+			{id: 2, shell: "zsh"},
+			{id: 3, shell: "zsh", title: "vim"},
+			{id: 4, shell: "bash", name: "vim"},
+		},
+	}
+	wantDisplay := []string{
+		"zsh",
+		locales.TerminalSessionNumbered("zsh", 2),
+		"vim",
+		locales.TerminalSessionNumbered("vim", 2),
+	}
+	if got := ts.displayLabels(); !slices.Equal(got, wantDisplay) {
+		t.Fatalf("displayLabels() = %v, want %v", got, wantDisplay)
+	}
+	if got := ts.displayLabel(4); got != locales.TerminalSessionNumbered("vim", 2) {
+		t.Fatalf("displayLabel(4) = %q, want %q", got, locales.TerminalSessionNumbered("vim", 2))
+	}
+}
+
+func TestTermShellDetectionAndStaleGeneration(t *testing.T) {
+	w := newTestWorkbench(t, "")
+	w.opts.Environ = func() []string { return nil }
+	updates := make(chan func(), 4)
+	w.updateFn = func(fn func()) { updates <- fn }
+
+	w.detectTermShells()
+	if !w.term.shellsLoading || w.term.shellsLoaded || w.term.shellsGen != 1 {
+		t.Fatalf("after first detect: loading=%v loaded=%v gen=%d", w.term.shellsLoading, w.term.shellsLoaded, w.term.shellsGen)
+	}
+	loadingEntries := w.termShellMenuEntries()
+	if len(loadingEntries) != 3 || !loadingEntries[0].Disabled || loadingEntries[0].Label != locales.TerminalShellsDetecting() ||
+		!loadingEntries[1].Sep || loadingEntries[2].Label != locales.TerminalSettings() {
+		t.Fatalf("loading menu entries = %+v", loadingEntries)
+	}
+
+	var first, second func()
+	select {
+	case first = <-updates:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for first shell detection")
+	}
+
+	// Start a second detection before applying the first update; gen 1 must be ignored.
+	w.detectTermShells()
+	if w.term.shellsGen != 2 {
+		t.Fatalf("shellsGen = %d, want 2", w.term.shellsGen)
+	}
+	select {
+	case second = <-updates:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for second shell detection")
+	}
+
+	first()
+	if !w.term.shellsLoading || w.term.shellsLoaded {
+		t.Fatal("stale detection update was not ignored")
+	}
+	second()
+	if w.term.shellsLoading || !w.term.shellsLoaded {
+		t.Fatal("latest detection update did not finish loading")
+	}
+}
+
+func TestTermShellMenuEntriesAndActions(t *testing.T) {
+	t.Run("empty after detection", func(t *testing.T) {
+		w := newTestWorkbench(t, "darwin")
+		w.term.shellsLoaded = true
+		entries := w.termShellMenuEntries()
+		if len(entries) != 3 || !entries[0].Disabled || entries[0].Label != locales.TerminalShellsEmpty() ||
+			!entries[1].Sep || entries[2].Label != locales.TerminalSettings() {
+			t.Fatalf("empty menu entries = %+v", entries)
+		}
+		entries[2].Do()
+		if w.page.cat != catTerminal || w.page.filter != "" || w.activeTab() == nil || w.activeTab().kind != kindSettings {
+			t.Fatalf("Terminal Settings action failed: cat=%v filter=%q tab=%+v", w.page.cat, w.page.filter, w.activeTab())
+		}
+	})
+
+	t.Run("unix selection and default check", func(t *testing.T) {
+		w := newTestWorkbench(t, "darwin")
+		w.set.TerminalShell = "/bin/zsh"
+		var started []*termSession
+		w.term.startFn = func(s *termSession, _ func() error) {
+			started = append(started, s)
+		}
+		w.term.shellsLoaded = true
+		w.term.shells = []termsvc.Shell{
+			{ID: "zsh", Name: "zsh", Path: "/bin/zsh", Args: []string{"-l"}},
+			{ID: "bash", Name: "bash", Path: "/bin/bash", Args: []string{"-l"}},
+		}
+		w.term.defaultShell = w.term.shells[0]
+
+		entries := w.termShellMenuEntries()
+		if len(entries) != 4 {
+			t.Fatalf("len(entries) = %d, want 4", len(entries))
+		}
+		if !entries[0].Checked || entries[1].Checked {
+			t.Fatalf("checked state = (%v, %v), want (true, false)", entries[0].Checked, entries[1].Checked)
+		}
+		if entries[1].Subtitle != "/bin/bash" || entries[1].Tooltip != "/bin/bash" {
+			t.Fatalf("bash path metadata = (%q, %q)", entries[1].Subtitle, entries[1].Tooltip)
+		}
+
+		entries[1].Do()
+		if len(started) != 1 || started[0].shellOverride != "/bin/bash" || w.set.TerminalShell != "/bin/zsh" {
+			t.Fatalf("started=%+v setting=%q", started, w.set.TerminalShell)
+		}
+		if !w.bottomOpen || w.section != sectionTerminal || w.term.active != started[0].id || !w.term.focus {
+			t.Fatalf("panel/focus state = open:%v section:%d active:%d focus:%v", w.bottomOpen, w.section, w.term.active, w.term.focus)
+		}
+	})
+
+	t.Run("windows case-insensitive check and wsl picker", func(t *testing.T) {
+		w := newTestWorkbench(t, "windows")
+		w.term.shellsLoaded = true
+		w.term.shells = []termsvc.Shell{
+			{ID: "cmd", Name: "Command Prompt", Path: `C:\Windows\System32\cmd.exe`},
+			{ID: "gitbash", Name: "Git Bash", Path: `C:\Program Files\Git\bin\bash.exe`, Args: []string{"--login", "-i"}},
+			{ID: "wsl", Name: "WSL", Path: `C:\Windows\System32\wsl.exe`},
+		}
+		w.term.defaultShell = termsvc.Shell{ID: "cmd", Name: "Command Prompt", Path: `c:\windows\system32\CMD.EXE`}
+
+		entries := w.termShellMenuEntries()
+		if len(entries) != 5 {
+			t.Fatalf("len(entries) = %d, want 5", len(entries))
+		}
+		if !entries[0].Checked {
+			t.Fatal("cmd should be checked with case-insensitive path match on Windows")
+		}
+		if entries[2].Label != locales.TerminalWSLDistros() {
+			t.Fatalf("WSL entry label = %q, want %q", entries[2].Label, locales.TerminalWSLDistros())
+		}
+		entries[2].Do()
+		if !w.omni.open || w.omni.picker != pickWSL || w.wsl.mode != wslPickNewTerminal {
+			t.Fatalf("WSL menu item did not open new terminal picker: open=%v picker=%v mode=%v", w.omni.open, w.omni.picker, w.wsl.mode)
+		}
+	})
+}
+
+func TestNewTerminalWithShellAndWSLTerminal(t *testing.T) {
+	w := newTestWorkbench(t, "windows")
+	var started []*termSession
+	w.term.startFn = func(s *termSession, _ func() error) {
+		started = append(started, s)
+	}
+	dir := t.TempDir()
+	s1 := w.newTerminalWithShell(dir, "bash")
+	s2 := w.newWSLTerminal("Ubuntu")
+	if len(started) != 2 || s1.dir != dir || s1.shellOverride != "bash" || s2.shellOverride != "wsl:Ubuntu" {
+		t.Fatalf("sessions = (%+v, %+v)", s1, s2)
+	}
+	if w.term.active != s2.id || !w.term.focus || !w.bottomOpen || w.section != sectionTerminal {
+		t.Fatalf("active=%d focus=%v open=%v section=%d", w.term.active, w.term.focus, w.bottomOpen, w.section)
+	}
+}
+
+func TestSwitchTerminalAndShortcuts(t *testing.T) {
+	w := newTestWorkbench(t, "darwin")
+	w.cmds = w.commands()
+
+	// No sessions: switching is a no-op.
+	w.run("terminal.next")
+	w.run("terminal.previous")
+	if w.bottomOpen || w.term.active != 0 || w.term.focus {
+		t.Fatal("switching with no sessions mutated workbench state")
+	}
+
+	s1 := &termSession{id: 1, dir: "/tmp", shell: "zsh"}
+	s2 := &termSession{id: 2, dir: "/tmp", shell: "bash"}
+	s3 := &termSession{id: 3, dir: "/tmp", shell: "fish"}
+	w.term.sessions = []*termSession{s1, s2, s3}
+	w.term.active = s1.id
+	w.bottomOpen = false
+	w.section = sectionOutput
+
+	w.run("terminal.next")
+	if w.term.active != s2.id || !w.term.focus || !w.bottomOpen || w.section != sectionTerminal {
+		t.Fatalf("after terminal.next: active=%d focus=%v open=%v section=%d", w.term.active, w.term.focus, w.bottomOpen, w.section)
+	}
+	w.term.focus = false
+	w.run("terminal.next")
+	if w.term.active != s3.id || !w.term.focus {
+		t.Fatalf("after second terminal.next: active=%d focus=%v", w.term.active, w.term.focus)
+	}
+	w.run("terminal.next")
+	if w.term.active != s1.id {
+		t.Fatalf("wrap terminal.next: active=%d, want %d", w.term.active, s1.id)
+	}
+	w.run("terminal.previous")
+	if w.term.active != s3.id {
+		t.Fatalf("wrap terminal.previous: active=%d, want %d", w.term.active, s3.id)
+	}
+	w.run("terminal.previous")
+	if w.term.active != s2.id {
+		t.Fatalf("second terminal.previous: active=%d, want %d", w.term.active, s2.id)
+	}
+
+	for _, preset := range keymap.Presets() {
+		for _, tc := range []struct {
+			goos     string
+			nextMods ui.Modifiers
+			nextKey  ui.Key
+			prevMods ui.Modifiers
+			prevKey  ui.Key
+		}{
+			{"darwin", ui.Super | ui.Shift, ui.KeyBracketRight, ui.Super | ui.Shift, ui.KeyBracketLeft},
+			{"linux", ui.Ctrl, ui.KeyPageDown, ui.Ctrl, ui.KeyPageUp},
+			{"windows", ui.Ctrl, ui.KeyPageDown, ui.Ctrl, ui.KeyPageUp},
+		} {
+			t.Run(string(preset)+"/"+tc.goos, func(t *testing.T) {
+				tw := newTestWorkbench(t, tc.goos)
+				tw.set.WorkbenchKeymap = string(preset)
+				tw.rebuildKeymap()
+				tw.cmds = tw.commands()
+
+				ts1 := &termSession{id: 1, dir: "/tmp"}
+				ts2 := &termSession{id: 2, dir: "/tmp"}
+				tw.term.sessions = []*termSession{ts1, ts2}
+				tw.term.active = ts1.id
+				tw.bottomOpen = true
+				tw.section = sectionTerminal
+
+				// Outside terminal focus, shortcuts must not switch terminals.
+				tw.termHasFocus = false
+				kNext, ok := chordKey(tc.nextMods, tc.nextKey)
+				if !ok {
+					t.Fatal("chordKey failed for next shortcut")
+				}
+				if tw.press(kNext, false) || tw.press(kNext, true) || tw.term.active != ts1.id {
+					t.Fatal("terminal.next fired without terminalFocus")
+				}
+
+				// Inside terminal focus, termKey intercepts PassToApp shortcuts and cycles sessions.
+				tw.termHasFocus = true
+				if !tw.termKey(ts1, tc.nextMods, tc.nextKey) || tw.term.active != ts2.id {
+					t.Fatalf("termKey next failed: active=%d", tw.term.active)
+				}
+				if !tw.termKey(ts2, tc.prevMods, tc.prevKey) || tw.term.active != ts1.id {
+					t.Fatalf("termKey previous failed: active=%d", tw.term.active)
+				}
+			})
+		}
+	}
+
+	// Command palette exposes both actions.
+	cmds := w.omniCommands()
+	var seenNext, seenPrev bool
+	for _, cmd := range cmds {
+		switch cmd.action {
+		case "terminal.next":
+			seenNext = cmd.name == locales.ActionTerminalNext()
+		case "terminal.previous":
+			seenPrev = cmd.name == locales.ActionTerminalPrevious()
+		}
+	}
+	if !seenNext || !seenPrev {
+		t.Fatalf("command palette missing terminal switch commands: next=%v prev=%v", seenNext, seenPrev)
+	}
+}
+
+func TestTermCapsulesDropdownAndNumberingUI(t *testing.T) {
+	w := newTestWorkbench(t, "darwin")
+	w.opts.Environ = func() []string { return nil }
+	w.bottomOpen = true
+	w.section = sectionTerminal
+	w.term.sessions = []*termSession{
+		{id: 1, shell: "zsh", dir: "/tmp/a"},
+		{id: 2, shell: "zsh", dir: "/tmp/b"},
+	}
+	w.term.active = 1
+	updates := make(chan func(), 4)
+	w.updateFn = func(fn func()) { updates <- fn }
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		p := theme.Apply(c, theme.ModeLight)
+		ui.Column(c).Fill().Children(func() {
+			ui.Row(c).Height(theme.PanelHeadHeight).Padding(0, theme.Space8).Gap(theme.Space8).Children(func() {
+				w.termCapsules(c, p)
+			})
+			ui.Box(c).Grow(1)
+		})
+	}, 900, 480)
+	tt.Frame()
+
+	if !tt.HasText("zsh") || !tt.HasText(locales.TerminalSessionNumbered("zsh", 2)) {
+		t.Fatalf("expected numbered capsules in UI, texts=%v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.TerminalNewWithShell()); !ok {
+		t.Fatal("missing shell picker dropdown button")
+	}
+	if err := tt.Click(locales.TerminalNewWithShell()); err != nil {
+		t.Fatalf("click shell dropdown: %v", err)
+	}
+	if w.menu.id != termShellMenuID || !tt.HasText(locales.TerminalShellsDetecting()) || !tt.HasText(locales.TerminalSettings()) {
+		t.Fatalf("shell dropdown did not open with loading row: menu=%q texts=%v", w.menu.id, tt.Texts())
+	}
+	waitUpdateUntil(t, updates, func() bool { return w.term.shellsLoaded }, "shell detection")
+	tt.Frame()
+	if tt.HasText(locales.TerminalShellsDetecting()) {
+		t.Fatalf("loading row still visible after detection finished: texts=%v", tt.Texts())
+	}
+	if !tt.HasText(locales.TerminalSettings()) {
+		t.Fatalf("missing Terminal Settings after detection finished: texts=%v", tt.Texts())
+	}
+}
+
+func TestTerminalFocusOnSwitchAndCreate(t *testing.T) {
+	w := newTestWorkbench(t, "darwin")
+	w.set.WorkbenchKeymap = string(keymap.PresetVSCode)
+	w.rebuildKeymap()
+	w.cmds = w.commands()
+
+	ready := map[int]bool{1: true, 2: true}
+	var started []*termSession
+	w.term.startFn = func(s *termSession, _ func() error) {
+		started = append(started, s)
+	}
+	w.term.viewFn = func(c *ui.Context, _ *theme.Palette, s *termSession, label string) ui.Element {
+		if !ready[s.id] {
+			return ui.Element{}
+		}
+		el := ui.Box(c.Key("term-" + strconv.Itoa(s.id))).Grow(1).MinHeight(0).Focusable().
+			Label(locales.TerminalLabel(label))
+		el.HandleInput(func(ev ui.InputEvent) bool {
+			if ev.Kind == ui.InputKeyDown && ev.Key != ui.KeyUnknown {
+				return w.termKey(s, ev.Mods, ev.Key)
+			}
+			return false
+		})
+		return el
+	}
+	w.term.shellsLoaded = true
+	w.term.shells = []termsvc.Shell{
+		{ID: "sh", Name: "sh", Path: "/bin/sh"},
+	}
+	w.term.defaultShell = w.term.shells[0]
+
+	s1 := &termSession{id: 1, shell: "zsh", dir: "/tmp/a"}
+	s2 := &termSession{id: 2, shell: "bash", dir: "/tmp/b"}
+	w.term.sessions = []*termSession{s1, s2}
+	w.term.active = s1.id
+	w.term.nextID = 2
+	w.bottomOpen = true
+	w.section = sectionTerminal
+
+	tt := ui.NewTester(w.View, 1100, 720)
+	tt.Frame()
+
+	assertTerminalFocused := func(wantID int, wantLabel string) {
+		t.Helper()
+		if w.term.active != wantID {
+			t.Fatalf("active session = %d, want %d", w.term.active, wantID)
+		}
+		if !w.termHasFocus {
+			t.Fatalf("w.termHasFocus = false after switching to %q (session %d)", wantLabel, wantID)
+		}
+		info, ok := tt.Access(locales.TerminalLabel(wantLabel))
+		if !ok || !info.Focused {
+			t.Fatalf("terminal %q focused = (%v, %v), want (true, true)", wantLabel, ok, info.Focused)
+		}
+	}
+
+	// Click terminal 1 body to focus it, then cycle consecutively with ⌘⇧] and ⌘⇧[.
+	if err := tt.Click(locales.TerminalLabel("zsh")); err != nil {
+		t.Fatalf("click terminal 1: %v", err)
+	}
+	assertTerminalFocused(s1.id, "zsh")
+
+	tt.Key(ui.Super|ui.Shift, ui.KeyBracketRight)
+	assertTerminalFocused(s2.id, "bash")
+
+	// Extra frame must not drop focus back to rootHandle.
+	tt.Frame()
+	assertTerminalFocused(s2.id, "bash")
+
+	tt.Key(ui.Super|ui.Shift, ui.KeyBracketRight)
+	assertTerminalFocused(s1.id, "zsh")
+
+	tt.Key(ui.Super|ui.Shift, ui.KeyBracketLeft)
+	assertTerminalFocused(s2.id, "bash")
+
+	// Clicking a capsule switches and keeps focus in the terminal body.
+	if err := tt.Click("zsh"); err != nil {
+		t.Fatalf("click capsule zsh: %v", err)
+	}
+	assertTerminalFocused(s1.id, "zsh")
+
+	// Clicking + creates a new session and focuses it once its view becomes ready.
+	if err := tt.Click(locales.ActionTerminalNew()); err != nil {
+		t.Fatalf("click + new terminal: %v", err)
+	}
+	if len(started) != 1 {
+		t.Fatalf("started count = %d, want 1", len(started))
+	}
+	s3 := started[0]
+	s3.shell = "fish"
+	ready[s3.id] = true
+	tt.Frame()
+	assertTerminalFocused(s3.id, "fish")
+
+	// Choosing a shell from the dropdown menu creates and focuses the new session.
+	if err := tt.Click(locales.TerminalNewWithShell()); err != nil {
+		t.Fatalf("click shell dropdown: %v", err)
+	}
+	if err := tt.Click("sh"); err != nil {
+		t.Fatalf("click shell entry sh: %v", err)
+	}
+	if len(started) != 2 {
+		t.Fatalf("started count = %d, want 2", len(started))
+	}
+	s4 := started[1]
+	if s4.shellOverride != "/bin/sh" {
+		t.Fatalf("shellOverride = %q, want /bin/sh", s4.shellOverride)
+	}
+	s4.shell = "sh"
+	ready[s4.id] = true
+	tt.Frame()
+	assertTerminalFocused(s4.id, "sh")
 }

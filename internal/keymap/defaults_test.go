@@ -33,6 +33,8 @@ func TestDefaults(t *testing.T) {
 		{"panel.bottom", "mod+j", "ctrl+j", "", true},
 		{"terminal.toggle", "ctrl+`", "ctrl+`", "", true},
 		{"terminal.new", "ctrl+shift+`", "ctrl+shift+`", "", true},
+		{"terminal.next", "mod+shift+]", "ctrl+pagedown", "terminalFocus", true},
+		{"terminal.previous", "mod+shift+[", "ctrl+pageup", "terminalFocus", true},
 		{"editor.find", "mod+f", "ctrl+f", "", false},
 		{"editor.replace", "alt+mod+f", "ctrl+h", "", false},
 		{"editor.split", `mod+\`, `ctrl+\`, "", false},
@@ -80,7 +82,7 @@ func TestDefaults(t *testing.T) {
 			if !slices.Equal(active, wantActive) {
 				t.Errorf("Bindings = %v, want %v", active, wantActive)
 			}
-			focused := Context{"gitCommitFocus": true, "treeFocus": true}
+			focused := Context{"gitCommitFocus": true, "treeFocus": true, "terminalFocus": true}
 			if got, pending := keymap.Resolve(nil, focused); got != "" || pending {
 				t.Errorf("Resolve(nil) = (%q, %v), want empty action and false", got, pending)
 			}
@@ -105,9 +107,9 @@ func TestDefaults(t *testing.T) {
 				if got, pending := keymap.Resolve(chord, focused); got != tt.action || pending {
 					t.Errorf("Resolve(%q) = (%q, %v), want (%q, false)", keys, got, pending, tt.action)
 				}
-				if tt.when == "treeFocus" {
-					if got, pending := keymap.Resolve(chord, Context{"treeFocus": false}); got != "" || pending {
-						t.Errorf("Resolve(%q) outside the tree = (%q, %v), want empty action and false", keys, got, pending)
+				if tt.when == "treeFocus" || tt.when == "terminalFocus" {
+					if got, pending := keymap.Resolve(chord, Context{tt.when: false}); got != "" || pending {
+						t.Errorf("Resolve(%q) outside %s = (%q, %v), want empty action and false", keys, tt.when, got, pending)
 					}
 				}
 			}
@@ -205,6 +207,42 @@ func TestGitCommitMessageBindings(t *testing.T) {
 					for _, binding := range conflicts {
 						if strings.HasPrefix(binding.Action, "git.commitMessage") {
 							t.Fatalf("new Git commit message shortcut conflict: %+v", conflicts)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestTerminalSwitchBindings(t *testing.T) {
+	for _, preset := range Presets() {
+		for _, goos := range []string{"darwin", "linux", "windows"} {
+			t.Run(string(preset)+"/"+goos, func(t *testing.T) {
+				km := New(goos, PresetDefaults(preset, goos), nil)
+				nextKey, prevKey := "ctrl+pagedown", "ctrl+pageup"
+				if goos == "darwin" {
+					nextKey, prevKey = "mod+shift+]", "mod+shift+["
+				}
+				for _, tc := range []struct{ key, action string }{
+					{nextKey, "terminal.next"},
+					{prevKey, "terminal.previous"},
+				} {
+					chord := mustParse(t, tc.key, goos)
+					if !km.PassToApp(chord) {
+						t.Errorf("PassToApp(%q) = false, want true", tc.key)
+					}
+					if action, _ := km.Resolve(chord, Context{"terminalFocus": true}); action != tc.action {
+						t.Errorf("Resolve(%q, terminalFocus) = %q, want %q", tc.key, action, tc.action)
+					}
+					if action, _ := km.Resolve(chord, nil); action != "" {
+						t.Errorf("Resolve(%q, nil) = %q, want empty", tc.key, action)
+					}
+				}
+				for _, group := range km.Conflicts() {
+					for _, binding := range group {
+						if binding.Action == "terminal.next" || binding.Action == "terminal.previous" {
+							t.Fatalf("terminal switch shortcut conflict: %+v", group)
 						}
 					}
 				}
