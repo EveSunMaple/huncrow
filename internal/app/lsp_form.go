@@ -21,6 +21,7 @@ import (
 const lspProbeTimeout = 20 * time.Second
 
 type lspServerForm struct {
+	oldName  string
 	dialog   *formDialog
 	draft    *lspServerDraft
 	defaults lsp.ServerSpec
@@ -49,6 +50,7 @@ func (w *Workbench) openLSPServerFormWith(oldName string, defaults lsp.ServerSpe
 		d.title = locales.LspServerEdit(oldName)
 	}
 	f := &lspServerForm{
+		oldName:  oldName,
 		dialog:   d,
 		draft:    draft,
 		defaults: defaults,
@@ -67,6 +69,9 @@ func (w *Workbench) openLSPServerFormWith(oldName string, defaults lsp.ServerSpe
 		if message == "" {
 			w.dismissForm(d)
 			w.saveLSPServer(defaults, oldName, name, &entry)
+			// Saving unchanged settings restarts nothing, yet the user may
+			// have fixed the server outside them (installed it, say).
+			w.restartStuckLSPServer(name)
 		}
 	}
 	w.showForm(d)
@@ -415,6 +420,9 @@ func (f *lspServerForm) runProbe(w *Workbench) {
 			if err == nil {
 				cp := res
 				f.test.result = &cp
+				if f.oldName != "" && w.lspSpecMatches(f.oldName, spec) {
+					w.restartStuckLSPServer(f.oldName)
+				}
 				return
 			}
 			var probeErr *lsp.ProbeError

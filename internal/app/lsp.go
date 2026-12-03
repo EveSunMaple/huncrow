@@ -777,3 +777,20 @@ func (w *Workbench) lspInstallActions(c *ui.Context, p *theme.Palette, st lsp.Se
 		}
 	})
 }
+
+// restartStuckLSPServer restarts the named server when it could not be found
+// or failed to start: neither retries by itself, so a server installed or
+// fixed since then would otherwise stay reported as missing.
+func (w *Workbench) restartStuckLSPServer(name string) {
+	i := slices.IndexFunc(w.lsp.statuses, func(st lsp.ServerStatus) bool { return st.Name == name })
+	if i >= 0 && (w.lsp.statuses[i].State == lsp.Missing || w.lsp.statuses[i].State == lsp.Crashed) {
+		w.restartLSPServer(name)
+	}
+}
+
+// lspSpecMatches reports whether the running manager starts the named server
+// with the command and environment of spec.
+func (w *Workbench) lspSpecMatches(name string, spec lsp.ServerSpec) bool {
+	i := slices.IndexFunc(w.lsp.specs, func(s lsp.ServerSpec) bool { return s.Name == name })
+	return i >= 0 && slices.Equal(w.lsp.specs[i].Command, spec.Command) && slices.Equal(w.lsp.specs[i].Env, spec.Env)
+}
