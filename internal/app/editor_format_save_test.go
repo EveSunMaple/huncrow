@@ -96,7 +96,7 @@ func TestFormatOnSaveSources(t *testing.T) {
 			clear(w.set.FormatFormatters)
 			w.save(tab)
 		}},
-		{"preview", formatSaveDraft, false, func(w *Workbench, tab *docTab) {
+		{"preview tab", formatSaveFormatted, true, func(w *Workbench, tab *docTab) {
 			tab.preview = true
 			w.save(tab)
 		}},

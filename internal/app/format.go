@@ -46,9 +46,11 @@ type formatResult struct {
 	pending bool
 }
 
+// formatEligible excludes rendered Markdown previews, but not preview tabs:
+// a tab a single click opened is an ordinary editable file.
 func formatEligible(t *docTab) bool {
 	return t != nil && t.canSaveOriginal() && t.st.Buffer != nil &&
-		t.path != "" && !t.preview && t.mdMode != mdModePreview
+		t.path != "" && t.mdMode != mdModePreview
 }
 
 func (w *Workbench) formatNeedsTrust(t *docTab) bool {

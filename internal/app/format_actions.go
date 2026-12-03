@@ -90,7 +90,7 @@ func formatTargetError(t *docTab) string {
 	switch {
 	case t == nil || t.path == "":
 		return locales.FormatErrorNoFile()
-	case t.preview || t.mdMode == mdModePreview || (t.st != nil && t.st.ReadOnly):
+	case t.mdMode == mdModePreview || (t.st != nil && t.st.ReadOnly):
 		return locales.FormatErrorReadOnly()
 	case t.lossy:
 		return locales.FormatErrorLossy()
