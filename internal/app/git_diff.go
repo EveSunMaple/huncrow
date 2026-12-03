@@ -3,12 +3,14 @@ package app
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -63,22 +65,69 @@ func lineSelection(r editor.DiffLineRange) gitx.LineSelection {
 	return gitx.LineSelection{NewStart: r.Start, NewEnd: r.End + 1}
 }
 
-func (w *Workbench) gitDiffHeader(c *ui.Context, p *theme.Palette, t *docTab) {
+func (w *Workbench) diffNavButton(c *ui.Context, key string, icon *ui.SVG, label, action string, cmd editor.Command, disabled bool, t *docTab) {
+	IconButton{
+		Icon:     icon,
+		Label:    label,
+		Keys:     w.shortcut(action),
+		Disabled: disabled,
+	}.Build(c.Key(key)).OnClick(func() {
+		if w.activeTab() != t {
+			w.setActiveGroup(t.group)
+		}
+		t.diff.st.Run(cmd)
+		t.diff.st.Focus()
+	})
+}
+
+func (w *Workbench) diffToolbar(c *ui.Context, p *theme.Palette, t *docTab, showViewer bool) {
 	d := t.diff
-	ui.Row(c.Key("git-diff-header")).Shrink(0).AlignItems(ui.Center).Gap(theme.Space8).
-		Padding(theme.Space4, theme.Space8).Background(p.Chrome).Children(func() {
-		Pills(c.Key("git-diff-mode"), locales.GitDiffMode(), &d.modeChoice, []Pill{
-			{Text: locales.GitDiffUnstaged()}, {Text: locales.GitDiffStaged()},
-		})
-		if mode := diffMode(d.modeChoice); mode != d.mode {
-			w.switchDiff(t, mode)
+	gitDiff := d.mode == diffWorking || d.mode == diffStaged
+	ui.Row(c.Key("diff-toolbar-"+strconv.Itoa(t.id))).Shrink(0).Height(theme.PanelHeadHeight).AlignItems(ui.Center).
+		Padding(0, theme.Space8).Gap(theme.Space4).Background(p.Chrome).Children(func() {
+		if showViewer {
+			snap, ready := d.currentToolbar()
+			comparing := !ready || snap.comparing
+			total := 0
+			if ready && !comparing {
+				total = snap.total
+			}
+			navDisabled := d.loading || comparing || total == 0
+			w.diffNavButton(c, "diff-prev", icons.ChevronUp, locales.GitPrevChange(), "git.prevChange", editor.PreviousHunk, navDisabled, t)
+			w.diffNavButton(c, "diff-next", icons.ChevronDown, locales.GitNextChange(), "git.nextChange", editor.NextHunk, navDisabled, t)
+			posText := locales.DiffChangePositionNone(total)
+			if ready && !comparing && snap.inside && snap.current >= 0 && snap.current < total {
+				posText = locales.DiffChangePosition(snap.current+1, total)
+			}
+			ui.Text(c, posText).FontSize(theme.FontCaption).TextColor(p.Text2).SingleLine().Shrink(0)
+			IconButton{
+				Icon:     icons.Edit,
+				Label:    locales.DiffEditSource(),
+				Keys:     w.shortcut(actionDiffEditSource),
+				Disabled: !w.canEditDiffSource(t),
+			}.Build(c.Key("diff-edit-source")).OnClick(func() {
+				if w.activeTab() != t {
+					w.setActiveGroup(t.group)
+				}
+				w.editDiffSourceTab(t)
+			})
+			if gitDiff {
+				separator(c, p)
+			}
 		}
-		if d.st == nil || d.loading || d.notText || d.err != "" {
-			return
-		}
-		if r, ok := d.st.SelectedLines(); ok {
-			ui.Spacer(c)
-			w.gitLineButtons(c, p, t, lineSelection(r), nil)
+		if gitDiff {
+			Pills(c.Key("git-diff-mode"), locales.GitDiffMode(), &d.modeChoice, []Pill{
+				{Text: locales.GitDiffUnstaged()}, {Text: locales.GitDiffStaged()},
+			})
+			if mode := diffMode(d.modeChoice); mode != d.mode {
+				w.switchDiff(t, mode)
+			}
+			if showViewer && !d.loading {
+				if r, ok := d.st.SelectedLines(); ok {
+					ui.Spacer(c)
+					w.gitLineButtons(c, p, t, lineSelection(r), nil)
+				}
+			}
 		}
 	})
 }

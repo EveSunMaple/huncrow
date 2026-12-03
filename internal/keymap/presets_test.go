@@ -268,6 +268,7 @@ func TestPresetGitShortcuts(t *testing.T) {
 					{"merge.acceptRight", "", nil, nil, nil},
 					{"merge.nextDifference", "mergeFocus", nil, []string{"f7"}, []string{"f7"}},
 					{"merge.prevDifference", "mergeFocus", nil, []string{"shift+f7"}, []string{"shift+f7"}},
+					{"diff.editSource", "diffFocus", []string{"f4"}, []string{"f4", "mod+down"}, []string{"f4", "mod+down"}},
 					{"git.submitPush", "gitPushDialog", []string{"mod+enter"}, []string{"mod+enter"}, []string{"ctrl+enter"}},
 					{"git.toggleStageChanges", changes, []string{"space"}, []string{"space"}, []string{"space"}},
 					{"git.showChangesDiff", changes, []string{"enter"}, []string{"enter"}, []string{"enter"}},

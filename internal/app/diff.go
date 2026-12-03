@@ -80,6 +80,40 @@ type diffDoc struct {
 	drag       diffLineDrag
 	lineGen    uint64
 	overview   minimapTrack
+	toolbar    diffToolbarState
+}
+
+type diffToolbarState struct {
+	ready     bool
+	st        *editor.DiffState
+	oldBuf    *editor.Buffer
+	newBuf    *editor.Buffer
+	oldVer    uint64
+	newVer    uint64
+	comparing bool
+	total     int
+	current   int
+	inside    bool
+	cursor    editor.Pos
+}
+
+func bufVersion(b *editor.Buffer) uint64 {
+	if b == nil {
+		return 0
+	}
+	return b.Version()
+}
+
+func (d *diffDoc) currentToolbar() (diffToolbarState, bool) {
+	if d == nil || d.st == nil {
+		return diffToolbarState{}, false
+	}
+	snap := d.toolbar
+	if !snap.ready || snap.st != d.st || snap.oldBuf != d.st.Old || snap.newBuf != d.st.New ||
+		snap.oldVer != bufVersion(d.st.Old) || snap.newVer != bufVersion(d.st.New) {
+		return diffToolbarState{}, false
+	}
+	return snap, true
 }
 
 // diffPath is the path of the diff tab comparing file by mode.
@@ -614,8 +648,9 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	}
 	w.syncDiffEditorSource(t)
 	d.resolveDiffSelectionPress()
-	if d.mode == diffWorking || d.mode == diffStaged {
-		w.gitDiffHeader(c, p, t)
+	showViewer := !d.switching && d.err == "" && !d.notText && d.st != nil
+	if showViewer || d.mode == diffWorking || d.mode == diffStaged {
+		w.diffToolbar(c, p, t, showViewer)
 	}
 
 	switch {
@@ -710,6 +745,24 @@ func (w *Workbench) diffEditor(c *ui.Context, p *theme.Palette, t *docTab) {
 			st.Focus()
 		}
 		d.goLine = -1
+	}
+	snap := diffToolbarState{
+		ready:     true,
+		st:        st,
+		oldBuf:    st.Old,
+		newBuf:    st.New,
+		oldVer:    bufVersion(st.Old),
+		newVer:    bufVersion(st.New),
+		comparing: st.Comparing(),
+		cursor:    st.CursorPos(),
+	}
+	if !snap.comparing {
+		snap.total = len(st.Hunks())
+		snap.current, snap.inside = st.CurrentHunk()
+	}
+	if d.toolbar != snap {
+		d.toolbar = snap
+		c.Services().Invalidate()
 	}
 }
 

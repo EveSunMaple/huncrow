@@ -143,6 +143,7 @@ var actionDefaults = [...]struct {
 	{"merge.resolveSimple", platformKeys{}, platformKeys{}, "", false},
 	{"merge.acceptLeft", platformKeys{}, platformKeys{}, "", false},
 	{"merge.acceptRight", platformKeys{}, platformKeys{}, "", false},
+	{"diff.editSource", platformKeys{{"f4"}, {"f4"}}, platformKeys{{"f4", "mod+down"}, {"f4", "mod+down"}}, "diffFocus", false},
 	{"git.submitPush", platformKeys{{"mod+enter"}, {"ctrl+enter"}}, platformKeys{{"mod+enter"}, {"ctrl+enter"}}, "gitPushDialog", false},
 	{"git.toggleStageChanges", platformKeys{{"space"}, {"space"}}, platformKeys{{"space"}, {"space"}}, gitChangesFocus, false},
 	{"git.showChangesDiff", platformKeys{{"enter"}, {"enter"}}, platformKeys{{"enter"}, {"enter"}}, gitChangesFocus, false},

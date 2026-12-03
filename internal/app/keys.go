@@ -148,6 +148,11 @@ type keyPress struct {
 	km   keymap.Key
 }
 
+type scopedKeyPress struct {
+	keyPress
+	when string
+}
+
 // keyIndex lists the key presses of the keymap's chords: their first keys,
 // and the keys that complete a chord after each first key. Bindings with a
 // When condition wait for the view whose focus it names: tree lists the
@@ -155,11 +160,12 @@ type keyPress struct {
 // commit box (commitFocus).
 type keyIndex struct {
 	firsts     []keyPress
-	then       map[keymap.Key][]keyPress
+	then       map[keymap.Key][]scopedKeyPress
 	tree       []keyPress
 	commit     []keyPress
 	gitChanges []keyPress
 	merge      []keyPress
+	diff       []keyPress
 	aiInput    []keyPress
 	terminal   []keyPress
 }
@@ -171,17 +177,19 @@ const (
 	commitFocus     = "gitCommitFocus"
 	gitChangesFocus = "gitChangesFocus"
 	mergeFocus      = "mergeFocus"
+	diffFocus       = "diffFocus"
 	aiInputFocus    = "aiInputFocus"
 	terminalFocus   = "terminalFocus"
 )
 
 func indexKeys(k *keymap.Keymap, goos string) keyIndex {
-	idx := keyIndex{then: map[keymap.Key][]keyPress{}}
+	idx := keyIndex{then: map[keymap.Key][]scopedKeyPress{}}
 	seen := map[keymap.Key]bool{}
 	seenTree := map[keymap.Key]bool{}
 	seenCommit := map[keymap.Key]bool{}
 	seenChanges := map[keymap.Key]bool{}
 	seenMerge := map[keymap.Key]bool{}
+	seenDiff := map[keymap.Key]bool{}
 	seenAIInput := map[keymap.Key]bool{}
 	seenTerminal := map[keymap.Key]bool{}
 	for _, b := range k.Bindings() {
@@ -193,18 +201,28 @@ func indexKeys(k *keymap.Keymap, goos string) keyIndex {
 		if !ok {
 			continue
 		}
+		appendThen := func(first, second keymap.Key, when string) {
+			if tm, tkey, ok := uiKey(second); ok &&
+				!slices.ContainsFunc(idx.then[first], func(p scopedKeyPress) bool { return p.km == second && p.when == when }) {
+				idx.then[first] = append(idx.then[first], scopedKeyPress{keyPress: keyPress{tm, tkey, second}, when: when})
+			}
+		}
+		appendScopedChord := func(dst *[]keyPress, seen map[keymap.Key]bool, when string) {
+			if !seen[chord[0]] {
+				seen[chord[0]] = true
+				*dst = append(*dst, keyPress{m, key, chord[0]})
+			}
+			if len(chord) > 1 {
+				appendThen(chord[0], chord[1], when)
+			}
+		}
 		switch b.When {
 		case "":
 		case mergeFocus:
-			if !seenMerge[chord[0]] {
-				seenMerge[chord[0]] = true
-				idx.merge = append(idx.merge, keyPress{m, key, chord[0]})
-			}
-			if len(chord) > 1 {
-				if m, key, ok := uiKey(chord[1]); ok {
-					idx.then[chord[0]] = append(idx.then[chord[0]], keyPress{m, key, chord[1]})
-				}
-			}
+			appendScopedChord(&idx.merge, seenMerge, b.When)
+			continue
+		case diffFocus:
+			appendScopedChord(&idx.diff, seenDiff, b.When)
 			continue
 		case treeFocus:
 			if len(chord) == 1 && !seenTree[chord[0]] {
@@ -245,9 +263,7 @@ func indexKeys(k *keymap.Keymap, goos string) keyIndex {
 			idx.firsts = append(idx.firsts, keyPress{m, key, chord[0]})
 		}
 		if len(chord) > 1 {
-			if m, key, ok := uiKey(chord[1]); ok && !slices.ContainsFunc(idx.then[chord[0]], func(p keyPress) bool { return p.km == chord[1] }) {
-				idx.then[chord[0]] = append(idx.then[chord[0]], keyPress{m, key, chord[1]})
-			}
+			appendThen(chord[0], chord[1], "")
 		}
 	}
 	return idx
@@ -265,6 +281,56 @@ func (w *Workbench) shortcut(action string) Shortcut {
 	return Shortcut{Mods: m, Key: key, Text: keymap.Format(chord, w.goos), Single: len(chord) == 1}
 }
 
+func (w *Workbench) treeFocused(c *ui.Context) bool {
+	if c == nil || w.view != viewFiles || !w.leftOpen {
+		return false
+	}
+	if w.tree.state.List.FocusWithin(c) {
+		return true
+	}
+	return w.tree.edit != nil && w.tree.edit.input.FocusWithin(c)
+}
+
+func (w *Workbench) aiInputFocused(c *ui.Context) bool {
+	if c == nil || !w.aiOpen {
+		return false
+	}
+	return w.ai.inputBoxHandle.FocusWithin(c) || w.ai.inputHandle.FocusWithin(c)
+}
+
+func (w *Workbench) commitBoxFocused(c *ui.Context) bool {
+	if c == nil || w.view != viewGit || !w.leftOpen {
+		return false
+	}
+	return w.git.msgInput.FocusWithin(c)
+}
+
+func (w *Workbench) gitLogFocused(c *ui.Context) bool {
+	return c != nil && w.bottomOpen && w.section == sectionGitLog && w.git.log.pane.FocusWithin(c)
+}
+
+// hasDiffFocus reports whether keyboard focus is inside the active
+// single-file diff tab's content area (the diff editor or its toolbar).
+func (w *Workbench) hasDiffFocus(c *ui.Context) bool {
+	t := w.activeTab()
+	if t == nil || t.kind != kindDiff || t.diff == nil || t.diff.switching || t.diff.err != "" || t.diff.notText || t.diff.st == nil || t.diff.mode == diffCompare {
+		return false
+	}
+	if w.bottomOpen && w.bottomMax {
+		return false
+	}
+	if w.hasModalOrOverlay() {
+		return false
+	}
+	if c == nil || t.group < 0 || t.group >= len(w.editorHandles) {
+		return false
+	}
+	if w.treeFocused(c) || w.gitChangesFocused(c) || w.commitBoxFocused(c) || w.aiInputFocused(c) || w.termFocused(c) || w.gitLogFocused(c) {
+		return false
+	}
+	return w.editorHandles[t.group].FocusWithin(c)
+}
+
 // declareKeys listens for the keymap's key presses wherever the focus is:
 // the first keys of its chords, and while a chord waits for its second
 // key, the keys that complete it. The editor hears its keys first, in
@@ -278,21 +344,37 @@ func (w *Workbench) declareKeys(c *ui.Context) {
 		return
 	}
 	for _, p := range w.keyIdx.firsts {
-		c.OnWindowShortcut(p.mods, p.key, func() { w.press(p.km, false) })
+		c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
 	}
+	hasMerge := false
 	if t := w.activeTab(); t != nil && t.merge != nil && !w.omni.open {
+		hasMerge = true
 		for _, p := range w.keyIdx.merge {
 			if !slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.km == p.km }) {
-				c.OnWindowShortcut(p.mods, p.key, func() { w.press(p.km, false) })
+				c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+			}
+		}
+	}
+	hasDiff := w.hasDiffFocus(c)
+	if hasDiff {
+		for _, p := range w.keyIdx.diff {
+			if !slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.km == p.km }) {
+				c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
 			}
 		}
 	}
 	if len(w.pending) == 1 {
+		var seenThen []keymap.Key
 		for _, p := range w.keyIdx.then[w.pending[0]] {
-			if slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.mods == p.mods && f.key == p.key }) {
+			if p.when != "" && !(p.when == mergeFocus && hasMerge) && !(p.when == diffFocus && hasDiff) {
 				continue
 			}
-			c.OnWindowShortcut(p.mods, p.key, func() { w.press(p.km, false) })
+			if slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.mods == p.mods && f.key == p.key }) ||
+				slices.Contains(seenThen, p.km) {
+				continue
+			}
+			seenThen = append(seenThen, p.km)
+			c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
 		}
 		c.OnWindowShortcut(0, ui.KeyEscape, func() { w.pending = nil })
 		if remaining := time.Until(w.pendingAt.Add(chordTimeout)); remaining > 0 {
@@ -309,10 +391,18 @@ func (w *Workbench) chordExpired() bool {
 // key when one waits, and runs the action it completes. It reports whether
 // the press was the keymap's: an action's key, or the first of a chord.
 func (w *Workbench) press(k keymap.Key, inEditor bool) bool {
-	return w.pressContext(k, inEditor, !inEditor && w.termHasFocus && !w.omni.open)
+	return w.pressContextWith(nil, k, inEditor, !inEditor && w.termHasFocus && !w.omni.open)
+}
+
+func (w *Workbench) pressWindow(c *ui.Context, k keymap.Key) bool {
+	return w.pressContextWith(c, k, false, w.termHasFocus && !w.omni.open)
 }
 
 func (w *Workbench) pressContext(k keymap.Key, inEditor, inTerminal bool) bool {
+	return w.pressContextWith(nil, k, inEditor, inTerminal)
+}
+
+func (w *Workbench) pressContextWith(c *ui.Context, k keymap.Key, inEditor, inTerminal bool) bool {
 	if w.hasModalDialog() {
 		return false
 	}
@@ -322,6 +412,7 @@ func (w *Workbench) pressContext(k keymap.Key, inEditor, inTerminal bool) bool {
 		"editorFocus": inEditor,
 		treeFocus:     false,
 		mergeFocus:    t != nil && t.merge != nil && !w.omni.open,
+		diffFocus:     !inEditor && !inTerminal && w.hasDiffFocus(c),
 		terminalFocus: inTerminal,
 	}
 	if w.chordExpired() {

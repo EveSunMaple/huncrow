@@ -661,7 +661,7 @@ func (w *Workbench) editorGroupPane(c *ui.Context, p *theme.Palette, gi int, wid
 		w.gitOperationStrip(c, p, false)
 		w.pathBarFor(c, p, gi)
 		if !maxed {
-			area := ui.Column(c.Key("editor-pane-" + gs)).Grow(1).MinHeight(0).AlignItems(ui.Stretch).
+			area := ui.Column(c.Key("editor-pane-" + gs)).Bind(&w.editorHandles[gi]).Grow(1).MinHeight(0).AlignItems(ui.Stretch).
 				Children(func() { w.editorAreaFor(c, p, gi) })
 			if !w.splitOpen || gi == w.activeGroup {
 				w.defPickerView(c, p, area)

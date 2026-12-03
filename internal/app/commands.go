@@ -15,6 +15,7 @@ const (
 	actionWindowNew             = "window.new"
 	actionProjectOpenRecent     = "project.openRecent"
 	actionToggleColumnSelection = "editor.toggleColumnSelection"
+	actionDiffEditSource        = "diff.editSource"
 )
 
 // commands is the workbench's command table: what each action of the
@@ -150,6 +151,7 @@ func (w *Workbench) commands() map[string]func() {
 		"merge.resolveSimple":       func() { w.resolveSimpleMerge(w.activeTab()) },
 		"merge.acceptLeft":          func() { w.acceptActiveMerge(resolveConflictOurs) },
 		"merge.acceptRight":         func() { w.acceptActiveMerge(resolveConflictTheirs) },
+		actionDiffEditSource:        w.editDiffSource,
 		"git.toggleStageChanges":    w.toggleSelectedGitChanges,
 		"git.showChangesDiff":       w.showGitDiffCommand,
 		"git.openChangesFile":       func() { w.openGitChangeItemFiles(w.selectedGitChangeItems()) },

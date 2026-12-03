@@ -250,3 +250,43 @@ func TestTerminalSwitchBindings(t *testing.T) {
 		}
 	}
 }
+
+func TestDiffEditSourceBindings(t *testing.T) {
+	for _, preset := range Presets() {
+		for _, goos := range []string{"darwin", "linux", "windows"} {
+			t.Run(string(preset)+"/"+goos, func(t *testing.T) {
+				km := New(goos, PresetDefaults(preset, goos), nil)
+				f4 := mustParse(t, "f4", goos)
+				if km.PassToApp(f4) {
+					t.Errorf("PassToApp(f4) = true, want false")
+				}
+				if action, pending := km.Resolve(f4, Context{"diffFocus": true}); action != "diff.editSource" || pending {
+					t.Errorf("Resolve(f4, diffFocus) = (%q, %v), want (diff.editSource, false)", action, pending)
+				}
+				if action, _ := km.Resolve(f4, nil); action != "" {
+					t.Errorf("Resolve(f4, nil) = %q, want empty", action)
+				}
+
+				modDown := mustParse(t, "mod+down", goos)
+				wantModDown := ""
+				if preset == PresetJetBrains {
+					wantModDown = "diff.editSource"
+				}
+				if action, pending := km.Resolve(modDown, Context{"diffFocus": true}); action != wantModDown || pending {
+					t.Errorf("Resolve(mod+down, diffFocus) = (%q, %v), want (%q, false)", action, pending, wantModDown)
+				}
+				if action, _ := km.Resolve(modDown, nil); action != "" {
+					t.Errorf("Resolve(mod+down, nil) = %q, want empty", action)
+				}
+
+				for _, group := range km.Conflicts() {
+					for _, binding := range group {
+						if binding.Action == "diff.editSource" {
+							t.Fatalf("diff.editSource shortcut conflict: %+v", group)
+						}
+					}
+				}
+			})
+		}
+	}
+}

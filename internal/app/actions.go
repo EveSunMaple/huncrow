@@ -152,6 +152,7 @@ var actionNames = map[string]func() string{
 	"merge.resolveSimple":       func() string { return gitActionLabel(locales.GitMergeMagic()) },
 	"merge.acceptLeft":          func() string { return gitActionLabel(locales.GitMergeAcceptLeft()) },
 	"merge.acceptRight":         func() string { return gitActionLabel(locales.GitMergeAcceptRight()) },
+	actionDiffEditSource:        locales.ActionDiffEditSource,
 	"git.toggleStageChanges":    func() string { return gitActionLabel(locales.GitToggleStageChanges()) },
 	"git.showChangesDiff":       func() string { return gitActionLabel(locales.GitShowDiff()) },
 	"git.openChangesFile":       func() string { return gitActionLabel(locales.GitOpenFile()) },

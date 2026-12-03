@@ -351,6 +351,8 @@ func (w *Workbench) omniCommands() []omniCommand {
 			disabled = !canInsertSnippetTab(w.activeTab())
 		case actionSnippetsSurround:
 			disabled = !tabHasNonEmptySelection(w.activeTab())
+		case actionDiffEditSource:
+			disabled = !w.canEditDiffSource(w.activeTab())
 		}
 		cmds = append(cmds, omniCommand{name: actionName(a), action: a, detail: note, disabled: disabled, run: func() { w.run(a) }})
 	}

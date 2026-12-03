@@ -22746,6 +22746,66 @@ func (msgs Messages) DiffOverviewLabel() string {
 	return Catalog.Format(msgs.locale, "diffOverviewLabel", nil)
 }
 
+// DiffEditSource says "Edit Source"
+// in the language the app shows.
+//
+// Tooltip and accessible label for opening the source file from a diff
+// view.
+func DiffEditSource() string { return In(i18n.Locale()).DiffEditSource() }
+
+// DiffEditSource says "Edit Source"
+// in the language of msgs.
+//
+// Tooltip and accessible label for opening the source file from a diff
+// view.
+func (msgs Messages) DiffEditSource() string {
+	return Catalog.Format(msgs.locale, "diffEditSource", nil)
+}
+
+// ActionDiffEditSource says "Diff: Edit Source"
+// in the language the app shows.
+//
+// The command opening the source file from the active diff view.
+func ActionDiffEditSource() string { return In(i18n.Locale()).ActionDiffEditSource() }
+
+// ActionDiffEditSource says "Diff: Edit Source"
+// in the language of msgs.
+//
+// The command opening the source file from the active diff view.
+func (msgs Messages) ActionDiffEditSource() string {
+	return Catalog.Format(msgs.locale, "actionDiffEditSource", nil)
+}
+
+// DiffChangePosition says "{current} / {total}"
+// in the language the app shows.
+//
+// Current hunk index and total hunk count in the diff toolbar.
+func DiffChangePosition(current int, total int) string {
+	return In(i18n.Locale()).DiffChangePosition(current, total)
+}
+
+// DiffChangePosition says "{current} / {total}"
+// in the language of msgs.
+//
+// Current hunk index and total hunk count in the diff toolbar.
+func (msgs Messages) DiffChangePosition(current int, total int) string {
+	return Catalog.Format(msgs.locale, "diffChangePosition", map[string]any{"current": current, "total": total})
+}
+
+// DiffChangePositionNone says "– / {total}"
+// in the language the app shows.
+//
+// Total hunk count in the diff toolbar when the cursor is outside any hunk.
+func DiffChangePositionNone(total int) string { return In(i18n.Locale()).DiffChangePositionNone(total) }
+
+// DiffChangePositionNone says "– / {total}"
+// in the language of msgs.
+//
+// Total hunk count in the diff toolbar when the cursor is outside any hunk.
+func (msgs Messages) DiffChangePositionNone(total int) string {
+	return Catalog.Format(msgs.locale, "diffChangePositionNone", map[string]any{"total": total})
+}
+
 // GitSwitchRepo says "Switch Repository"
 // in the language the app shows.
 //
