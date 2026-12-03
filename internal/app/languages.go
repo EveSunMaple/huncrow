@@ -63,7 +63,7 @@ func isAstroPath(filePath string) bool {
 }
 
 // languageFor matches editor.LanguageFor and also recognizes .ets files as
-// ArkTS and .astro files as Astro.
+// ArkTS, .astro files as Astro, and CMakeLists.txt / .cmake files as CMake.
 func languageFor(filePath string) *editor.Language {
 	if astroLanguage != nil && isAstroPath(filePath) {
 		return astroLanguage
@@ -71,11 +71,14 @@ func languageFor(filePath string) *editor.Language {
 	if isArkTSPath(filePath) {
 		return arkTSLanguage()
 	}
+	if isCMakePath(filePath) {
+		return cmakeLanguage()
+	}
 	return editor.LanguageFor(filePath)
 }
 
 // languageForText matches editor.LanguageForText and also recognizes .ets
-// files as ArkTS and .astro files as Astro.
+// files as ArkTS, .astro files as Astro, and CMakeLists.txt / .cmake files as CMake.
 func languageForText(filePath, text string) *editor.Language {
 	if astroLanguage != nil && isAstroPath(filePath) {
 		return astroLanguage
@@ -83,21 +86,28 @@ func languageForText(filePath, text string) *editor.Language {
 	if isArkTSPath(filePath) {
 		return arkTSLanguage()
 	}
+	if isCMakePath(filePath) {
+		return cmakeLanguage()
+	}
 	return editor.LanguageForText(filePath, text)
 }
 
-// allLanguages returns editor.Languages() plus ArkTS and Astro for the status
-// bar language menu.
+// allLanguages returns editor.Languages() plus ArkTS, Astro, and CMake for the
+// status bar language menu.
 func allLanguages() []*editor.Language {
 	base := editor.Languages()
 	arkTS := arkTSLanguage()
-	out := make([]*editor.Language, len(base), len(base)+2)
+	cmake := cmakeLanguage()
+	out := make([]*editor.Language, len(base), len(base)+3)
 	copy(out, base)
 	if arkTS != nil {
 		out = append(out, arkTS)
 	}
 	if astroLanguage != nil {
 		out = append(out, astroLanguage)
+	}
+	if cmake != nil {
+		out = append(out, cmake)
 	}
 	return out
 }

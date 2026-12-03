@@ -113,3 +113,219 @@ func TestMergeCompletionFilterKeepsMatchingReplacement(t *testing.T) {
 		t.Fatalf("replacement start=%d, items=%+v, want name replacing the prefix", start, items)
 	}
 }
+
+func TestCompletionFollowAction(t *testing.T) {
+	defaultWord := editorWordRuneFunc(nil)
+	dollarWord := editorWordRuneFunc(&editor.Language{Name: "PHP", WordChars: "$"})
+
+	tests := []struct {
+		name       string
+		text       string
+		caret      int
+		anchor     int
+		wordStart  int // Defaults to anchor.
+		menuPrefix string
+		triggered  bool
+		isWord     func(rune) bool
+		wantAction completionFollow
+		wantPrefix string
+	}{
+		{
+			name:       "prefix deleted completely closes",
+			text:       "",
+			caret:      0,
+			anchor:     0,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "prefix deleted completely after indent closes",
+			text:       "  ",
+			caret:      2,
+			anchor:     2,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "one character deleted refreshes",
+			text:       "d",
+			caret:      1,
+			anchor:     0,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followRefresh,
+			wantPrefix: "d",
+		},
+		{
+			name:       "prefix unchanged keeps",
+			text:       "de",
+			caret:      2,
+			anchor:     0,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followKeep,
+			wantPrefix: "de",
+		},
+		{
+			name:       "dot trigger with empty prefix keeps",
+			text:       "fmt.",
+			caret:      4,
+			anchor:     4,
+			menuPrefix: "",
+			triggered:  true,
+			isWord:     defaultWord,
+			wantAction: followKeep,
+			wantPrefix: "",
+		},
+		{
+			name:       "dot trigger after deleting typed suffix refreshes",
+			text:       "fmt.",
+			caret:      4,
+			anchor:     4,
+			menuPrefix: "Pr",
+			triggered:  true,
+			isWord:     defaultWord,
+			wantAction: followRefresh,
+			wantPrefix: "",
+		},
+		{
+			name:       "dot deleted caret before anchor closes",
+			text:       "fmt",
+			caret:      3,
+			anchor:     4,
+			menuPrefix: "",
+			triggered:  true,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "space in prefix closes",
+			text:       "de f",
+			caret:      4,
+			anchor:     0,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "space in prefix closes even when menuPrefix matches",
+			text:       "de f",
+			caret:      4,
+			anchor:     0,
+			menuPrefix: "de f",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "dollar word char keeps unchanged",
+			text:       "$foo",
+			caret:      4,
+			anchor:     0,
+			menuPrefix: "$foo",
+			triggered:  false,
+			isWord:     dollarWord,
+			wantAction: followKeep,
+			wantPrefix: "$foo",
+		},
+		{
+			name:       "dollar word char refreshes on backspace",
+			text:       "$fo",
+			caret:      3,
+			anchor:     0,
+			menuPrefix: "$foo",
+			triggered:  false,
+			isWord:     dollarWord,
+			wantAction: followRefresh,
+			wantPrefix: "$fo",
+		},
+		{
+			name:       "dollar in language without dollar word char closes",
+			text:       "$fo",
+			caret:      3,
+			anchor:     0,
+			menuPrefix: "$foo",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "utf8 prefix before anchor refreshes cleanly",
+			text:       "消息 := d",
+			caret:      len("消息 := d"),
+			anchor:     len("消息 := "),
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followRefresh,
+			wantPrefix: "d",
+		},
+		{
+			name:       "caret past text length closes safely",
+			text:       "d",
+			caret:      5,
+			anchor:     0,
+			menuPrefix: "de",
+			triggered:  false,
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+		{
+			name:       "server-pulled anchor before the word keeps",
+			text:       "-web",
+			caret:      4,
+			anchor:     0,
+			wordStart:  1,
+			menuPrefix: "-web",
+			isWord:     defaultWord,
+			wantAction: followKeep,
+			wantPrefix: "-web",
+		},
+		{
+			name:       "server-pulled anchor refreshes with the word only",
+			text:       "-w",
+			caret:      2,
+			anchor:     0,
+			wordStart:  1,
+			menuPrefix: "-web",
+			isWord:     defaultWord,
+			wantAction: followRefresh,
+			wantPrefix: "w",
+		},
+		{
+			name:       "server-pulled anchor closes when the word is gone",
+			text:       "-",
+			caret:      1,
+			anchor:     0,
+			wordStart:  1,
+			menuPrefix: "-web",
+			isWord:     defaultWord,
+			wantAction: followClose,
+			wantPrefix: "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotAction, gotPrefix := completionFollowAction(tc.text, tc.caret, tc.anchor, max(tc.anchor, tc.wordStart), tc.menuPrefix, tc.triggered, tc.isWord)
+			if gotAction != tc.wantAction || gotPrefix != tc.wantPrefix {
+				t.Errorf("completionFollowAction(%q, %d, %d, %q, %v) = (%v, %q), want (%v, %q)",
+					tc.text, tc.caret, tc.anchor, tc.menuPrefix, tc.triggered, gotAction, gotPrefix, tc.wantAction, tc.wantPrefix)
+			}
+		})
+	}
+}

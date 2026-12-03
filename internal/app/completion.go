@@ -27,10 +27,62 @@ const (
 // completionTabState holds per-tab completion request state and metadata for
 // rendering the active completion popup.
 type completionTabState struct {
-	gen    uint64
-	cancel context.CancelFunc
-	source string
-	meta   map[string]completionMeta
+	gen           uint64
+	cancel        context.CancelFunc
+	source        string
+	meta          map[string]completionMeta
+	anchor        int
+	wordStart     int
+	triggered     bool
+	explicitEmpty bool
+	followVersion uint64
+	hasFollowVer  bool
+}
+
+type completionFollow int
+
+const (
+	followKeep completionFollow = iota
+	followClose
+	followRefresh
+)
+
+// completionFollowAction decides whether an open completion menu should stay
+// as-is, close, or refresh completions after an edit. anchor is where the
+// menu's replacement starts (a language server may pull it before the word)
+// and wordStart where the typed word started; text[anchor:caret] is compared
+// with the menu's prefix and text[wordStart:caret] must stay a word.
+func completionFollowAction(text string, caret, anchor, wordStart int, menuPrefix string, triggered bool, isWord func(rune) bool) (completionFollow, string) {
+	if anchor < 0 || wordStart < anchor || caret < wordStart || caret > len(text) {
+		return followClose, ""
+	}
+	word := text[wordStart:caret]
+	if !utf8.ValidString(word) {
+		return followClose, ""
+	}
+	for _, r := range word {
+		if isWord == nil || !isWord(r) {
+			return followClose, ""
+		}
+	}
+	if word == "" && !triggered {
+		return followClose, ""
+	}
+	prefix := text[anchor:caret]
+	if prefix == menuPrefix {
+		return followKeep, prefix
+	}
+	return followRefresh, word
+}
+
+func editorWordRuneFunc(lang *editor.Language) func(rune) bool {
+	extra := ""
+	if lang != nil {
+		extra = lang.WordChars
+	}
+	return func(r rune) bool {
+		return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) || (extra != "" && strings.ContainsRune(extra, r))
+	}
 }
 
 type completionMeta struct {
@@ -165,12 +217,22 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 			if t.st.Buffer.Version() != req.Version {
 				return
 			}
+			sel := t.st.Selection()
+			if !sel.Empty() || sel.Head != req.Offset {
+				return
+			}
 			t.comp.meta = meta
 			if usedLSP && serverName != "" {
 				t.comp.source = serverName
 			} else {
 				t.comp.source = ""
 			}
+			t.comp.anchor = start
+			t.comp.wordStart = max(start, req.Offset-len(req.Prefix))
+			t.comp.triggered = req.Prefix == "" && !req.Explicit
+			t.comp.explicitEmpty = req.Prefix == "" && req.Explicit
+			t.comp.followVersion = 0
+			t.comp.hasFollowVer = false
 			t.st.ShowCompletions(start, edItems)
 		})
 	}()
@@ -611,6 +673,54 @@ func completionMatchPositions(label, prefix string) []int {
 // and source + shortcut footer; right inline documentation pane when the
 // selected completion has documentation.
 func (w *Workbench) renderCompletions(t *docTab, c *ui.Context, panel ui.Element, m *editor.CompletionMenu) {
+	if t != nil && t.st != nil && t.st.Buffer != nil {
+		// Only the text from the anchor to the caret: a whole-buffer copy
+		// each frame would cost on large files.
+		snap := t.st.Buffer.Snapshot()
+		ver := snap.Version()
+		caret := t.st.Cursor()
+		lo := t.comp.anchor
+		var window string
+		if lo >= 0 && caret >= lo && caret <= snap.Len() {
+			window = snap.Slice(lo, caret)
+		}
+		follow, nextPrefix := followClose, ""
+		if lo >= 0 && caret >= lo {
+			follow, nextPrefix = completionFollowAction(
+				window, caret-lo, 0, t.comp.wordStart-lo, m.Prefix(),
+				t.comp.triggered || t.comp.explicitEmpty,
+				editorWordRuneFunc(t.st.Buffer.Language()),
+			)
+		}
+		switch follow {
+		case followClose:
+			t.comp.gen++
+			if t.comp.cancel != nil {
+				t.comp.cancel()
+				t.comp.cancel = nil
+			}
+			m.Close()
+			return
+		case followRefresh:
+			if !t.comp.hasFollowVer || t.comp.followVersion != ver {
+				t.comp.followVersion = ver
+				t.comp.hasFollowVer = true
+				explicit := t.comp.explicitEmpty && nextPrefix == ""
+				w.update(func() {
+					if w.shutDown || !w.hasTab(t) || t.st == nil || t.st.Buffer.Version() != ver {
+						return
+					}
+					w.requestCompletion(t, editor.CompletionRequest{
+						Offset:   caret,
+						Prefix:   nextPrefix,
+						Version:  ver,
+						Explicit: explicit,
+					})
+				})
+			}
+		}
+	}
+
 	p := theme.Of(c)
 	items := m.Items()
 	if len(items) == 0 {
@@ -650,7 +760,7 @@ func (w *Workbench) renderCompletions(t *docTab, c *ui.Context, panel ui.Element
 					row.Children(func() {
 						ui.Icon(c, completionKindIcon(kind)).FontSize(theme.CompletionIconSize).
 							TextColor(iconColor).Shrink(0)
-						ui.RichText(c, highlightCompletionLabel(it.Label, prefix, p)...).
+						ui.RichText(c, highlightCompletionLabel(strings.TrimLeft(it.Label, " "), prefix, p)...).
 							Font(theme.CodeFont).FontSize(theme.FontUI).TextColor(p.Text).
 							SingleLine().MinWidth(0).Shrink(1)
 						if it.Detail != "" {
