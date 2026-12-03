@@ -268,9 +268,14 @@ func TestUntitledSaveStandaloneCancelAndLanguageExtension(t *testing.T) {
 	if lang := u.st.Buffer.Language(); lang == nil || lang.Name != "Go" {
 		t.Fatalf("saved .go language = %v; want Go", lang)
 	}
+	// New files use the platform line ending (CRLF on Windows) by default.
+	wantSaved := "package main\n"
+	if w.newEOL() == document.CRLF {
+		wantSaved = "package main\r\n"
+	}
 	raw, err := os.ReadFile(dst)
-	if err != nil || string(raw) != "package main\n" {
-		t.Fatalf("saved file content = %q, %v; want %q", raw, err, "package main\n")
+	if err != nil || string(raw) != wantSaved {
+		t.Fatalf("saved file content = %q, %v; want %q", raw, err, wantSaved)
 	}
 
 	// Manual language override supplies the default save extension and stays sticky.
