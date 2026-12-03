@@ -43,13 +43,13 @@ func TestRailSizeMappingAndMetrics(t *testing.T) {
 		},
 		{
 			setting: "",
-			want:    theme.RailMedium,
-			metrics: theme.RailMetricsFor(theme.RailMedium),
+			want:    theme.RailSmall,
+			metrics: theme.RailMetricsFor(theme.RailSmall),
 		},
 		{
 			setting: "unknown",
-			want:    theme.RailMedium,
-			metrics: theme.RailMetricsFor(theme.RailMedium),
+			want:    theme.RailSmall,
+			metrics: theme.RailMetricsFor(theme.RailSmall),
 		},
 	}
 
@@ -69,7 +69,7 @@ func TestRailSizeMappingAndMetrics(t *testing.T) {
 		}
 	}
 
-	if got, want := theme.RailMetricsFor(theme.RailSize(99)), theme.RailMetricsFor(theme.RailMedium); got != want {
+	if got, want := theme.RailMetricsFor(theme.RailSize(99)), theme.RailMetricsFor(theme.RailSmall); got != want {
 		t.Fatalf("RailMetricsFor(unknown) = %+v, want default %+v", got, want)
 	}
 }

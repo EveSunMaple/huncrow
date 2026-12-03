@@ -94,15 +94,15 @@ func TestSaveWorkbenchRailIconSizeRoundTrip(t *testing.T) {
 }
 `)
 	assertLoadedSettings(t, path, settings, nil)
-	settings.WorkbenchRailIconSize = RailIconSizeSmall
+	settings.WorkbenchRailIconSize = RailIconSizeMedium
 	saveAndCheck(t, path, settings, `// Workbench settings
 {
   "workbench.tabsWrap": true, // keep tabs
-  "workbench.railIconSize": "small"
+  "workbench.railIconSize": "medium"
 }
 `)
 	assertLoadedSettings(t, path, settings, nil)
-	settings.WorkbenchRailIconSize = RailIconSizeMedium
+	settings.WorkbenchRailIconSize = RailIconSizeSmall
 	saveAndCheck(t, path, settings, source)
 	assertLoadedSettings(t, path, settings, nil)
 }

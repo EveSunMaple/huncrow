@@ -111,7 +111,7 @@ func Defaults() Settings {
 		Theme:                  ThemeSystem,
 		ColorTheme:             "huncrow",
 		ColorCustomizations:    map[string]string{},
-		WorkbenchRailIconSize:  RailIconSizeMedium,
+		WorkbenchRailIconSize:  RailIconSizeSmall,
 		WorkbenchKeymap:        "vscode",
 		EditorFontSize:         13,
 		EditorTabSize:          4,

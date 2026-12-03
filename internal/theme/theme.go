@@ -27,10 +27,10 @@ const (
 // RailSize selects the size preset of the left activity rail.
 type RailSize int
 
-// Rail sizes. The zero value is RailMedium (the default).
+// Rail sizes. The zero value is RailSmall (the default).
 const (
-	RailMedium RailSize = iota
-	RailSmall
+	RailSmall RailSize = iota
+	RailMedium
 	RailLarge
 )
 
@@ -49,16 +49,16 @@ type RailMetrics struct {
 // RailMetricsFor returns the token-backed DIP metrics for a left activity rail preset.
 func RailMetricsFor(size RailSize) RailMetrics {
 	switch size {
-	case RailSmall:
+	case RailMedium:
 		return RailMetrics{
-			Width:      RailWidthSmall,
-			Button:     RailButtonSmall,
-			Icon:       RailIconSmall,
-			Gap:        RailGapSmall,
-			PadY:       RailPadYSmall,
-			Radius:     RadiusS,
-			BadgeTop:   0,
-			BadgeRight: 0,
+			Width:      RailWidth,
+			Button:     RailButton,
+			Icon:       RailIconSize,
+			Gap:        RailGap,
+			PadY:       RailPadY,
+			Radius:     RadiusM,
+			BadgeTop:   Space1,
+			BadgeRight: Space1,
 		}
 	case RailLarge:
 		return RailMetrics{
@@ -73,14 +73,14 @@ func RailMetricsFor(size RailSize) RailMetrics {
 		}
 	default:
 		return RailMetrics{
-			Width:      RailWidth,
-			Button:     RailButton,
-			Icon:       RailIconSize,
-			Gap:        RailGap,
-			PadY:       RailPadY,
-			Radius:     RadiusM,
-			BadgeTop:   Space1,
-			BadgeRight: Space1,
+			Width:      RailWidthSmall,
+			Button:     RailButtonSmall,
+			Icon:       RailIconSmall,
+			Gap:        RailGapSmall,
+			PadY:       RailPadYSmall,
+			Radius:     RadiusS,
+			BadgeTop:   0,
+			BadgeRight: 0,
 		}
 	}
 }
@@ -276,19 +276,19 @@ const (
 	TreeRowHeight          float32 = 24
 	BannerHeight           float32 = 34
 
-	RailWidth       float32 = 44
-	RailButton      float32 = 34
-	RailIconSize    float32 = 20
+	RailWidth       float32 = 42
+	RailButton      float32 = 32
+	RailIconSize    float32 = 18
 	RailGap         float32 = Space4
 	RailPadY        float32 = Space4
-	RailWidthSmall  float32 = 40
-	RailButtonSmall float32 = 30
-	RailIconSmall   float32 = 16
+	RailWidthSmall  float32 = 39
+	RailButtonSmall float32 = 29
+	RailIconSmall   float32 = 15
 	RailGapSmall    float32 = Space3
 	RailPadYSmall   float32 = Space5
-	RailWidthLarge  float32 = 48
-	RailButtonLarge float32 = 38
-	RailIconLarge   float32 = 24
+	RailWidthLarge  float32 = 46
+	RailButtonLarge float32 = 36
+	RailIconLarge   float32 = 22
 	RailGapLarge    float32 = Space6
 	RailPadYLarge   float32 = Space4
 

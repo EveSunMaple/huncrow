@@ -47,12 +47,12 @@ func themeSetting(m theme.Mode) settings.Theme {
 // railSizeOf returns the left activity rail size preset a setting asks for.
 func railSizeOf(v string) theme.RailSize {
 	switch v {
-	case settings.RailIconSizeSmall:
-		return theme.RailSmall
+	case settings.RailIconSizeMedium:
+		return theme.RailMedium
 	case settings.RailIconSizeLarge:
 		return theme.RailLarge
 	}
-	return theme.RailMedium
+	return theme.RailSmall
 }
 
 func (w *Workbench) railSize() theme.RailSize {

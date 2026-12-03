@@ -6609,9 +6609,9 @@
   "settingWorkbenchRailIconSizeHint": "Size of icons and buttons in the left activity rail.",
   "@settingWorkbenchRailIconSizeHint": {"description": "Description of the workbench.railIconSize setting."},
   "settingWorkbenchRailIconSizeSmall": "Small",
-  "@settingWorkbenchRailIconSizeSmall": {"description": "Option label for small left activity rail icons."},
+  "@settingWorkbenchRailIconSizeSmall": {"description": "Option label for small (default) left activity rail icons."},
   "settingWorkbenchRailIconSizeMedium": "Medium",
-  "@settingWorkbenchRailIconSizeMedium": {"description": "Option label for medium (default) left activity rail icons."},
+  "@settingWorkbenchRailIconSizeMedium": {"description": "Option label for medium left activity rail icons."},
   "settingWorkbenchRailIconSizeLarge": "Large",
   "@settingWorkbenchRailIconSizeLarge": {"description": "Option label for large left activity rail icons."}
 }

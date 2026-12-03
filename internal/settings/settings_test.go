@@ -12,7 +12,7 @@ func TestDefaultsAndKeys(t *testing.T) {
 	keys := Keys()
 	want := []string{
 		`workbench.locale=""`, `workbench.theme="system"`, `workbench.colorTheme="huncrow"`,
-		`workbench.colorCustomizations={}`, `workbench.tabsWrap=false`, `workbench.railIconSize="medium"`, `workbench.keymap="vscode"`,
+		`workbench.colorCustomizations={}`, `workbench.tabsWrap=false`, `workbench.railIconSize="small"`, `workbench.keymap="vscode"`,
 		`editor.fontSize=13`, `editor.fontFamily=""`, `editor.tabSize=4`, `editor.insertSpaces=true`,
 		`editor.detectIndentation=true`, `editor.wordWrap=false`,
 		`editor.lineNumbers=true`, `editor.selectionMode="line"`, `editor.wordWrapColumn=0`,
@@ -66,8 +66,8 @@ func TestDefaultsAndKeys(t *testing.T) {
 	if settings.WorkbenchTabsWrap {
 		t.Fatal("Defaults enabled tabs wrap")
 	}
-	if settings.WorkbenchRailIconSize != RailIconSizeMedium {
-		t.Fatalf("default workbench rail icon size = %q, want %q", settings.WorkbenchRailIconSize, RailIconSizeMedium)
+	if settings.WorkbenchRailIconSize != RailIconSizeSmall {
+		t.Fatalf("default workbench rail icon size = %q, want %q", settings.WorkbenchRailIconSize, RailIconSizeSmall)
 	}
 	if settings.WorkbenchKeymap != "vscode" {
 		t.Fatalf("default workbench keymap = %q, want vscode", settings.WorkbenchKeymap)
@@ -197,9 +197,9 @@ func TestLoadWorkbenchRailIconSize(t *testing.T) {
 		{`"small"`, RailIconSizeSmall, false},
 		{`"medium"`, RailIconSizeMedium, false},
 		{`"large"`, RailIconSizeLarge, false},
-		{`"huge"`, RailIconSizeMedium, true},
-		{`123`, RailIconSizeMedium, true},
-		{`null`, RailIconSizeMedium, true},
+		{`"huge"`, RailIconSizeSmall, true},
+		{`123`, RailIconSizeSmall, true},
+		{`null`, RailIconSizeSmall, true},
 	}
 	for _, test := range tests {
 		t.Run(test.value, func(t *testing.T) {

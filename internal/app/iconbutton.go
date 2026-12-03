@@ -33,7 +33,8 @@ type IconButton struct {
 	Keys Shortcut
 	// Description tells assistive technology more, as what Badge counts.
 	Description string
-	// On lights the icon in the accent, without a background.
+	// On lights the icon in the accent; on the rail (Size Regular) it also
+	// sits on the selection tint.
 	On bool
 	// Disabled dims the button, which takes no clicks.
 	Disabled bool
@@ -139,10 +140,18 @@ func (b IconButton) Build(c *ui.Context) ui.Element {
 			e.Background(bg)
 		}
 	default:
+		// The rail's current view sits on the selection tint, as list rows do.
+		railOn := b.Size == Regular && b.On
+		if railOn {
+			e.Background(p.Select)
+		}
 		if !b.Disabled && (e.Hovered() || e.Pressed()) {
 			hover := p.Hover
 			if b.Framed {
 				hover = hover.Over(p.Base)
+			}
+			if railOn {
+				hover = hover.Over(p.Select)
 			}
 			e.Background(hover)
 			color = hot
