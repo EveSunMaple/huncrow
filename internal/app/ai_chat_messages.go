@@ -88,6 +88,11 @@ func (w *Workbench) aiUserMessage(c *ui.Context, p *theme.Palette, idx int, entr
 			items = append(items, it)
 		}
 	}
+	for _, ref := range entry.Context {
+		if it, ok := aiAttachItemForContextRef(ref, root); ok {
+			items = append(items, it)
+		}
+	}
 	if len(items) == 0 && entry.Text == "" {
 		return
 	}
@@ -96,7 +101,7 @@ func (w *Workbench) aiUserMessage(c *ui.Context, p *theme.Palette, idx int, entr
 			Padding(theme.Space7, theme.Space12).Gap(theme.Space6).
 			Radius(theme.RadiusXL).Background(p.AIMessageBg()).Selectable().Children(func() {
 			if len(items) > 0 {
-				aiAttachStrip(c, p, items, nil, w.aiHandleMarkdownLink)
+				aiAttachStrip(c, p, items, w.aiHandleMarkdownLink)
 			}
 			if entry.Text != "" {
 				ui.Text(c, entry.Text).FontSize(theme.FontBody).TextColor(p.Text).MinWidth(0)

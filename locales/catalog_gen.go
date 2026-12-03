@@ -23586,6 +23586,36 @@ func (msgs Messages) SettingAIEnabledHint() string {
 	return Catalog.Format(msgs.locale, "settingAIEnabledHint", nil)
 }
 
+// SettingAIIncludeEditorContext says "Include Editor Context on Send"
+// in the language the app shows.
+//
+// Title of the ai.includeEditorContext setting.
+func SettingAIIncludeEditorContext() string { return In(i18n.Locale()).SettingAIIncludeEditorContext() }
+
+// SettingAIIncludeEditorContext says "Include Editor Context on Send"
+// in the language of msgs.
+//
+// Title of the ai.includeEditorContext setting.
+func (msgs Messages) SettingAIIncludeEditorContext() string {
+	return Catalog.Format(msgs.locale, "settingAIIncludeEditorContext", nil)
+}
+
+// SettingAIIncludeEditorContextHint says "Automatically attach the current editor selection or active file and cursor line when sending a message."
+// in the language the app shows.
+//
+// Description of the ai.includeEditorContext setting.
+func SettingAIIncludeEditorContextHint() string {
+	return In(i18n.Locale()).SettingAIIncludeEditorContextHint()
+}
+
+// SettingAIIncludeEditorContextHint says "Automatically attach the current editor selection or active file and cursor line when sending a message."
+// in the language of msgs.
+//
+// Description of the ai.includeEditorContext setting.
+func (msgs Messages) SettingAIIncludeEditorContextHint() string {
+	return Catalog.Format(msgs.locale, "settingAIIncludeEditorContextHint", nil)
+}
+
 // SettingAIDefaultAgent says "Default Agent"
 // in the language the app shows.
 //
@@ -28268,6 +28298,130 @@ func AiToolCancelled() string { return In(i18n.Locale()).AiToolCancelled() }
 // Status text on a cancelled AI tool call card.
 func (msgs Messages) AiToolCancelled() string {
 	return Catalog.Format(msgs.locale, "aiToolCancelled", nil)
+}
+
+// AiContextAutoBadge says "Auto"
+// in the language the app shows.
+//
+// Short badge shown on an automatically attached editor context chip in the
+// AI composer and user message bubble.
+func AiContextAutoBadge() string { return In(i18n.Locale()).AiContextAutoBadge() }
+
+// AiContextAutoBadge says "Auto"
+// in the language of msgs.
+//
+// Short badge shown on an automatically attached editor context chip in the
+// AI composer and user message bubble.
+func (msgs Messages) AiContextAutoBadge() string {
+	return Catalog.Format(msgs.locale, "aiContextAutoBadge", nil)
+}
+
+// AiContextSelectionTip says "{path} — Current editor selection, auto-attached on send"
+// in the language the app shows.
+//
+// Tooltip for the implicit editor selection chip in the AI composer.
+func AiContextSelectionTip(path string) string { return In(i18n.Locale()).AiContextSelectionTip(path) }
+
+// AiContextSelectionTip says "{path} — Current editor selection, auto-attached on send"
+// in the language of msgs.
+//
+// Tooltip for the implicit editor selection chip in the AI composer.
+func (msgs Messages) AiContextSelectionTip(path string) string {
+	return Catalog.Format(msgs.locale, "aiContextSelectionTip", map[string]any{"path": path})
+}
+
+// AiContextFileTip says "{path} — Current editor file, auto-attached on send"
+// in the language the app shows.
+//
+// Tooltip for the implicit editor file chip in the AI composer.
+func AiContextFileTip(path string) string { return In(i18n.Locale()).AiContextFileTip(path) }
+
+// AiContextFileTip says "{path} — Current editor file, auto-attached on send"
+// in the language of msgs.
+//
+// Tooltip for the implicit editor file chip in the AI composer.
+func (msgs Messages) AiContextFileTip(path string) string {
+	return Catalog.Format(msgs.locale, "aiContextFileTip", map[string]any{"path": path})
+}
+
+// AiContextExcludedTip says "{path} — Editor context paused for this chat"
+// in the language the app shows.
+//
+// Tooltip for the dimmed implicit editor context chip when excluded for the
+// current conversation.
+func AiContextExcludedTip(path string) string { return In(i18n.Locale()).AiContextExcludedTip(path) }
+
+// AiContextExcludedTip says "{path} — Editor context paused for this chat"
+// in the language of msgs.
+//
+// Tooltip for the dimmed implicit editor context chip when excluded for the
+// current conversation.
+func (msgs Messages) AiContextExcludedTip(path string) string {
+	return Catalog.Format(msgs.locale, "aiContextExcludedTip", map[string]any{"path": path})
+}
+
+// AiContextPinTip says "Click to pin as explicit reference"
+// in the language the app shows.
+//
+// Tooltip hint explaining that clicking the implicit editor context chip
+// pins it as an explicit reference.
+func AiContextPinTip() string { return In(i18n.Locale()).AiContextPinTip() }
+
+// AiContextPinTip says "Click to pin as explicit reference"
+// in the language of msgs.
+//
+// Tooltip hint explaining that clicking the implicit editor context chip
+// pins it as an explicit reference.
+func (msgs Messages) AiContextPinTip() string {
+	return Catalog.Format(msgs.locale, "aiContextPinTip", nil)
+}
+
+// AiContextExcludeSession says "Exclude editor context in this chat"
+// in the language the app shows.
+//
+// Accessible label and tooltip for the toggle button on the implicit editor
+// context chip when editor context is enabled for the chat.
+func AiContextExcludeSession() string { return In(i18n.Locale()).AiContextExcludeSession() }
+
+// AiContextExcludeSession says "Exclude editor context in this chat"
+// in the language of msgs.
+//
+// Accessible label and tooltip for the toggle button on the implicit editor
+// context chip when editor context is enabled for the chat.
+func (msgs Messages) AiContextExcludeSession() string {
+	return Catalog.Format(msgs.locale, "aiContextExcludeSession", nil)
+}
+
+// AiContextIncludeSession says "Include editor context in this chat"
+// in the language the app shows.
+//
+// Accessible label and tooltip for the toggle button on the implicit editor
+// context chip when editor context is excluded for the chat.
+func AiContextIncludeSession() string { return In(i18n.Locale()).AiContextIncludeSession() }
+
+// AiContextIncludeSession says "Include editor context in this chat"
+// in the language of msgs.
+//
+// Accessible label and tooltip for the toggle button on the implicit editor
+// context chip when editor context is excluded for the chat.
+func (msgs Messages) AiContextIncludeSession() string {
+	return Catalog.Format(msgs.locale, "aiContextIncludeSession", nil)
+}
+
+// AiContextDiff says "Changes"
+// in the language the app shows.
+//
+// Short secondary label on a diff context chip in an AI user message
+// bubble.
+func AiContextDiff() string { return In(i18n.Locale()).AiContextDiff() }
+
+// AiContextDiff says "Changes"
+// in the language of msgs.
+//
+// Short secondary label on a diff context chip in an AI user message
+// bubble.
+func (msgs Messages) AiContextDiff() string {
+	return Catalog.Format(msgs.locale, "aiContextDiff", nil)
 }
 
 // ActionWSLOpenFolder says "Open Folder in WSL…"

@@ -83,26 +83,29 @@ type aiChatSession struct {
 	applyDefaults       bool
 	fullAccessDismissed bool
 	approvalOnlyChanges bool
-	expandedThoughts    map[int]*bool
-	expandedTools       map[string]bool
-	permResponding      map[agents.PermissionID]bool
-	permFocused         map[agents.PermissionID]bool
-	permHandles         map[agents.PermissionID]*ui.Handle
-	optSeq              map[string]uint64
-	optInFlight         map[string]string
-	turnErrors          []aiTurnError
-	nextTurnErrID       uint64
-	lastTextN           int
-	lastTextLen         int
-	lastTextAt          time.Time
-	scroll              ui.ScrollState
-	autoScroll          bool
-	wantScrollBottom    bool
-	lastScrollRev       uint64
-	lastScrollY         float32
-	lastScrollMaxY      float32
-	mdCache             map[int]*aiMarkdownEntryCache
-	mermaidID           uint64
+	// excludeEditorContext disables attaching the implicit editor context on
+	// send for this session only; replaced whenever a new session starts.
+	excludeEditorContext bool
+	expandedThoughts     map[int]*bool
+	expandedTools        map[string]bool
+	permResponding       map[agents.PermissionID]bool
+	permFocused          map[agents.PermissionID]bool
+	permHandles          map[agents.PermissionID]*ui.Handle
+	optSeq               map[string]uint64
+	optInFlight          map[string]string
+	turnErrors           []aiTurnError
+	nextTurnErrID        uint64
+	lastTextN            int
+	lastTextLen          int
+	lastTextAt           time.Time
+	scroll               ui.ScrollState
+	autoScroll           bool
+	wantScrollBottom     bool
+	lastScrollRev        uint64
+	lastScrollY          float32
+	lastScrollMaxY       float32
+	mdCache              map[int]*aiMarkdownEntryCache
+	mermaidID            uint64
 }
 
 var nextAIChatMermaidID atomic.Uint64
@@ -351,8 +354,9 @@ type aiChatState struct {
 	opCtx    context.Context
 	opCancel context.CancelFunc
 
-	// setOptionFn overrides Service.SetOption in unit tests.
+	// setOptionFn and promptFn override Service calls in unit tests.
 	setOptionFn func(ctx context.Context, id agents.ChatID, optionID, value string) ([]acp.ConfigOption, error)
+	promptFn    func(ctx context.Context, id agents.ChatID, blocks []acp.ContentBlock) (acp.StopReason, error)
 }
 
 func (s *aiChatState) nextGen() uint64 {

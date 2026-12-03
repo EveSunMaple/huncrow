@@ -264,15 +264,29 @@ func aiCheckbox(c *ui.Context, p *theme.Palette, label string, value *bool) ui.E
 	return box
 }
 
+// aiAttachAction defines the trailing IconButton on a composer attachment card.
+type aiAttachAction struct {
+	Icon    *ui.SVG
+	Label   string
+	Tooltip string
+	Quiet   bool
+	OnClick func()
+}
+
 // aiAttachItem describes one attachment or reference card displayed in the
 // composer strip or above a sent user message.
 type aiAttachItem struct {
+	Key          string
 	Name         string
 	Subtitle     string
 	Tooltip      string
 	FileIconName string
 	Icon         *ui.SVG
 	URI          string
+	Badge        string
+	Muted        bool
+	OnClick      func()
+	Action       *aiAttachAction
 }
 
 // aiAttachItemForRef converts a workspace reference into a compact attachment card.
@@ -502,66 +516,105 @@ func parseAIFileURIRange(raw string) (path string, startLine, endLine int) {
 }
 
 // aiAttachStrip renders compact attachment/reference cards shared between the
-// composer (removable) and sent user messages (clickable when openURI != nil).
-func aiAttachStrip(c *ui.Context, p *theme.Palette, items []aiAttachItem, remove func(int), openURI func(string)) {
+// composer (with action buttons) and sent user messages (clickable when openURI != nil).
+func aiAttachStrip(c *ui.Context, p *theme.Palette, items []aiAttachItem, openURI func(string)) {
 	if len(items) == 0 {
 		return
 	}
 	side := theme.AIAttachCardSide
 	ui.Row(c.Key("ai-attach-strip")).MinWidth(0).Wrap().Gap(theme.Space6).Children(func() {
 		for i, item := range items {
-			idx := i
 			it := item
-			endPad := theme.Space8
-			if remove != nil {
-				endPad = theme.Space4
+			cardKey := "att-" + strconv.Itoa(i)
+			if it.Key != "" {
+				cardKey = "att-" + it.Key
 			}
-			card := ui.Row(c.Key("att-"+strconv.Itoa(idx))).MaxWidth(theme.AIAttachCardMaxWidth).
-				Shrink(1).MinWidth(0).Height(side).Gap(theme.Space4).Padding(0, endPad, 0, 0).
+			hasAction := it.Action != nil
+			cardPadEnd := float32(0)
+			bodyPadEnd := theme.Space8
+			if hasAction {
+				cardPadEnd = theme.Space4
+				bodyPadEnd = 0
+			}
+			card := ui.Row(c.Key(cardKey)).MaxWidth(theme.AIAttachCardMaxWidth).
+				Shrink(1).MinWidth(0).Height(side).Gap(theme.Space4).Padding(0, cardPadEnd, 0, 0).
 				AlignItems(ui.Center).Radius(theme.RadiusM).
 				Background(p.Elev).Border(theme.Hairline, p.Line).Clip().Label(it.Name)
 			card.Children(func() {
 				var body ui.Element
-				clickable := openURI != nil && it.URI != ""
+				clickable := it.OnClick != nil || (openURI != nil && it.URI != "")
 				if clickable {
 					body = ui.ButtonBase(c.Key("body")).Shrink(1).MinWidth(0).Height(side).
-						Gap(theme.Space8).AlignItems(ui.Center).Justify(ui.Start).
+						Padding(0, bodyPadEnd, 0, 0).Gap(theme.Space8).AlignItems(ui.Center).Justify(ui.Start).
 						Label(it.Name).Tooltip(it.Tooltip).Cursor(ui.CursorPointer)
+					if it.Badge != "" {
+						body.Description(it.Badge)
+					}
 					if body.Hovered() || body.Pressed() {
 						body.Background(p.Hover.Over(p.Elev))
 					}
-					body.OnClick(func() { openURI(it.URI) })
+					if it.OnClick != nil {
+						body.OnClick(it.OnClick)
+					} else {
+						uri := it.URI
+						body.OnClick(func() { openURI(uri) })
+					}
 				} else {
 					body = ui.Row(c.Key("body")).Shrink(1).MinWidth(0).Height(side).
-						Gap(theme.Space8).AlignItems(ui.Center).Tooltip(it.Tooltip)
+						Padding(0, bodyPadEnd, 0, 0).Gap(theme.Space8).AlignItems(ui.Center).Tooltip(it.Tooltip)
+				}
+				iconColor, nameColor := p.Text2, p.Text
+				if it.Muted {
+					iconColor, nameColor = p.Text3, p.Text3
 				}
 				body.Children(func() {
 					ui.Box(c).Size(side, side).Shrink(0).Center().Background(p.AIFill()).Children(func() {
 						switch {
 						case it.FileIconName != "":
-							ui.Image(c, fileicons.Lookup(it.FileIconName, false, false)).
+							img := ui.Image(c, fileicons.Lookup(it.FileIconName, false, false)).
 								Size(theme.FileIconSize, theme.FileIconSize)
+							if it.Muted {
+								img.Opacity(theme.AIDisabledAlpha)
+							}
 						case it.Icon != nil:
-							ui.Icon(c, it.Icon).FontSize(theme.FileIconSize).TextColor(p.Text2)
+							ui.Icon(c, it.Icon).FontSize(theme.FileIconSize).TextColor(iconColor)
 						default:
-							ui.Icon(c, icons.OpenFile).FontSize(theme.FileIconSize).TextColor(p.Text2)
+							ui.Icon(c, icons.OpenFile).FontSize(theme.FileIconSize).TextColor(iconColor)
 						}
 					})
 					ui.Column(c).Shrink(1).MinWidth(0).MaxWidth(theme.AIAttachTextMaxWidth).Children(func() {
 						ui.Text(c, it.Name).FontSize(theme.FontSmall).FontWeight(theme.WeightMedium).
-							TextColor(p.Text).SingleLine().Shrink(1)
+							TextColor(nameColor).SingleLine().Shrink(1)
 						if it.Subtitle != "" {
 							ui.Text(c, it.Subtitle).FontSize(theme.FontCaption).
 								TextColor(p.Text3).SingleLine().Shrink(1)
 						}
 					})
+					if it.Badge != "" {
+						badgeRow := ui.Row(c.Key("badge")).Height(theme.ThemeBadgeHeight).Padding(0, theme.Space5).
+							AlignItems(ui.Center).Shrink(0).Radius(theme.RadiusFull)
+						badgeFG := p.AccentText
+						if it.Muted {
+							badgeRow.Background(p.AIFill()).Border(theme.Hairline, p.Line)
+							badgeFG = p.Text3
+						} else {
+							badgeRow.Background(p.Select)
+						}
+						badgeRow.Children(func() {
+							ui.Text(c, it.Badge).FontSize(theme.FontCount).FontWeight(theme.WeightMedium).
+								TextColor(badgeFG).SingleLine()
+						})
+					}
 				})
-				if remove != nil {
+				if it.Action != nil {
+					act := it.Action
 					IconButton{
-						Icon:  icons.Close,
-						Label: locales.AiRemoveRef(it.Name),
-						Size:  Compact,
-					}.Build(c.Key("rm")).OnClick(func() { remove(idx) })
+						Icon:    act.Icon,
+						Label:   act.Label,
+						Tooltip: act.Tooltip,
+						Size:    Compact,
+						Quiet:   act.Quiet,
+					}.Build(c.Key("act")).OnClick(act.OnClick)
 				}
 			})
 		}

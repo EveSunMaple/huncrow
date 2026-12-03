@@ -83,18 +83,30 @@ func (w *Workbench) aiComposerBox(c *ui.Context, p *theme.Palette, chat *aiChatS
 				TextColor(p.AccentText).Padding(theme.Space2, theme.Space6, 0, theme.Space6)
 		}
 
-		if len(w.ai.refs) > 0 {
+		impRef, impExcluded, hasImp := w.aiComposerImplicitContext()
+		if hasImp || len(w.ai.refs) > 0 {
 			root := w.aiRootPath()
-			items := make([]aiAttachItem, len(w.ai.refs))
+			items := make([]aiAttachItem, 0, len(w.ai.refs)+1)
+			if hasImp {
+				items = append(items, w.aiImplicitComposerItem(impRef, impExcluded, root))
+			}
 			for i, ref := range w.ai.refs {
-				items[i] = aiAttachItemForRef(ref, root)
+				idx := i
+				it := aiAttachItemForRef(ref, root)
+				it.Key = "ref-" + strconv.Itoa(idx)
+				it.Action = &aiAttachAction{
+					Icon:  icons.Close,
+					Label: locales.AiRemoveRef(it.Name),
+					OnClick: func() {
+						if idx >= 0 && idx < len(w.ai.refs) {
+							w.ai.refs = append(w.ai.refs[:idx], w.ai.refs[idx+1:]...)
+						}
+					},
+				}
+				items = append(items, it)
 			}
 			ui.Column(c.Key("ai-refs-strip")).FillWidth().Padding(theme.Space2, theme.Space2, 0, theme.Space2).Children(func() {
-				aiAttachStrip(c, p, items, func(idx int) {
-					if idx >= 0 && idx < len(w.ai.refs) {
-						w.ai.refs = append(w.ai.refs[:idx], w.ai.refs[idx+1:]...)
-					}
-				}, nil)
+				aiAttachStrip(c, p, items, nil)
 			})
 		}
 

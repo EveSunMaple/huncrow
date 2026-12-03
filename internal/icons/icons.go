@@ -200,4 +200,6 @@ var (
 	Globe     = load("globe")
 	Wrench    = load("wrench")
 	Circle    = load("circle")
+	Eye       = Preview
+	EyeOff    = load("eye-off")
 )

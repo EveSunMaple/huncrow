@@ -72,42 +72,7 @@ func aiRefForProject(root string) []agents.Ref {
 // aiEditorRef builds a RefSelection (when tab has a non-empty selection) or
 // RefFile for a text editor tab.
 func aiEditorRef(t *docTab) (agents.Ref, bool) {
-	if t == nil || t.kind != kindText || t.path == "" || t.st == nil || t.st.Buffer == nil {
-		return agents.Ref{}, false
-	}
-	buf := t.st.Buffer
-	var parts []string
-	minLine := buf.LineCount()
-	maxLine := 0
-	hasSel := false
-	for _, sel := range t.st.Selections() {
-		if sel.Anchor == sel.Head {
-			continue
-		}
-		startOff, endOff := min(sel.Anchor, sel.Head), max(sel.Anchor, sel.Head)
-		lo, hi := buf.Pos(startOff), buf.Pos(endOff)
-		endLine := hi.Line + 1
-		if hi.Col == 0 && hi.Line > lo.Line {
-			endLine--
-		}
-		minLine = min(minLine, lo.Line+1)
-		maxLine = max(maxLine, endLine)
-		parts = append(parts, buf.Slice(startOff, endOff))
-		hasSel = true
-	}
-	if hasSel {
-		if maxLine < minLine {
-			maxLine = minLine
-		}
-		return agents.Ref{
-			Kind:      agents.RefSelection,
-			Path:      filepath.Clean(t.path),
-			StartLine: minLine,
-			EndLine:   maxLine,
-			Text:      strings.Join(parts, "\n"),
-		}, true
-	}
-	return agents.Ref{Kind: agents.RefFile, Path: filepath.Clean(t.path)}, true
+	return aiEditorRefWithOptions(t, true, false)
 }
 
 // aiTabRef builds a RefFile for a text file tab.

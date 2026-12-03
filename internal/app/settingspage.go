@@ -160,6 +160,7 @@ var settingTexts = map[string][2]func() string{
 	"lsp.servers":                   {locales.SettingLspServers, locales.SettingLspServersHint},
 	"lsp.enabled":                   {locales.SettingLspEnabled, locales.SettingLspEnabledHint},
 	"ai.enabled":                    {locales.SettingAIEnabled, locales.SettingAIEnabledHint},
+	"ai.includeEditorContext":       {locales.SettingAIIncludeEditorContext, locales.SettingAIIncludeEditorContextHint},
 	"ai.defaultAgent":               {locales.SettingAIDefaultAgent, locales.SettingAIDefaultAgentHint},
 	"ai.agents":                     {locales.SettingAIAgents, locales.SettingAIAgentsHint},
 	"update.autoCheck":              {locales.SettingUpdateAutoCheck, locales.SettingUpdateAutoCheckHint},
@@ -585,12 +586,14 @@ func sortAISettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
 			return 0
 		case "ai.panelSide":
 			return 1
-		case "ai.defaultAgent":
+		case "ai.includeEditorContext":
 			return 2
-		case "ai.agents":
+		case "ai.defaultAgent":
 			return 3
-		default:
+		case "ai.agents":
 			return 4
+		default:
+			return 5
 		}
 	}
 	slices.SortStableFunc(keys, func(a, b settings.KeyInfo) int {
@@ -970,6 +973,8 @@ func boolSetting(s *settings.Settings, key string) *bool {
 		return &s.LSPEnabled
 	case "ai.enabled":
 		return &s.AIEnabled
+	case "ai.includeEditorContext":
+		return &s.AIIncludeEditorContext
 	case "update.autoCheck":
 		return &s.UpdateAutoCheck
 	}

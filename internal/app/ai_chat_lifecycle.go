@@ -393,12 +393,20 @@ func (w *Workbench) aiSendWithRefs(text string, refs []agents.Ref, clearComposer
 	if trimmed == "" && len(refs) == 0 {
 		return false
 	}
-	refs = slices.Clone(refs)
-	// Snapshot open buffers for referenced files on the main thread before
-	// leaving for the background goroutine that invokes agents.Blocks.
-	snapshots := make(map[string]string, len(refs))
-	for _, ref := range refs {
-		if ref.Kind == agents.RefFile && ref.Path != "" {
+	explicitRefs := slices.Clone(refs)
+	allRefs := explicitRefs
+	if clearComposer {
+		if imp, ok := w.aiSendImplicitRef(chat, explicitRefs); ok {
+			allRefs = append(allRefs, imp)
+		}
+	}
+	// Snapshot open buffers for explicit file references on the main thread
+	// before leaving for the background goroutine that invokes agents.Blocks.
+	// Implicit RefFile references only carry path and cursor line, so no buffer
+	// read is needed.
+	snapshots := make(map[string]string, len(allRefs))
+	for _, ref := range allRefs {
+		if ref.Kind == agents.RefFile && !ref.Implicit && ref.Path != "" {
 			if t := w.aiFindOpenTextTab(ref.Path); t != nil {
 				snapshots[ref.Path] = t.st.Buffer.String()
 			}
@@ -410,7 +418,7 @@ func (w *Workbench) aiSendWithRefs(text string, refs []agents.Ref, clearComposer
 		w.aiCloseCompletion()
 	}
 	if chat.firstPrompt == "" {
-		chat.firstPrompt = aiFirstPromptSummary(trimmed, refs, w.aiRootPath())
+		chat.firstPrompt = aiFirstPromptSummary(trimmed, explicitRefs, w.aiRootPath())
 	}
 	chat.resetWorkingTracking()
 	chat.status = aiChatRunning
@@ -424,7 +432,7 @@ func (w *Workbench) aiSendWithRefs(text string, refs []agents.Ref, clearComposer
 	ctx := w.ai.ensureOpContext(w.ctx)
 	svc := w.aiService()
 
-	if len(refs) == 0 {
+	if len(allRefs) == 0 {
 		blocks := []acp.ContentBlock{acp.TextBlock(text)}
 		chat.transcript.AddUser(blocks)
 		go w.aiRunPrompt(ctx, gen, svc, chat, chatID, blocks)
@@ -433,7 +441,7 @@ func (w *Workbench) aiSendWithRefs(text string, refs []agents.Ref, clearComposer
 
 	closedCh, _ := w.aiHostChannel()
 	go func() {
-		refBlocks, _ := agents.Blocks(refs, caps, agents.ReadPreferring(func(path string) (string, bool) {
+		refBlocks, _ := agents.Blocks(allRefs, caps, agents.ReadPreferring(func(path string) (string, bool) {
 			content, ok := snapshots[path]
 			return content, ok
 		}))
@@ -470,8 +478,18 @@ func (w *Workbench) aiSendWithRefs(text string, refs []agents.Ref, clearComposer
 	return true
 }
 
+func (w *Workbench) aiPromptCaller(svc *agents.Service) func(context.Context, agents.ChatID, []acp.ContentBlock) (acp.StopReason, error) {
+	if w.ai.promptFn != nil {
+		return w.ai.promptFn
+	}
+	if svc == nil {
+		svc = w.aiService()
+	}
+	return svc.Prompt
+}
+
 func (w *Workbench) aiRunPrompt(ctx context.Context, gen uint64, svc *agents.Service, chat *aiChatSession, chatID agents.ChatID, blocks []acp.ContentBlock) {
-	stop, err := svc.Prompt(ctx, chatID, blocks)
+	stop, err := w.aiPromptCaller(svc)(ctx, chatID, blocks)
 	w.updateLive(func() {
 		if gen != w.ai.gen || w.ai.chat != chat {
 			return
