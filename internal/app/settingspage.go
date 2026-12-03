@@ -132,6 +132,7 @@ var settingTexts = map[string][2]func() string{
 	"editor.indentGuides":           {locales.SettingEditorIndentGuides, locales.SettingEditorIndentGuidesHint},
 	"editor.scrollPastEnd":          {locales.SettingEditorScrollPastEnd, locales.SettingEditorScrollPastEndHint},
 	"editor.minimap":                {locales.SettingEditorMinimap, locales.SettingEditorMinimapHint},
+	"editor.vimMode":                {locales.SettingEditorVimMode, locales.SettingEditorVimModeHint},
 	"editor.diffOverview":           {locales.SettingEditorDiffOverview, locales.SettingEditorDiffOverviewHint},
 	"editor.mouseWheelZoom":         {locales.SettingEditorMouseWheelZoom, locales.SettingEditorMouseWheelZoomHint},
 	"editor.formatOnSave":           {locales.SettingEditorFormatOnSave, locales.SettingEditorFormatOnSaveHint},

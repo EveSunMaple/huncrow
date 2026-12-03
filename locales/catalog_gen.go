@@ -13394,6 +13394,34 @@ func (msgs Messages) SettingEditorMinimapHint() string {
 	return Catalog.Format(msgs.locale, "settingEditorMinimapHint", nil)
 }
 
+// SettingEditorVimMode says "Vim Mode"
+// in the language the app shows.
+//
+// Name of the editor.vimMode setting.
+func SettingEditorVimMode() string { return In(i18n.Locale()).SettingEditorVimMode() }
+
+// SettingEditorVimMode says "Vim Mode"
+// in the language of msgs.
+//
+// Name of the editor.vimMode setting.
+func (msgs Messages) SettingEditorVimMode() string {
+	return Catalog.Format(msgs.locale, "settingEditorVimMode", nil)
+}
+
+// SettingEditorVimModeHint says "Edit with Vim keys (Normal, Insert and Visual modes). In Normal mode, Ctrl+R, Ctrl+D and Ctrl+U are used by Vim."
+// in the language the app shows.
+//
+// Description of the editor.vimMode setting.
+func SettingEditorVimModeHint() string { return In(i18n.Locale()).SettingEditorVimModeHint() }
+
+// SettingEditorVimModeHint says "Edit with Vim keys (Normal, Insert and Visual modes). In Normal mode, Ctrl+R, Ctrl+D and Ctrl+U are used by Vim."
+// in the language of msgs.
+//
+// Description of the editor.vimMode setting.
+func (msgs Messages) SettingEditorVimModeHint() string {
+	return Catalog.Format(msgs.locale, "settingEditorVimModeHint", nil)
+}
+
 // SettingEditorDiffOverview says "Diff Overview"
 // in the language the app shows.
 //

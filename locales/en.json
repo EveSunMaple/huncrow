@@ -4228,6 +4228,14 @@
   "@settingEditorMinimapHint": {
     "description": "Description of the editor.minimap setting."
   },
+  "settingEditorVimMode": "Vim Mode",
+  "@settingEditorVimMode": {
+    "description": "Name of the editor.vimMode setting."
+  },
+  "settingEditorVimModeHint": "Edit with Vim keys (Normal, Insert and Visual modes). In Normal mode, Ctrl+R, Ctrl+D and Ctrl+U are used by Vim.",
+  "@settingEditorVimModeHint": {
+    "description": "Description of the editor.vimMode setting."
+  },
   "settingEditorDiffOverview": "Diff Overview",
   "@settingEditorDiffOverview": {
     "description": "Name of the editor.diffOverview setting."

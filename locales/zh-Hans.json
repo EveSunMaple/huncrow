@@ -922,6 +922,8 @@
   "settingEditorScrollPastEndHint": "允许编辑器视图滚动超过文件最后一行。",
   "settingEditorMinimap": "缩略图",
   "settingEditorMinimapHint": "在编辑器右侧显示代码缩略图，点击或拖拽可滚动。",
+  "settingEditorVimMode": "Vim 模式",
+  "settingEditorVimModeHint": "使用 Vim 按键编辑（普通、插入、可视模式）。普通模式下 Ctrl+R、Ctrl+D、Ctrl+U 由 Vim 使用。",
   "settingEditorDiffOverview": "变更概览",
   "settingEditorDiffOverviewHint": "在文件对比右侧显示变更概览，点击或拖拽可滚动。",
   "settingEditorMouseWheelZoom": "滚轮缩放",
