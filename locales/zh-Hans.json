@@ -331,7 +331,7 @@
   "settingGitPath": "Git 路径",
   "settingGitPathHint": "Git 可执行文件，留空则在 PATH 中查找。",
   "settingGitAutofetch": "自动拉取",
-  "settingGitAutofetchHint": "定期从受信任仓库的所有远程获取更新。",
+  "settingGitAutofetchHint": "定期为受信任的仓库获取当前分支的上游分支。",
   "settingGitAutofetchPeriod": "自动获取间隔",
   "settingGitAutofetchPeriodHint": "设置两次自动获取之间的间隔，单位为秒。",
   "settingGitRepositoryScanMaxDepth": "仓库扫描深度",

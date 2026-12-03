@@ -331,7 +331,7 @@
   "settingGitPath": "Git 路徑",
   "settingGitPathHint": "Git 執行檔，留空則在 PATH 中尋找。",
   "settingGitAutofetch": "自動擷取",
-  "settingGitAutofetchHint": "定期從受信任儲存庫的所有遠端擷取更新。",
+  "settingGitAutofetchHint": "定期為受信任的儲存庫擷取目前分支的上游分支。",
   "settingGitAutofetchPeriod": "自動擷取間隔",
   "settingGitAutofetchPeriodHint": "設定兩次自動擷取之間的間隔，單位為秒。",
   "settingGitRepositoryScanMaxDepth": "倉庫掃描深度",

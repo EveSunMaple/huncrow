@@ -235,8 +235,11 @@ func (w *Workbench) syncGitAutoFetchAt(rs *repoState, index int) {
 	delay := autoFetchStaggerDelay(interval, index)
 	state.reconfigureDelayed(interval, delay, w.set.GitAutoFetch, func(ctx context.Context) error {
 		err := runLimitedAutoFetch(ctx, sem, func(ctx context.Context) error {
-			return repo.Fetch(ctx, gitx.RemoteOptions{AllRemotes: true}, nil)
+			return repo.FetchUpstream(ctx, nil)
 		})
+		if errors.Is(err, gitx.ErrNoUpstream) {
+			return nil
+		}
 		if ctx.Err() == nil {
 			w.updateRepo(rs, gen, func() {
 				w.handleAutoFetchResult(rs, state, fetchGen, err)

@@ -1568,9 +1568,9 @@
   "@settingGitAutofetch": {
     "description": "The name of a setting on the settings page."
   },
-  "settingGitAutofetchHint": "Periodically fetches from all remotes of a trusted repository.",
+  "settingGitAutofetchHint": "Periodically fetches the current branch's upstream in a trusted repository.",
   "@settingGitAutofetchHint": {
-    "description": "The description of a setting on the settings page."
+    "description": "Describes the Git setting for periodically fetching the current branch's upstream in a trusted repository."
   },
   "settingGitAutofetchPeriod": "Auto Fetch Interval",
   "@settingGitAutofetchPeriod": {

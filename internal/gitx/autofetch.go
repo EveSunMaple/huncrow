@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// AutoFetcher periodically fetches all remotes while enabled. Construct it
+// AutoFetcher periodically runs a fetch callback while enabled. Construct it
 // with NewAutoFetcher. Its methods are safe for concurrent use.
 type AutoFetcher struct {
 	interval time.Duration
@@ -25,8 +25,7 @@ type AutoFetcher struct {
 }
 
 // NewAutoFetcher creates a disabled AutoFetcher. Interval must be positive
-// and fetch must be non-nil. In production, fetch calls
-// Repo.Fetch(ctx, RemoteOptions{AllRemotes: true}, nil).
+// and fetch must be non-nil. In production, fetch calls Repo.FetchUpstream.
 // Fetch must return after its context is canceled and must not call Close.
 func NewAutoFetcher(interval time.Duration, fetch func(ctx context.Context) error) *AutoFetcher {
 	if interval <= 0 {

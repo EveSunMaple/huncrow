@@ -4760,16 +4760,18 @@ func (msgs Messages) SettingGitAutofetch() string {
 	return Catalog.Format(msgs.locale, "settingGitAutofetch", nil)
 }
 
-// SettingGitAutofetchHint says "Periodically fetches from all remotes of a trusted repository."
+// SettingGitAutofetchHint says "Periodically fetches the current branch's upstream in a trusted repository."
 // in the language the app shows.
 //
-// The description of a setting on the settings page.
+// Describes the Git setting for periodically fetching the current branch's
+// upstream in a trusted repository.
 func SettingGitAutofetchHint() string { return In(i18n.Locale()).SettingGitAutofetchHint() }
 
-// SettingGitAutofetchHint says "Periodically fetches from all remotes of a trusted repository."
+// SettingGitAutofetchHint says "Periodically fetches the current branch's upstream in a trusted repository."
 // in the language of msgs.
 //
-// The description of a setting on the settings page.
+// Describes the Git setting for periodically fetching the current branch's
+// upstream in a trusted repository.
 func (msgs Messages) SettingGitAutofetchHint() string {
 	return Catalog.Format(msgs.locale, "settingGitAutofetchHint", nil)
 }
