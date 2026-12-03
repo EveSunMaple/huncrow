@@ -4,11 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+// workspaceFolderPlaceholder is replaced with the workspace root in
+// initialization options, so presets can name paths inside the project.
+const workspaceFolderPlaceholder = "${workspaceFolder}"
 
 type initializeResult struct {
 	Capabilities struct {
@@ -37,11 +43,18 @@ func (info serverInfo) displayVersion() string {
 	return version
 }
 
-func initializeParams(root string, options json.RawMessage) map[string]any {
+func initializeParams(root string, options json.RawMessage) (map[string]any, error) {
 	return initializeParamsFor("", root, options)
 }
 
-func initializeParamsFor(wslDistro, root string, options json.RawMessage) map[string]any {
+// initializeParamsFor builds the initialize request for a server running in
+// wslDistro, or on the host when wslDistro is empty. ${workspaceFolder} in
+// options expands to root as the server sees it: its Linux path in WSL.
+func initializeParamsFor(wslDistro, root string, options json.RawMessage) (map[string]any, error) {
+	expanded, err := expandWorkspaceFolder(options, serverPathForWSL(wslDistro, root))
+	if err != nil {
+		return nil, err
+	}
 	rootURI := fileURIForWSL(wslDistro, root)
 	symbolKinds := make([]SymbolKind, maxSymbolKind)
 	for i := range symbolKinds {
@@ -78,15 +91,58 @@ func initializeParamsFor(wslDistro, root string, options json.RawMessage) map[st
 			},
 		},
 	}
-	if len(options) != 0 {
-		params["initializationOptions"] = options
+	if len(expanded) != 0 {
+		params["initializationOptions"] = expanded
 	}
-	return params
+	return params, nil
+}
+
+// expandWorkspaceFolder replaces ${workspaceFolder} in every string of a JSON
+// initialization option value with root. It returns raw unchanged when the
+// placeholder does not occur.
+func expandWorkspaceFolder(raw json.RawMessage, root string) (json.RawMessage, error) {
+	if len(raw) == 0 || !bytes.Contains(raw, []byte(workspaceFolderPlaceholder)) {
+		return raw, nil
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, fmt.Errorf("lsp: decode initialization options: %w", err)
+	}
+	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+		return nil, errors.New("lsp: initialization options must be a single JSON value")
+	}
+	expanded, err := json.Marshal(expandWorkspaceFolderValue(value, root))
+	if err != nil {
+		return nil, fmt.Errorf("lsp: encode initialization options: %w", err)
+	}
+	return expanded, nil
+}
+
+func expandWorkspaceFolderValue(value any, root string) any {
+	switch value := value.(type) {
+	case string:
+		return strings.ReplaceAll(value, workspaceFolderPlaceholder, root)
+	case []any:
+		for i, item := range value {
+			value[i] = expandWorkspaceFolderValue(item, root)
+		}
+	case map[string]any:
+		for key, item := range value {
+			value[key] = expandWorkspaceFolderValue(item, root)
+		}
+	}
+	return value
 }
 
 func (m *Manager) initialize(ctx context.Context, s *server, session *serverSession, root string) error {
+	params, err := initializeParamsFor(session.wslDistro, root, s.spec.InitOptions)
+	if err != nil {
+		return err
+	}
 	var result initializeResult
-	if err := session.rpc.call(ctx, "initialize", initializeParamsFor(session.wslDistro, root, s.spec.InitOptions), &result); err != nil {
+	if err := session.rpc.call(ctx, "initialize", params, &result); err != nil {
 		return err
 	}
 	return m.activate(ctx, s, session, result)

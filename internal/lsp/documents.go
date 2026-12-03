@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -15,6 +16,7 @@ import (
 )
 
 type document struct {
+	path   string
 	server *server
 	lang   string
 	versionedText
@@ -46,6 +48,23 @@ func (m *Manager) documentPath(path string) string {
 	return filepath.Clean(path)
 }
 
+// documentLocked returns the open document for path. Servers may report
+// Windows drive letters in a different case than the editor, so Windows
+// lookups also match case-insensitively.
+func (m *Manager) documentLocked(path string) *document {
+	if doc := m.docs[path]; doc != nil {
+		return doc
+	}
+	if runtime.GOOS == "windows" {
+		for key, doc := range m.docs {
+			if strings.EqualFold(key, path) {
+				return doc
+			}
+		}
+	}
+	return nil
+}
+
 // Open tracks a document and asynchronously starts its language server.
 func (m *Manager) Open(path, lang string, version int, text string) {
 	if path == "" {
@@ -60,7 +79,7 @@ func (m *Manager) Open(path, lang string, version int, text string) {
 	if m.closing || m.docs[path] != nil {
 		return
 	}
-	doc := &document{lang: lang, versionedText: versionedText{version, text}}
+	doc := &document{path: path, lang: lang, versionedText: versionedText{version, text}}
 	m.docs[path] = doc
 	for _, s := range m.servers {
 		if !slices.Contains(s.spec.Languages, lang) {

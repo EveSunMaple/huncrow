@@ -101,7 +101,11 @@ func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeStartFailed, err)
 	}
-	res, err = p.probe(ctx, initializeParams(root, spec.InitOptions), settings)
+	params, err := initializeParams(root, spec.InitOptions)
+	if err != nil {
+		return ProbeResult{}, probeError(ProbeStartFailed, err)
+	}
+	res, err = p.probe(ctx, params, settings)
 	if err == nil {
 		res.Executable, res.Elapsed = executable, time.Since(started)
 	}

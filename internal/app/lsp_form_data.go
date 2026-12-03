@@ -86,13 +86,18 @@ func newLSPPresetDraft(preset lsp.Preset) *lspServerDraft {
 	return &lspServerDraft{
 		name:        preset.Name,
 		command:     shellenv.JoinCommandLine(preset.Command),
+		initOptions: string(preset.InitOptions),
+		settings:    string(preset.Settings),
 		languages:   newLSPTokenDraft(preset.Languages),
 		fileTypes:   newLSPTokenDraft(slices.Sorted(maps.Keys(preset.FileTypes))),
 		rootMarkers: newLSPTokenDraft(preset.RootMarkers),
 		enabled:     true,
+		advanced:    len(preset.InitOptions) != 0 || len(preset.Settings) != 0,
 	}
 }
 
+// applyPreset fills the preset's fields while preserving the name and any
+// advanced settings the user already entered.
 func (d *lspServerDraft) applyPreset(preset lsp.Preset) {
 	if strings.TrimSpace(d.name) == "" {
 		d.name = preset.Name
@@ -101,6 +106,12 @@ func (d *lspServerDraft) applyPreset(preset lsp.Preset) {
 	d.languages = newLSPTokenDraft(preset.Languages)
 	d.fileTypes = newLSPTokenDraft(slices.Sorted(maps.Keys(preset.FileTypes)))
 	d.rootMarkers = newLSPTokenDraft(preset.RootMarkers)
+	if strings.TrimSpace(d.initOptions) == "" {
+		d.initOptions = string(preset.InitOptions)
+	}
+	if strings.TrimSpace(d.settings) == "" {
+		d.settings = string(preset.Settings)
+	}
 }
 
 func (d *lspServerDraft) environment() (map[string]string, bool) {

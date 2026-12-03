@@ -1,5 +1,10 @@
 package lsp
 
+import (
+	"encoding/json"
+	"slices"
+)
+
 // Preset describes a non-builtin language server that the user can install
 // and add to their settings. Synchronize shared access to the mutable fields.
 type Preset struct {
@@ -10,6 +15,10 @@ type Preset struct {
 	Languages   []string
 	FileTypes   map[string]string
 	RootMarkers []string
+	// InitOptions may contain ${workspaceFolder}, which is replaced with the
+	// open workspace root when the server starts.
+	InitOptions json.RawMessage
+	Settings    json.RawMessage // Overlay on the workspace configuration.
 	InstallHint string
 	Homepage    string
 }
@@ -28,6 +37,8 @@ func Presets(goos string) []Preset {
 	for _, entry := range entries {
 		preset := entry.Preset
 		preset.Name = preset.ID
+		preset.InitOptions = slices.Clone(preset.InitOptions)
+		preset.Settings = slices.Clone(preset.Settings)
 		switch goos {
 		case "darwin":
 			preset.InstallHint = entry.macOS
@@ -62,6 +73,24 @@ func presetCatalog() []presetEntry {
 		csharpTool = "dotnet tool install --global csharp-ls"
 	)
 	return []presetEntry{
+		{
+			Preset: Preset{
+				ID: "astro-language-server", Language: "Astro",
+				Command: []string{"astro-ls", "--stdio"}, Languages: []string{"astro"},
+				FileTypes: map[string]string{".astro": "astro"},
+				RootMarkers: []string{
+					"astro.config.mjs", "astro.config.ts", "astro.config.js", "astro.config.cjs",
+					"package.json", "tsconfig.json", "jsconfig.json",
+				},
+				// The server refuses to initialize without a TypeScript
+				// library, and only type-checks when validation is enabled.
+				InitOptions: json.RawMessage(`{"typescript":{"tsdk":"${workspaceFolder}/node_modules/typescript/lib"}}`),
+				Settings:    json.RawMessage(`{"typescript":{"validate":{"enable":true}}}`),
+				Homepage:    "https://github.com/withastro/language-tools",
+			},
+			macOS: "npm install -g @astrojs/language-server", linux: "npm install -g @astrojs/language-server", windows: "npm install -g @astrojs/language-server",
+			windowsCommand: presetBatchCommand("astro-ls.cmd", "--stdio"),
+		},
 		{
 			Preset: Preset{
 				ID: "bash-language-server", Language: "Bash",

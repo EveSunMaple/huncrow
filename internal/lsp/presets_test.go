@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"encoding/json"
 	"maps"
 	"net/url"
 	"path/filepath"
@@ -15,7 +16,7 @@ import (
 
 func TestPresets(t *testing.T) {
 	wantLanguages := map[string]string{
-		"Bash": "shellscript", "C#": "csharp", "CSS": "css", "Dart": "dart",
+		"Astro": "astro", "Bash": "shellscript", "C#": "csharp", "CSS": "css", "Dart": "dart",
 		"Dockerfile": "dockerfile", "Elixir": "elixir", "HTML": "html", "Haskell": "haskell",
 		"JSON": "json", "Java": "java", "Kotlin": "kotlin", "Lua": "lua",
 		"Markdown": "markdown", "OCaml": "ocaml", "PHP": "php", "Ruby": "ruby",
@@ -73,7 +74,7 @@ func checkPreset(t *testing.T, preset Preset, entries map[string]settings.LSPSer
 	}
 	entry := settings.LSPServer{
 		Command: preset.Command, Languages: preset.Languages, FileTypes: slices.Sorted(maps.Keys(preset.FileTypes)),
-		RootMarkers: preset.RootMarkers,
+		RootMarkers: preset.RootMarkers, InitializationOptions: preset.InitOptions, Settings: preset.Settings,
 	}
 	if status := ValidateServer(preset.Name, "", entry, entries); status != ValidOK {
 		t.Errorf("ValidateServer(%q) = %v; want ValidOK", preset.Name, status)
@@ -97,11 +98,13 @@ func TestPresetsPlatformCommands(t *testing.T) {
 		command        []string
 	}{
 		{"darwin", "jdtls", "brew install jdtls", []string{"jdtls"}},
+		{"darwin", "astro-language-server", "npm install -g @astrojs/language-server", []string{"astro-ls", "--stdio"}},
 		{"darwin", "sourcekit-lsp", "xcode-select --install", []string{"xcrun", "sourcekit-lsp"}},
 		{"linux", "kotlin-lsp", "", []string{"kotlin-lsp", "--stdio"}},
 		{"linux", "terraform-ls", "sudo apt install terraform-ls", []string{"terraform-ls", "serve"}},
 		{"linux", "taplo", "cargo install taplo-cli --locked --features lsp", []string{"taplo", "lsp", "stdio"}},
 		{"windows", "kotlin-lsp", "scoop install kotlin-lsp", []string{"kotlin-lsp", "--stdio"}},
+		{"windows", "astro-language-server", "npm install -g @astrojs/language-server", []string{"cmd.exe", "/d", "/v:off", "/c", "set", "NoDefaultCurrentDirectoryInExePath=1&astro-ls.cmd", "--stdio"}},
 		{"windows", "yaml-language-server", "npm install -g yaml-language-server", []string{"cmd.exe", "/d", "/v:off", "/c", "set", "NoDefaultCurrentDirectoryInExePath=1&yaml-language-server.cmd", "--stdio"}},
 		{"windows", "elixir-ls", "", []string{"cmd.exe", "/d", "/v:off", "/c", "set", "NoDefaultCurrentDirectoryInExePath=1&language_server.bat"}},
 		{"windows", "taplo", "scoop install taplo", []string{"taplo", "lsp", "stdio"}},
@@ -119,6 +122,44 @@ func TestPresetsPlatformCommands(t *testing.T) {
 	}
 }
 
+func TestAstroPresetInitialization(t *testing.T) {
+	presets := Presets("linux")
+	i := slices.IndexFunc(presets, func(p Preset) bool { return p.ID == "astro-language-server" })
+	if i < 0 {
+		t.Fatal("missing astro preset")
+	}
+	preset := presets[i]
+
+	// The server refuses to initialize unless initializationOptions carry the
+	// TypeScript library of the workspace.
+	root := t.TempDir()
+	options, err := expandWorkspaceFolder(preset.InitOptions, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var init struct {
+		TypeScript struct {
+			TSDK string `json:"tsdk"`
+		} `json:"typescript"`
+	}
+	if err := json.Unmarshal(options, &init); err != nil {
+		t.Fatalf("initialization options %s: %v", options, err)
+	}
+	if want := root + "/node_modules/typescript/lib"; init.TypeScript.TSDK != want {
+		t.Errorf("typescript.tsdk = %q, want %q", init.TypeScript.TSDK, want)
+	}
+
+	// TypeScript diagnostics stay off unless the server answers true to this
+	// configuration section.
+	settings, err := decodeConfiguration(preset.Settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := configurationSection(settings, "typescript.validate.enable"); got != true {
+		t.Errorf("typescript.validate.enable = %v, want true", got)
+	}
+}
+
 func TestPresetsReturnIndependentData(t *testing.T) {
 	want := slices.Clone(Presets("windows"))
 	for i := range want {
@@ -126,6 +167,8 @@ func TestPresetsReturnIndependentData(t *testing.T) {
 		want[i].Languages = slices.Clone(want[i].Languages)
 		want[i].RootMarkers = slices.Clone(want[i].RootMarkers)
 		want[i].FileTypes = maps.Clone(want[i].FileTypes)
+		want[i].InitOptions = slices.Clone(want[i].InitOptions)
+		want[i].Settings = slices.Clone(want[i].Settings)
 	}
 	other := Presets("windows")
 	for i := range other {
@@ -134,6 +177,8 @@ func TestPresetsReturnIndependentData(t *testing.T) {
 		clear(other[i].Languages)
 		clear(other[i].RootMarkers)
 		clear(other[i].FileTypes)
+		clear(other[i].InitOptions)
+		clear(other[i].Settings)
 	}
 	if got := Presets("windows"); !reflect.DeepEqual(got, want) {
 		t.Error("mutating one result changed the preset catalog")

@@ -50,6 +50,17 @@ func uriPath(raw string) (string, error) {
 	return filepath.Clean(path), nil
 }
 
+// serverPathForWSL returns p as a server in distro sees it: the Linux path of
+// a path inside distro, and p unchanged otherwise.
+func serverPathForWSL(distro, p string) string {
+	if distro != "" {
+		if target, ok := wsl.ParsePath(p); ok && strings.EqualFold(target.Distro, distro) {
+			return target.LinuxPath
+		}
+	}
+	return p
+}
+
 func fileURIForWSL(distro, p string) string {
 	if distro != "" {
 		if target, ok := wsl.ParsePath(p); ok && strings.EqualFold(target.Distro, distro) {

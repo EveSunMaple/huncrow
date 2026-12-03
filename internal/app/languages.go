@@ -57,30 +57,112 @@ func isArkTSPath(filePath string) bool {
 	return strings.EqualFold(path.Ext(base), ".ets")
 }
 
-// languageFor matches editor.LanguageFor and also recognizes .ets files as ArkTS.
+func isAstroPath(filePath string) bool {
+	base := path.Base(strings.ReplaceAll(filePath, "\\", "/"))
+	return strings.EqualFold(path.Ext(base), ".astro")
+}
+
+// languageFor matches editor.LanguageFor and also recognizes .ets files as
+// ArkTS and .astro files as Astro.
 func languageFor(filePath string) *editor.Language {
+	if astroLanguage != nil && isAstroPath(filePath) {
+		return astroLanguage
+	}
 	if isArkTSPath(filePath) {
 		return arkTSLanguage()
 	}
 	return editor.LanguageFor(filePath)
 }
 
-// languageForText matches editor.LanguageForText and also recognizes .ets files as ArkTS.
+// languageForText matches editor.LanguageForText and also recognizes .ets
+// files as ArkTS and .astro files as Astro.
 func languageForText(filePath, text string) *editor.Language {
+	if astroLanguage != nil && isAstroPath(filePath) {
+		return astroLanguage
+	}
 	if isArkTSPath(filePath) {
 		return arkTSLanguage()
 	}
 	return editor.LanguageForText(filePath, text)
 }
 
-// allLanguages returns editor.Languages() plus ArkTS for the status bar language menu.
+// allLanguages returns editor.Languages() plus ArkTS and Astro for the status
+// bar language menu.
 func allLanguages() []*editor.Language {
 	base := editor.Languages()
 	arkTS := arkTSLanguage()
-	out := make([]*editor.Language, len(base), len(base)+1)
+	out := make([]*editor.Language, len(base), len(base)+2)
 	copy(out, base)
 	if arkTS != nil {
 		out = append(out, arkTS)
 	}
+	if astroLanguage != nil {
+		out = append(out, astroLanguage)
+	}
 	return out
+}
+
+// astroLanguage is the syntax language of Astro components. MyGo does not
+// list Astro, so its markup is highlighted with MyGo's Svelte tokenizer,
+// which already handles HTML, {...} expressions, <script> and <style>.
+var astroLanguage = newAstroLanguage()
+
+const (
+	// astroFrontmatterState marks a line inside Astro's frontmatter fence.
+	// The low bits hold the TypeScript tokenizer's state.
+	astroFrontmatterState = uint64(1) << 63
+	// astroStartedState marks that the first line was read, so a later line
+	// of dashes does not open frontmatter again. MyGo's markup tokenizer
+	// state uses bits 0-55, leaving both bits free.
+	astroStartedState = uint64(1) << 62
+)
+
+func newAstroLanguage() *editor.Language {
+	svelte := editor.LanguageFor("component.svelte")
+	typescript := editor.LanguageFor("component.ts")
+	if svelte == nil {
+		svelte = editor.LanguageFor("component.html")
+	}
+	if svelte == nil || typescript == nil {
+		return nil
+	}
+	return &editor.Language{
+		Name:           "Astro",
+		Extensions:     []string{".astro"},
+		BlockComment:   [2]string{"<!--", "-->"},
+		Brackets:       append([]editor.BracketPair(nil), svelte.Brackets...),
+		AutoClose:      append([]editor.BracketPair(nil), svelte.AutoClose...),
+		IncreaseIndent: svelte.IncreaseIndent,
+		DecreaseIndent: svelte.DecreaseIndent,
+		WordChars:      svelte.WordChars,
+		TabSize:        svelte.TabSize,
+		Tokenizer:      astroTokenizer{markup: svelte.Tokenizer, typescript: typescript.Tokenizer},
+	}
+}
+
+// astroTokenizer reads Astro files: the frontmatter between the opening
+// and closing --- lines is TypeScript, and the rest is Svelte-like markup.
+type astroTokenizer struct {
+	markup     editor.Tokenizer
+	typescript editor.Tokenizer
+}
+
+func (t astroTokenizer) Tokenize(line string, state uint64, tokens []editor.Token) ([]editor.Token, uint64) {
+	if state&astroFrontmatterState != 0 {
+		if astroFence(line) {
+			return append(tokens, editor.Token{End: len(line), Kind: editor.TokenMeta}), astroStartedState
+		}
+		tokens, inner := t.typescript.Tokenize(line, state&^astroFrontmatterState, tokens)
+		return tokens, astroFrontmatterState | inner
+	}
+	if state&astroStartedState == 0 && astroFence(line) {
+		return append(tokens, editor.Token{End: len(line), Kind: editor.TokenMeta}), astroFrontmatterState
+	}
+	tokens, inner := t.markup.Tokenize(line, state&^astroStartedState, tokens)
+	return tokens, astroStartedState | inner
+}
+
+// astroFence reports whether line is a frontmatter fence.
+func astroFence(line string) bool {
+	return strings.TrimSpace(line) == "---"
 }

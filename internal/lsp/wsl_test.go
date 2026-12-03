@@ -1,6 +1,9 @@
 package lsp
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestWSLURITranslation(t *testing.T) {
 	winPath := `\\wsl.localhost\Ubuntu\home\eazed\proj\main.go`
@@ -18,7 +21,15 @@ func TestWSLURITranslation(t *testing.T) {
 	}
 
 	// Non-WSL paths inside initializeParamsFor keep processId; WSL paths set nil.
-	wslParams := initializeParamsFor("Ubuntu", `\\wsl.localhost\Ubuntu\home\eazed\proj`, nil)
+	wslParams, err := initializeParamsFor("Ubuntu", `\\wsl.localhost\Ubuntu\home\eazed\proj`,
+		json.RawMessage(`{"tsdk":"${workspaceFolder}/node_modules/typescript/lib"}`))
+	if err != nil {
+		t.Fatalf("initializeParamsFor: %v", err)
+	}
+	if got, want := string(wslParams["initializationOptions"].(json.RawMessage)),
+		`{"tsdk":"/home/eazed/proj/node_modules/typescript/lib"}`; got != want {
+		t.Fatalf("WSL initializationOptions = %s, want %s", got, want)
+	}
 	if wslParams["processId"] != nil {
 		t.Fatalf("WSL processId = %v, want nil", wslParams["processId"])
 	}
