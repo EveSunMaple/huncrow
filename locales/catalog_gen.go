@@ -27973,3 +27973,161 @@ func WslPathBadge(distro string, path string) string {
 func (msgs Messages) WslPathBadge(distro string, path string) string {
 	return Catalog.Format(msgs.locale, "wslPathBadge", map[string]any{"distro": distro, "path": path})
 }
+
+// MermaidCardLabel says "Mermaid diagram"
+// in the language the app shows.
+//
+// Accessible label for a rendered Mermaid diagram card and image.
+func MermaidCardLabel() string { return In(i18n.Locale()).MermaidCardLabel() }
+
+// MermaidCardLabel says "Mermaid diagram"
+// in the language of msgs.
+//
+// Accessible label for a rendered Mermaid diagram card and image.
+func (msgs Messages) MermaidCardLabel() string {
+	return Catalog.Format(msgs.locale, "mermaidCardLabel", nil)
+}
+
+// MermaidShowSource says "Show Source"
+// in the language the app shows.
+//
+// Tooltip and accessible label for switching a Mermaid diagram card to its
+// source code view.
+func MermaidShowSource() string { return In(i18n.Locale()).MermaidShowSource() }
+
+// MermaidShowSource says "Show Source"
+// in the language of msgs.
+//
+// Tooltip and accessible label for switching a Mermaid diagram card to its
+// source code view.
+func (msgs Messages) MermaidShowSource() string {
+	return Catalog.Format(msgs.locale, "mermaidShowSource", nil)
+}
+
+// MermaidShowDiagram says "Show Diagram"
+// in the language the app shows.
+//
+// Tooltip and accessible label for switching a Mermaid source code card
+// back to its rendered diagram.
+func MermaidShowDiagram() string { return In(i18n.Locale()).MermaidShowDiagram() }
+
+// MermaidShowDiagram says "Show Diagram"
+// in the language of msgs.
+//
+// Tooltip and accessible label for switching a Mermaid source code card
+// back to its rendered diagram.
+func (msgs Messages) MermaidShowDiagram() string {
+	return Catalog.Format(msgs.locale, "mermaidShowDiagram", nil)
+}
+
+// MermaidCopySource says "Copy Mermaid Source"
+// in the language the app shows.
+//
+// Tooltip and accessible label for copying the raw Mermaid diagram source
+// to the clipboard.
+func MermaidCopySource() string { return In(i18n.Locale()).MermaidCopySource() }
+
+// MermaidCopySource says "Copy Mermaid Source"
+// in the language of msgs.
+//
+// Tooltip and accessible label for copying the raw Mermaid diagram source
+// to the clipboard.
+func (msgs Messages) MermaidCopySource() string {
+	return Catalog.Format(msgs.locale, "mermaidCopySource", nil)
+}
+
+// MermaidCopied says "Copied"
+// in the language the app shows.
+//
+// Toast shown after copying Mermaid diagram source to the clipboard.
+func MermaidCopied() string { return In(i18n.Locale()).MermaidCopied() }
+
+// MermaidCopied says "Copied"
+// in the language of msgs.
+//
+// Toast shown after copying Mermaid diagram source to the clipboard.
+func (msgs Messages) MermaidCopied() string {
+	return Catalog.Format(msgs.locale, "mermaidCopied", nil)
+}
+
+// MermaidSyntaxErrorAt says "Mermaid syntax error (line {line}): {msg}"
+// in the language the app shows.
+//
+// Inline error banner shown under a Mermaid code block when parsing fails
+// at a known document line.
+func MermaidSyntaxErrorAt(line int, msg string) string {
+	return In(i18n.Locale()).MermaidSyntaxErrorAt(line, msg)
+}
+
+// MermaidSyntaxErrorAt says "Mermaid syntax error (line {line}): {msg}"
+// in the language of msgs.
+//
+// Inline error banner shown under a Mermaid code block when parsing fails
+// at a known document line.
+func (msgs Messages) MermaidSyntaxErrorAt(line int, msg string) string {
+	return Catalog.Format(msgs.locale, "mermaidSyntaxErrorAt", map[string]any{"line": line, "msg": msg})
+}
+
+// MermaidSyntaxError says "Mermaid syntax error: {msg}"
+// in the language the app shows.
+//
+// Inline error banner shown under a Mermaid code block when parsing fails
+// without a line number.
+func MermaidSyntaxError(msg string) string { return In(i18n.Locale()).MermaidSyntaxError(msg) }
+
+// MermaidSyntaxError says "Mermaid syntax error: {msg}"
+// in the language of msgs.
+//
+// Inline error banner shown under a Mermaid code block when parsing fails
+// without a line number.
+func (msgs Messages) MermaidSyntaxError(msg string) string {
+	return Catalog.Format(msgs.locale, "mermaidSyntaxError", map[string]any{"msg": msg})
+}
+
+// MermaidUnsupported says "Unsupported Mermaid diagram type"
+// in the language the app shows.
+//
+// Muted notice shown under a Mermaid code block when its diagram type is
+// not supported.
+func MermaidUnsupported() string { return In(i18n.Locale()).MermaidUnsupported() }
+
+// MermaidUnsupported says "Unsupported Mermaid diagram type"
+// in the language of msgs.
+//
+// Muted notice shown under a Mermaid code block when its diagram type is
+// not supported.
+func (msgs Messages) MermaidUnsupported() string {
+	return Catalog.Format(msgs.locale, "mermaidUnsupported", nil)
+}
+
+// MermaidTooLarge says "Diagram is too large; showing source"
+// in the language the app shows.
+//
+// Inline error banner shown under a Mermaid code block when the source or
+// rendered diagram exceeds size limits.
+func MermaidTooLarge() string { return In(i18n.Locale()).MermaidTooLarge() }
+
+// MermaidTooLarge says "Diagram is too large; showing source"
+// in the language of msgs.
+//
+// Inline error banner shown under a Mermaid code block when the source or
+// rendered diagram exceeds size limits.
+func (msgs Messages) MermaidTooLarge() string {
+	return Catalog.Format(msgs.locale, "mermaidTooLarge", nil)
+}
+
+// MermaidFailed says "Mermaid rendering failed: {msg}"
+// in the language the app shows.
+//
+// Inline error banner shown under a Mermaid code block when layout or
+// rendering fails.
+func MermaidFailed(msg string) string { return In(i18n.Locale()).MermaidFailed(msg) }
+
+// MermaidFailed says "Mermaid rendering failed: {msg}"
+// in the language of msgs.
+//
+// Inline error banner shown under a Mermaid code block when layout or
+// rendering fails.
+func (msgs Messages) MermaidFailed(msg string) string {
+	return Catalog.Format(msgs.locale, "mermaidFailed", map[string]any{"msg": msg})
+}

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -101,6 +102,19 @@ type aiChatSession struct {
 	lastScrollY         float32
 	lastScrollMaxY      float32
 	mdCache             map[int]*aiMarkdownEntryCache
+	mermaidID           uint64
+}
+
+var nextAIChatMermaidID atomic.Uint64
+
+func (c *aiChatSession) mermaidScopeID() uint64 {
+	if c == nil {
+		return 0
+	}
+	if c.mermaidID == 0 {
+		c.mermaidID = nextAIChatMermaidID.Add(1)
+	}
+	return c.mermaidID
 }
 
 // updateAIAutoScroll updates autoScroll based on the committed scroll position
@@ -154,6 +168,7 @@ func newAIChatSession(agent agents.Agent) *aiChatSession {
 		optInFlight:      make(map[string]string),
 		autoScroll:       true,
 		mdCache:          make(map[int]*aiMarkdownEntryCache),
+		mermaidID:        nextAIChatMermaidID.Add(1),
 	}
 }
 

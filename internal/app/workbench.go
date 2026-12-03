@@ -255,6 +255,7 @@ type Workbench struct {
 	mdThemeFont   string
 	mdThemeSize   float32
 	mdThemeCached *mygomd.Theme
+	mdMermaid     mermaidState
 
 	// Status bar language picker search query.
 	statusLangSearch string

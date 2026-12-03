@@ -128,6 +128,7 @@ func (w *Workbench) markdownOptions(p *theme.Palette, t *docTab) *mygomd.Options
 	opts.OnTask = func(line int, checked bool) {
 		w.applyMarkdownTask(tab, line, checked)
 	}
+	opts.Code = w.mermaidCodeBlocks(p, "tab:"+strconv.Itoa(t.id)+":"+t.path)
 	return opts
 }
 

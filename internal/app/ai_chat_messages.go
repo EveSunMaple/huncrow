@@ -59,6 +59,7 @@ func (w *Workbench) aiEntryMarkdownOpts(p *theme.Palette, chat *aiChatSession, i
 	}
 	entry.opts.Theme = w.aiMarkdownTheme(p, muted)
 	entry.opts.OnLink = w.aiHandleMarkdownLink
+	entry.opts.Code = w.mermaidCodeBlocks(p, "ai:"+strconv.FormatUint(chat.mermaidScopeID(), 10)+":"+strconv.Itoa(idx))
 	return entry.opts
 }
 
@@ -271,7 +272,8 @@ func (w *Workbench) aiToolCard(c *ui.Context, p *theme.Palette, chat *aiChatSess
 					w.aiToolLocations(c, p, locations)
 				}
 				for ci, item := range content {
-					w.aiToolContentItem(c.Key("content-"+strconv.Itoa(ci)), p, item)
+					scope := "ai-tool:" + strconv.FormatUint(chat.mermaidScopeID(), 10) + ":" + toolKey + ":" + strconv.Itoa(ci)
+					w.aiToolContentItemScoped(c.Key("content-"+strconv.Itoa(ci)), p, scope, item)
 				}
 				if hasRawFallback {
 					if cmd != "" {
@@ -333,6 +335,10 @@ func (w *Workbench) aiToolLocations(c *ui.Context, p *theme.Palette, locations [
 }
 
 func (w *Workbench) aiToolContentItem(c *ui.Context, p *theme.Palette, item acp.ToolCallContent) {
+	w.aiToolContentItemScoped(c, p, "ai-tool", item)
+}
+
+func (w *Workbench) aiToolContentItemScoped(c *ui.Context, p *theme.Palette, scope string, item acp.ToolCallContent) {
 	switch item.Type {
 	case "content":
 		if item.Content == nil {
@@ -342,6 +348,7 @@ func (w *Workbench) aiToolContentItem(c *ui.Context, p *theme.Palette, item acp.
 			opts := &mygomd.Options{
 				Theme:  w.aiMarkdownTheme(p, false),
 				OnLink: w.aiHandleMarkdownLink,
+				Code:   w.mermaidCodeBlocks(p, scope),
 			}
 			ui.Scroll(c.Key("text-scroll")).MaxHeight(theme.AIToolOutputMaxHeight).
 				Padding(0, theme.ScrollbarGutter, 0, 0).Children(func() {

@@ -1911,5 +1911,15 @@
   "wslDistroDefaultDetail": "WSL {version} · {state} · 預設",
   "wslOpenFailed": "無法開啟 WSL 發行版 {distro}：{error}",
   "wslListFailed": "無法列出 WSL 發行版：{error}",
-  "wslPathBadge": "WSL: {distro} · {path}"
+  "wslPathBadge": "WSL: {distro} · {path}",
+  "mermaidCardLabel": "Mermaid 圖表",
+  "mermaidShowSource": "查看原始碼",
+  "mermaidShowDiagram": "查看圖表",
+  "mermaidCopySource": "複製 Mermaid 原始碼",
+  "mermaidCopied": "已複製",
+  "mermaidSyntaxErrorAt": "Mermaid 語法錯誤（第 {line} 行）：{msg}",
+  "mermaidSyntaxError": "Mermaid 語法錯誤：{msg}",
+  "mermaidUnsupported": "不支援此 Mermaid 圖表類型",
+  "mermaidTooLarge": "圖表過大，已顯示原始碼",
+  "mermaidFailed": "Mermaid 渲染失敗：{msg}"
 }
