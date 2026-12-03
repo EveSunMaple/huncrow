@@ -248,7 +248,7 @@ func TestAIRailViewMenuAndDocking(t *testing.T) {
 	w.structureOpen = true
 	w.structureWidth = theme.StructurePanelWidth
 	gotMax := w.aiPanelMaxWidth(1280)
-	wantMax := float32(1280) - theme.RailWidth - theme.LeftPanelWidth - theme.StructurePanelWidth - theme.AIPanelEditorMin
+	wantMax := float32(1280) - w.railMetrics().Width - theme.LeftPanelWidth - theme.StructurePanelWidth - theme.AIPanelEditorMin
 	if gotMax != wantMax {
 		t.Fatalf("aiPanelMaxWidth(1280) = %.1f, want %.1f", gotMax, wantMax)
 	}

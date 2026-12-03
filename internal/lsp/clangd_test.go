@@ -50,7 +50,10 @@ int main(int argc, char *argv[]) {
 	m.Open(path, "", 1, source)
 	call := strings.LastIndex(source, "d\n")
 	t.Run("completion", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		// Only waits for the server to warm up: a cold clangd on Windows
+		// locates the MSVC toolchain before its first parse, which can take
+		// longer than 5 s on CI. Completion keeps the editor's own deadline.
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 		defer cancel()
 		select {
 		case <-diagnostics:
