@@ -12,6 +12,98 @@ import (
 	"github.com/Licoy/huncrow/internal/document"
 )
 
+func TestDraftsRoundTripUntitled(t *testing.T) {
+	dir, root := t.TempDir(), t.TempDir()
+	snapshot := DraftSnapshot{Sequence: 1, Drafts: []Draft{
+		{Untitled: 2, Text: "未命名\n", Encoding: document.UTF8, EOL: document.LF},
+		{Path: filepath.Join(root, "Untitled-1"), Text: "named file"},
+		{Untitled: 1, Text: "another untitled buffer"},
+	}}
+	if err := SaveDrafts(dir, root, snapshot); err != nil {
+		t.Fatal(err)
+	}
+	wantDrafts(t, dir, root, snapshot)
+}
+
+func TestStandaloneDraftsRoundTripUntitled(t *testing.T) {
+	dir := t.TempDir()
+	open := func(recoverOnly bool) *DraftOwner {
+		t.Helper()
+		owner, err := ClaimStandaloneDrafts(dir, recoverOnly)
+		if err != nil || owner == nil {
+			t.Fatalf("claim standalone drafts (recoverOnly=%t): %v, %v", recoverOnly, owner, err)
+		}
+		t.Cleanup(func() {
+			if err := owner.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		return owner
+	}
+	snapshot := DraftSnapshot{Sequence: 1, Drafts: []Draft{
+		{Untitled: 1, Text: "standalone untitled buffer"},
+		{Path: filepath.Join(t.TempDir(), "named.txt"), External: true, Text: "standalone file"},
+	}}
+	owner := open(false)
+	if err := owner.Save(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := open(true).Load()
+	if err != nil || !reflect.DeepEqual(got, snapshot) {
+		t.Fatalf("standalone drafts = %+v, %v, want %+v", got, err, snapshot)
+	}
+}
+
+func TestDraftsRejectInvalidUntitled(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "file.txt")
+	for _, tt := range []struct {
+		name   string
+		drafts []Draft
+	}{
+		{name: "negative number", drafts: []Draft{{Untitled: -1, Path: path}}},
+		{name: "with path", drafts: []Draft{{Untitled: 1, Path: path}}},
+		{name: "with stamp", drafts: []Draft{{Untitled: 1, Stamp: document.Stamp{Size: 1}}}},
+		{name: "external", drafts: []Draft{{Untitled: 1, External: true}}},
+		{name: "invalid UTF-8", drafts: []Draft{{Untitled: 1, Text: "\xff"}}},
+		{name: "duplicate number", drafts: []Draft{{Untitled: 1, Text: "first"}, {Untitled: 1, Text: "second"}}},
+		{name: "zero number without path", drafts: []Draft{{Text: "missing path"}}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := SaveDrafts(t.TempDir(), root, DraftSnapshot{Sequence: 1, Drafts: tt.drafts}); err == nil {
+				t.Fatalf("invalid drafts were accepted: %+v", tt.drafts)
+			}
+		})
+	}
+}
+
+func TestDraftsLoadLegacySnapshot(t *testing.T) {
+	dir, root := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "legacy.txt")
+	snapshotPath, err := draftFilePath(dir, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := map[string]any{
+		"version":  1,
+		"root":     root,
+		"sequence": 7,
+		"drafts": []map[string]any{{
+			"path": path, "text": "older draft", "encoding": document.UTF8, "eol": document.LF,
+			"stamp": document.Stamp{},
+		}},
+	}
+	if err := writeJSON(snapshotPath, legacy); err != nil {
+		t.Fatal(err)
+	}
+	wantDrafts(t, dir, root, DraftSnapshot{Sequence: 7, Drafts: []Draft{
+		{Path: path, Text: "older draft", Encoding: document.UTF8, EOL: document.LF},
+	}})
+}
+
 func TestDraftsPersistDeletedOriginalIndependentlyOfLayout(t *testing.T) {
 	dir, root := t.TempDir(), t.TempDir()
 	path := filepath.Join(root, "lost.txt")

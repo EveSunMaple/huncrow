@@ -30,7 +30,7 @@ func ClaimDrafts(dir, root string) (*DraftOwner, error) {
 	return claimDrafts(path, filepath.Clean(root))
 }
 
-// ClaimStandaloneDrafts acquires drafts for explicitly opened files with no
+// ClaimStandaloneDrafts acquires drafts for files and untitled buffers with no
 // workspace. With recoverOnly it returns nil when there is nothing to restore.
 func ClaimStandaloneDrafts(dir string, recoverOnly bool) (*DraftOwner, error) {
 	if dir == "" {

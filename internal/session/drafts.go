@@ -20,8 +20,11 @@ const draftVersion = 1
 // ErrStaleDrafts means that the sequence has already been superseded or saved.
 var ErrStaleDrafts = errors.New("session: stale draft snapshot")
 
-// Draft is a dirty buffer, including the last known version of its original file.
+// Draft is a dirty buffer, including the last known version of its original file if it has one.
 type Draft struct {
+	// Untitled is the positive number of an untitled buffer (Untitled-N).
+	// Such drafts have no Path or Stamp and must not be External.
+	Untitled      int               `json:"untitled,omitempty"`
 	External      bool              `json:"external,omitempty"`
 	Path          string            `json:"path"`
 	Text          string            `json:"text"`
@@ -132,15 +135,24 @@ func checkPrivateDraftPath(path string, directory bool) error {
 }
 
 func validateDrafts(root string, drafts []Draft) error {
-	seen := make(map[string]bool, len(drafts))
+	seenPaths := make(map[string]bool, len(drafts))
+	seenUntitled := make(map[int]bool)
 	for _, d := range drafts {
-		if !validDraftPath(d.Path) || filepath.Clean(d.Path) != d.Path || !utf8.ValidString(d.Text) || seen[d.Path] {
+		if d.Untitled != 0 {
+			if d.Untitled < 0 || d.Path != "" || d.Stamp != (document.Stamp{}) || d.External ||
+				!utf8.ValidString(d.Text) || seenUntitled[d.Untitled] {
+				return fmt.Errorf("session: invalid or duplicate untitled draft %d", d.Untitled)
+			}
+			seenUntitled[d.Untitled] = true
+			continue
+		}
+		if !validDraftPath(d.Path) || filepath.Clean(d.Path) != d.Path || !utf8.ValidString(d.Text) || seenPaths[d.Path] {
 			return fmt.Errorf("session: invalid or duplicate draft for %q", d.Path)
 		}
 		if root == "" && (!d.External || d.Stamp.WorkspaceTarget != "") {
 			return fmt.Errorf("session: invalid standalone source for %q", d.Path)
 		}
-		seen[d.Path] = true
+		seenPaths[d.Path] = true
 	}
 	return nil
 }
