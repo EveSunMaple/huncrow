@@ -10,6 +10,8 @@ import (
 
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/keymap"
+	"github.com/Licoy/huncrow/internal/session"
+	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
 
@@ -187,6 +189,48 @@ func (w *Workbench) nativeRecentMenuItems() []*mygo.MenuItem {
 			Click:    w.menuClick(w.clearRecent),
 		},
 	)
+}
+
+// setRecentFolders stores the recent folders list and refreshes the native
+// menus that show it.
+func (w *Workbench) setRecentFolders(entries []session.RecentEntry) {
+	w.recentFolders = entries
+	w.rebuildAppMenu()
+	w.syncDockMenu()
+}
+
+// syncDockMenu lists the recent folders in the macOS Dock icon's menu, above
+// a New Window item. The menu is app-wide, so its clicks go to the window
+// host, which outlives this workbench: a folder already open in a window
+// focuses that window, any other opens in a new one.
+func (w *Workbench) syncDockMenu() {
+	if w.goos != "darwin" || w.host == nil || !mygo.App.IsReady() {
+		return
+	}
+	host := w.host
+	var items []*mygo.MenuItem
+	for _, entry := range w.recentFolders {
+		if len(items) == theme.RecentListMax {
+			break
+		}
+		if entry.Missing {
+			continue
+		}
+		path := entry.Path
+		items = append(items, &mygo.MenuItem{
+			Label:    projectBaseName(path),
+			Subtitle: formatDisplayPath(path, w.opts.HomeDir),
+			Click:    func(*mygo.MenuItem, *mygo.Window) { host.openFolderInNewWindow(path) },
+		})
+	}
+	if len(items) > 0 {
+		items = append(items, mygo.Separator())
+	}
+	items = append(items, &mygo.MenuItem{
+		Label: actionName(actionWindowNew),
+		Click: func(*mygo.MenuItem, *mygo.Window) { host.newWindow() },
+	})
+	mygo.App.Dock.SetMenu(mygo.NewMenu(items))
 }
 
 func (w *Workbench) nativeFileMenuItems() []*mygo.MenuItem {
