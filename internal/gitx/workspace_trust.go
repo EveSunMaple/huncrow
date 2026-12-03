@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Licoy/huncrow/internal/fsutil"
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/Licoy/huncrow/internal/fsutil"
+	"github.com/Licoy/huncrow/internal/wsl"
 )
 
 var ErrWorkspaceChanged = errors.New("gitx: workspace or Git directories changed")
@@ -69,7 +72,10 @@ func inspectRepository(id WorkspaceIdentity, tree, gitPath string) (WorkspaceIde
 		if err != nil {
 			return id, err
 		}
-		gitPath = pointerPath(tree, target)
+		gitPath, err = pointerPath(tree, target)
+		if err != nil {
+			return id, err
+		}
 	}
 	id.GitDir, err = identifyDirectory(gitPath)
 	if err != nil {
@@ -83,7 +89,11 @@ func inspectRepository(id WorkspaceIdentity, tree, gitPath string) (WorkspaceIde
 	if err != nil {
 		return id, err
 	}
-	id.CommonDir, err = identifyDirectory(pointerPath(id.GitDir.Path, common))
+	commonPath, err := pointerPath(id.GitDir.Path, common)
+	if err != nil {
+		return id, err
+	}
+	id.CommonDir, err = identifyDirectory(commonPath)
 	return id, err
 }
 
@@ -129,7 +139,27 @@ func readGitPointer(path, prefix string) (string, error) {
 	return target, nil
 }
 
-func pointerPath(dir, target string) string {
+func pointerPath(dir, target string) (string, error) {
+	// Workspace inspection can precede Git selection. A UNC workspace may
+	// contain native Git metadata, including pointers using Windows syntax.
+	if base, ok := parseWSLHostPath(dir); ok && path.IsAbs(target) && !strings.HasPrefix(target, "//") {
+		return wslPointerPath(base.Distro, dir, target)
+	}
+	return nativePointerPath(dir, target), nil
+}
+
+func wslPointerPath(distro, dir, target string) (string, error) {
+	if err := checkWSLHostPath(target); err != nil {
+		return "", err
+	}
+	// Preserve parent components until the filesystem resolves symlinks.
+	if path.IsAbs(target) {
+		return wsl.WindowsPath(distro, "/") + strings.ReplaceAll(strings.TrimLeft(target, "/"), "/", `\`), nil
+	}
+	return nativePointerPath(dir, filepath.FromSlash(target)), nil
+}
+
+func nativePointerPath(dir, target string) string {
 	if filepath.IsAbs(target) {
 		return target
 	}
@@ -197,14 +227,21 @@ func (g Git) runTrusted(ctx context.Context, id WorkspaceIdentity, dir string, o
 	if err := id.Validate(); err != nil {
 		return nil, err
 	}
-	g = g.withoutRepoOverrides()
-	if g.WSLDistro != "" {
-		o.env = append(slices.Clone(o.env), "GIT_COMMON_DIR="+g.execPath(id.CommonDir.Path))
-		args = append([]string{"--git-dir=" + g.execPath(id.GitDir.Path), "--work-tree=" + g.execPath(id.Worktree.Path)}, args...)
-	} else {
-		g.Env = append(g.Env, "GIT_COMMON_DIR="+id.CommonDir.Path)
-		args = append([]string{"--git-dir=" + id.GitDir.Path, "--work-tree=" + id.Worktree.Path}, args...)
+	gitDir, err := g.execHostPath(id.GitDir.Path)
+	if err != nil {
+		return nil, err
 	}
+	worktree, err := g.execHostPath(id.Worktree.Path)
+	if err != nil {
+		return nil, err
+	}
+	common, err := g.execHostPath(id.CommonDir.Path)
+	if err != nil {
+		return nil, err
+	}
+	g = g.withoutRepoOverrides()
+	g.extraEnv = slices.Concat(g.extraEnv, []string{"GIT_COMMON_DIR=" + common})
+	args = append([]string{"--git-dir=" + gitDir, "--work-tree=" + worktree}, args...)
 	return g.run(ctx, dir, o, args...)
 }
 

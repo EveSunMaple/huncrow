@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -46,6 +48,7 @@ type Git struct {
 	Env           []string
 	WSLDistro     string
 	WSLPath       string
+	extraEnv      []string // Git-specific overrides, also passed to Git inside WSL.
 }
 
 // Detect finds Git and checks that it meets the minimum supported version.
@@ -183,24 +186,16 @@ func (g Git) revParsePath(dir, arg string) (string, error) {
 	if raw == "" {
 		return "", fmt.Errorf("gitx: rev-parse %s returned an empty path", arg)
 	}
-	if g.WSLDistro != "" {
-		if !strings.HasPrefix(raw, "/") {
-			if base, ok := wsl.ParsePath(dir); ok {
-				raw = strings.TrimRight(base.LinuxPath, "/") + "/" + raw
-			}
-		}
-		return wsl.WindowsPath(g.WSLDistro, raw), nil
-	}
-	path := filepath.FromSlash(raw)
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(dir, path)
-	}
-	return path, nil
+	return g.hostPath(dir, raw)
 }
 
 // Init initializes a working tree at dir.
 func (g Git) Init(dir string) error {
-	_, err := g.run(context.Background(), "", commandOptions{}, "init", "--", g.execPath(dir))
+	target, err := g.execHostPath(dir)
+	if err != nil {
+		return err
+	}
+	_, err = g.run(context.Background(), "", commandOptions{}, "init", "--", target)
 	return err
 }
 
@@ -261,38 +256,92 @@ func (r *Repo) runWith(ctx context.Context, opts commandOptions, args ...string)
 	return r.git.run(ctx, r.root, opts, args...)
 }
 
+func parseWSLHostPath(p string) (wsl.Target, bool) {
+	const extendedUNC = "//?/UNC/"
+	if len(p) > len(extendedUNC) && strings.EqualFold(strings.ReplaceAll(p[:len(extendedUNC)], `\`, "/"), extendedUNC) {
+		p = "//" + p[len(extendedUNC):]
+	}
+	return wsl.ParsePath(p)
+}
+
 func (g Git) execPath(p string) string {
 	if g.WSLDistro == "" {
 		return p
 	}
-	if target, ok := wsl.ParsePath(p); ok && strings.EqualFold(target.Distro, g.WSLDistro) {
+	if target, ok := parseWSLHostPath(p); ok && strings.EqualFold(target.Distro, g.WSLDistro) {
 		return target.LinuxPath
 	}
 	return p
 }
 
-func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...string) ([]byte, error) {
-	fixedEnv := []string{
-		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C", "GCM_INTERACTIVE=never", "GIT_ASKPASS=",
+func (g Git) execHostPath(p string) (string, error) {
+	if g.WSLDistro == "" {
+		return p, nil
 	}
+	linuxPath := g.execPath(p)
+	if strings.HasPrefix(linuxPath, "//") || strings.ContainsRune(linuxPath, '\\') ||
+		len(linuxPath) > 1 && linuxPath[1] == ':' {
+		return "", fmt.Errorf("gitx: path %q is not accessible in WSL distribution %q", p, g.WSLDistro)
+	}
+	return linuxPath, nil
+}
+
+func checkWSLHostPath(raw string) error {
+	if strings.ContainsRune(raw, '\\') {
+		return fmt.Errorf("gitx: Linux path %q cannot be represented as a Windows path", raw)
+	}
+	return nil
+}
+
+func (g Git) hostPath(dir, raw string) (string, error) {
+	if g.WSLDistro != "" {
+		if err := checkWSLHostPath(raw); err != nil {
+			return "", err
+		}
+		if !path.IsAbs(raw) {
+			raw = path.Join(g.execPath(dir), raw)
+		}
+		return wsl.WindowsPath(g.WSLDistro, raw), nil
+	}
+	name := filepath.FromSlash(raw)
+	if !filepath.IsAbs(name) {
+		name = filepath.Join(dir, name)
+	}
+	return name, nil
+}
+
+func (g Git) nullDevice() string {
+	if g.WSLDistro != "" {
+		return "/dev/null"
+	}
+	return os.DevNull
+}
+
+func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...string) ([]byte, error) {
+	env := slices.Concat([]string{
+		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C", "GCM_INTERACTIVE=never", "GIT_ASKPASS=",
+	}, g.extraEnv, opts.env)
+	args = append([]string{"-c", "core.quotepath=false"}, args...)
 	var cmd *exec.Cmd
 	if g.WSLDistro != "" {
-		linuxDir := ""
-		if target, ok := wsl.ParsePath(dir); ok && strings.EqualFold(target.Distro, g.WSLDistro) {
-			linuxDir = target.LinuxPath
+		linuxDir, err := g.execHostPath(dir)
+		if err != nil {
+			return nil, err
 		}
-		wslCmd := make([]string, 0, 1+len(fixedEnv)+len(opts.env)+3+len(args))
+		if linuxDir != "" && !path.IsAbs(linuxDir) {
+			return nil, fmt.Errorf("gitx: WSL working directory %q must be absolute", dir)
+		}
+		wslCmd := make([]string, 0, 2+len(env)+len(args))
 		wslCmd = append(wslCmd, "env")
-		wslCmd = append(wslCmd, fixedEnv...)
-		wslCmd = append(wslCmd, opts.env...)
-		wslCmd = append(wslCmd, g.Path, "-c", "core.quotepath=false")
+		wslCmd = append(wslCmd, env...)
+		wslCmd = append(wslCmd, g.Path)
 		wslCmd = append(wslCmd, args...)
 		cmd = exec.CommandContext(ctx, g.WSLPath, wsl.CommandArgs(g.WSLDistro, linuxDir, wslCmd...)...)
 		cmd.Env = slices.Clone(g.Env)
 	} else {
-		cmd = exec.CommandContext(ctx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
+		cmd = exec.CommandContext(ctx, g.Path, args...)
 		cmd.Dir = dir
-		cmd.Env = slices.Concat(g.Env, fixedEnv, opts.env)
+		cmd.Env = slices.Concat(g.Env, env)
 	}
 	cmd.Stdin = opts.stdin
 	// Descendants may retain the Git process's stdout and stderr pipes.

@@ -232,7 +232,7 @@ func (r *Repo) submoduleHead(ctx context.Context, root *os.Root, path string) (s
 		return "", ErrWorkspaceChanged
 	}
 	g := r.git
-	g.Env = slices.Concat(g.Env, []string{submoduleReadOnly})
+	g.extraEnv = slices.Concat(g.extraEnv, []string{submoduleReadOnly})
 	child := Repo{git: g, root: id.Worktree.Path, trust: &id}
 	head, err := child.head(ctx)
 	if errors.Is(err, ErrNoCommits) {

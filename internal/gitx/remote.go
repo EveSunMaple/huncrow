@@ -78,6 +78,11 @@ func (r *Repo) remoteArgs(ctx context.Context, op string, o RemoteOptions) ([]st
 	if err := validateRemoteOptions(o); err != nil {
 		return nil, err
 	}
+	remote, err := r.git.execRemotePath(o.Remote)
+	if err != nil {
+		return nil, err
+	}
+	o.Remote = remote
 	args := []string{op}
 	switch op {
 	case "fetch":

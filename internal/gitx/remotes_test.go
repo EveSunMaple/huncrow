@@ -9,6 +9,30 @@ import (
 	"testing"
 )
 
+func TestGitWSLRemotePaths(t *testing.T) {
+	g := Git{WSLDistro: "Ubuntu"}
+	for _, tc := range []struct{ input, want string }{
+		{`\\wsl.localhost\Ubuntu\home\user\remote repo`, "/home/user/remote repo"},
+		{"file://wsl.localhost/Ubuntu/home/user/remote%20repo", "file:///home/user/remote%20repo"},
+		{"file://wsl$/Ubuntu/home/user/remote%20repo", "file:///home/user/remote%20repo"},
+		{"file://localhost//wsl.localhost/Ubuntu/home/user/remote", "file:///home/user/remote"},
+		{"file://server//wsl.localhost/Ubuntu/home/user/remote", "file://server//wsl.localhost/Ubuntu/home/user/remote"},
+		{"file://server/C:/remote", "file://server/C:/remote"},
+		{"file:///home/user/remote%20repo", "file:///home/user/remote%20repo"},
+		{"https://example.test/user/repo", "https://example.test/user/repo"},
+		{"git@example.test:/repos/name", "git@example.test:/repos/name"},
+	} {
+		if got, err := g.execRemotePath(tc.input); err != nil || got != tc.want {
+			t.Errorf("execRemotePath(%q) = %q, %v, want %q", tc.input, got, err, tc.want)
+		}
+	}
+	for _, input := range []string{`C:\remote`, "file:///C:/remote", "file://wsl.localhost/Debian/home/user/remote"} {
+		if got, err := g.execRemotePath(input); err == nil {
+			t.Errorf("execRemotePath(%q) = %q, want a WSL path error", input, got)
+		}
+	}
+}
+
 func TestRemoteManagement(t *testing.T) {
 	repo := newTestRepo(t)
 	ctx := t.Context()

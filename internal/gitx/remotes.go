@@ -3,6 +3,7 @@ package gitx
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -34,6 +35,10 @@ func (r *Repo) Remotes(ctx context.Context) ([]Remote, error) {
 
 // AddRemote configures a remote without fetching it.
 func (r *Repo) AddRemote(ctx context.Context, name, url string) error {
+	url, err := r.git.execRemotePath(url)
+	if err != nil {
+		return err
+	}
 	return r.changeRemote(ctx, "add", name, url)
 }
 
@@ -49,7 +54,62 @@ func (r *Repo) RenameRemote(ctx context.Context, old, new string) error {
 
 // SetRemoteURL changes a remote's first fetch URL.
 func (r *Repo) SetRemoteURL(ctx context.Context, name, url string) error {
+	url, err := r.git.execRemotePath(url)
+	if err != nil {
+		return err
+	}
 	return r.changeRemote(ctx, "set-url", name, url)
+}
+
+func (g Git) execRemotePath(remote string) (string, error) {
+	if g.WSLDistro == "" {
+		return remote, nil
+	}
+	if strings.HasPrefix(remote, "file://") {
+		return g.execFileRemotePath(remote)
+	}
+	if strings.HasPrefix(remote, "//") || strings.HasPrefix(remote, `\`) ||
+		windowsDrivePath(remote) && !strings.HasPrefix(remote[2:], "//") {
+		return g.execHostPath(remote)
+	}
+	return remote, nil
+}
+
+func (g Git) execFileRemotePath(remote string) (string, error) {
+	u, err := url.Parse(remote)
+	if err != nil {
+		return "", fmt.Errorf("gitx: invalid file URL: %w", err)
+	}
+	if u.User != nil {
+		return remote, nil
+	}
+	name := u.Path
+	local := u.Host == "" || strings.EqualFold(u.Host, "localhost")
+	switch {
+	case strings.EqualFold(u.Host, "wsl.localhost"), strings.EqualFold(u.Host, "wsl$"):
+		name = "//" + u.Host + name
+	case !local:
+		return remote, nil
+	case windowsDrivePath(strings.TrimPrefix(name, "/")):
+		name = strings.TrimPrefix(name, "/")
+	case strings.HasPrefix(name, "//"):
+	default:
+		return remote, nil
+	}
+	name, err = g.execHostPath(name)
+	if err != nil {
+		return "", err
+	}
+	u.Host, u.Path, u.RawPath = "", name, ""
+	return u.String(), nil
+}
+
+func windowsDrivePath(name string) bool {
+	if len(name) < 3 || name[1] != ':' || name[2] != '/' && name[2] != '\\' {
+		return false
+	}
+	drive := name[0] | ' '
+	return drive >= 'a' && drive <= 'z'
 }
 
 func (r *Repo) changeRemote(ctx context.Context, op string, values ...string) error {

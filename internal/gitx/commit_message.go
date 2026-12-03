@@ -21,7 +21,15 @@ func (r *Repo) CommitTemplate(ctx context.Context) (string, error) {
 	if err != nil || name == "" {
 		return "", err
 	}
-	data, err := readCommitTemplate(pointerPath(r.root, filepath.FromSlash(name)))
+	if r.git.WSLDistro == "" {
+		name = nativePointerPath(r.root, filepath.FromSlash(name))
+	} else {
+		name, err = wslPointerPath(r.git.WSLDistro, r.root, name)
+		if err != nil {
+			return "", err
+		}
+	}
+	data, err := readCommitTemplate(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}

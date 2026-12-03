@@ -99,23 +99,24 @@ func (r *Repo) withLineConversion(ctx context.Context, rel string, fn func(comma
 	if err != nil {
 		return nil, err
 	}
-	objectDir := filepath.FromSlash(strings.TrimSuffix(string(objects), "\n"))
+	objectDir := strings.TrimSuffix(string(objects), "\n")
 	if objectDir == "" {
 		return nil, errors.New("gitx: Git returned an empty object directory")
 	}
-	if !filepath.IsAbs(objectDir) {
-		objectDir = filepath.Join(r.root, objectDir)
+	var parent string
+	if r.git.WSLDistro != "" {
+		parent = r.gitDir
 	}
-	dir, err := os.MkdirTemp("", "huncrow-line-conversion-")
+	dir, err := os.MkdirTemp(parent, "huncrow-line-conversion-")
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
-	opts := commandOptions{env: []string{
-		"GIT_OBJECT_DIRECTORY=" + filepath.Join(dir, "objects"),
-		"GIT_ALTERNATE_OBJECT_DIRECTORIES=" + r.lineAlternates(objectDir),
-		"GIT_INDEX_FILE=" + filepath.Join(dir, "index"),
-	}}
+	env, err := r.lineConversionEnv(dir, objectDir)
+	if err != nil {
+		return nil, err
+	}
+	opts := commandOptions{env: env}
 	if err := os.Mkdir(filepath.Join(dir, "objects"), 0o700); err != nil {
 		return nil, err
 	}
@@ -125,10 +126,39 @@ func (r *Repo) withLineConversion(ctx context.Context, rel string, fn func(comma
 	return fn(opts)
 }
 
+func (r *Repo) lineConversionEnv(dir, objectDir string) ([]string, error) {
+	objects, index := filepath.Join(dir, "objects"), filepath.Join(dir, "index")
+	if r.git.WSLDistro != "" {
+		linuxDir, err := r.git.execHostPath(dir)
+		if err != nil {
+			return nil, err
+		}
+		objects, index = path.Join(linuxDir, "objects"), path.Join(linuxDir, "index")
+		if !path.IsAbs(objectDir) {
+			linuxRoot, err := r.git.execHostPath(r.root)
+			if err != nil {
+				return nil, err
+			}
+			objectDir = path.Join(linuxRoot, objectDir)
+		}
+	} else {
+		objectDir = filepath.FromSlash(objectDir)
+		if !filepath.IsAbs(objectDir) {
+			objectDir = filepath.Join(r.root, objectDir)
+		}
+		objectDir = filepath.ToSlash(objectDir)
+	}
+	return []string{
+		"GIT_OBJECT_DIRECTORY=" + objects,
+		"GIT_ALTERNATE_OBJECT_DIRECTORIES=" + r.lineAlternates(objectDir),
+		"GIT_INDEX_FILE=" + index,
+	}, nil
+}
+
 func (r *Repo) lineAlternates(objectDir string) string {
 	// Git supports C-quoted alternate paths, including embedded separators.
-	alternates := `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(filepath.ToSlash(objectDir)) + `"`
-	if r.trust == nil {
+	alternates := `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(objectDir) + `"`
+	if r.git.WSLDistro == "" && r.trust == nil {
 		for _, entry := range slices.Backward(r.git.Env) {
 			key, value, _ := strings.Cut(entry, "=")
 			if strings.EqualFold(key, "GIT_ALTERNATE_OBJECT_DIRECTORIES") {
@@ -158,7 +188,7 @@ func (r *Repo) copyLineIndex(ctx context.Context, rel string, opts commandOption
 
 func (r *Repo) runLineConversion(ctx context.Context, opts commandOptions, args ...string) ([]byte, error) {
 	config := []string{
-		"-c", "core.hooksPath=" + os.DevNull, "-c", noFileMonitor,
+		"-c", "core.hooksPath=" + r.git.nullDevice(), "-c", noFileMonitor,
 		"-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false",
 	}
 	return r.runWith(ctx, opts, append(config, args...)...)

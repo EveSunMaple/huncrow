@@ -104,7 +104,7 @@ func TestParseWorktreeNUL(t *testing.T) {
 		{Path: filepath.FromSlash(unusual), Head: head, Detached: true, Locked: true},
 		{Path: filepath.FromSlash(stale), Head: head, Branch: "stale", Prunable: true},
 	}
-	if got, err := parseWorktreeList(out, "\x00"); err != nil || !reflect.DeepEqual(got, want) {
+	if got, err := (Git{}).parseWorktreeList(out, "\x00", ""); err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("parse worktree list: %+v, %v, want %+v", got, err, want)
 	}
 }

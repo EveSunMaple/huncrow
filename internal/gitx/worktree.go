@@ -30,7 +30,7 @@ func (r *Repo) Worktrees(ctx context.Context) ([]Worktree, error) {
 	if err != nil {
 		return nil, err
 	}
-	trees, err := parseWorktreeList(string(out), separator)
+	trees, err := r.git.parseWorktreeList(string(out), separator, r.root)
 	if err != nil {
 		return nil, err
 	}
@@ -42,18 +42,28 @@ func (r *Repo) Worktrees(ctx context.Context) ([]Worktree, error) {
 	return trees, nil
 }
 
-func parseWorktreeList(out, separator string) ([]Worktree, error) {
+func (g Git) parseWorktreeList(out, separator, dir string) ([]Worktree, error) {
 	var trees []Worktree
 	for record := range strings.SplitSeq(out, separator+separator) {
 		if record == "" {
 			continue
 		}
 		pathLine, attrs, _ := strings.Cut(record, separator)
-		path, ok := strings.CutPrefix(pathLine, "worktree ")
-		if !ok || path == "" {
+		raw, ok := strings.CutPrefix(pathLine, "worktree ")
+		if !ok || raw == "" {
 			return nil, fmt.Errorf("gitx: invalid worktree path record %q", pathLine)
 		}
-		tree := Worktree{Path: filepath.FromSlash(path), Main: len(trees) == 0}
+		path := raw
+		if g.WSLDistro != "" {
+			var err error
+			path, err = g.hostPath(dir, raw)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			path = filepath.FromSlash(raw)
+		}
+		tree := Worktree{Path: path, Main: len(trees) == 0}
 		if err := parseWorktreeAttrs(&tree, attrs, separator); err != nil {
 			return nil, err
 		}
@@ -120,14 +130,14 @@ func (r *Repo) legacyWorktreeFlags(ctx context.Context, trees []Worktree) error 
 		if !entry.IsDir() {
 			continue
 		}
-		if err := readLegacyWorktreeFlags(dir, entry.Name(), string(prune), byPath); err != nil {
+		if err := r.readLegacyWorktreeFlags(dir, entry.Name(), string(prune), byPath); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func readLegacyWorktreeFlags(dir, id, prune string, trees map[string]*Worktree) error {
+func (r *Repo) readLegacyWorktreeFlags(dir, id, prune string, trees map[string]*Worktree) error {
 	meta := filepath.Join(dir, id)
 	pointer, err := readGitPointer(filepath.Join(meta, "gitdir"), "")
 	if errors.Is(err, fs.ErrNotExist) {
@@ -136,7 +146,16 @@ func readLegacyWorktreeFlags(dir, id, prune string, trees map[string]*Worktree) 
 	if err != nil {
 		return err
 	}
-	tree := trees[filepath.Dir(filepath.FromSlash(pointer))]
+	var worktreePath string
+	if r.git.WSLDistro != "" {
+		worktreePath, err = r.git.hostPath(meta, pointer)
+		if err != nil {
+			return err
+		}
+	} else {
+		worktreePath = filepath.FromSlash(pointer)
+	}
+	tree := trees[filepath.Dir(worktreePath)]
 	if tree == nil {
 		return nil
 	}
@@ -158,7 +177,8 @@ func readLegacyWorktreeFlags(dir, id, prune string, trees map[string]*Worktree) 
 // AddWorktree checks out branch at path. With newBranch it creates the branch
 // starting from base, which defaults to HEAD.
 func (r *Repo) AddWorktree(ctx context.Context, path, branch string, newBranch bool, base string) error {
-	if err := validateWorktreePath(path); err != nil {
+	path, err := r.worktreePath(path)
+	if err != nil {
 		return err
 	}
 	if err := validateBranchArgument(branch); err != nil {
@@ -184,17 +204,21 @@ func (r *Repo) AddWorktree(ctx context.Context, path, branch string, newBranch b
 	if err := validateRefArgument(base); err != nil {
 		return err
 	}
-	return r.worktreeWrite(ctx, path, "add", "-b", branch, "--", path, base)
+	return r.worktreeWrite(ctx, "add", "-b", branch, "--", path, base)
 }
 
 // RemoveWorktree removes a linked worktree. Force permits removal of a
 // worktree with local changes.
 func (r *Repo) RemoveWorktree(ctx context.Context, path string, force bool) error {
+	path, err := r.worktreePath(path)
+	if err != nil {
+		return err
+	}
 	args := []string{"remove"}
 	if force {
 		args = append(args, "--force")
 	}
-	return r.worktreeWrite(ctx, path, append(args, "--", path)...)
+	return r.worktreeWrite(ctx, append(args, "--", path)...)
 }
 
 // PruneWorktrees removes stale linked-worktree metadata.
@@ -207,26 +231,27 @@ func (r *Repo) PruneWorktrees(ctx context.Context) error {
 
 // LockWorktree locks the linked worktree against pruning, or unlocks it.
 func (r *Repo) LockWorktree(ctx context.Context, path string, lock bool) error {
+	path, err := r.worktreePath(path)
+	if err != nil {
+		return err
+	}
 	op := "unlock"
 	if lock {
 		op = "lock"
 	}
-	return r.worktreeWrite(ctx, path, op, "--", path)
+	return r.worktreeWrite(ctx, op, "--", path)
 }
 
-func (r *Repo) worktreeWrite(ctx context.Context, path string, args ...string) error {
-	if err := validateWorktreePath(path); err != nil {
-		return err
-	}
+func (r *Repo) worktreeWrite(ctx context.Context, args ...string) error {
 	return r.write(ctx, func() error {
 		_, err := r.run(ctx, append([]string{"worktree"}, args...)...)
 		return err
 	})
 }
 
-func validateWorktreePath(path string) error {
+func (r *Repo) worktreePath(path string) (string, error) {
 	if path == "" || strings.IndexByte(path, 0) >= 0 {
-		return fmt.Errorf("gitx: invalid worktree path %q", path)
+		return "", fmt.Errorf("gitx: invalid worktree path %q", path)
 	}
-	return nil
+	return r.git.execHostPath(path)
 }

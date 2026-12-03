@@ -310,7 +310,7 @@ func readDiscoveryGitmodules(ctx context.Context, g Git, root *os.Root) ([]byte,
 	// Read the open file and disable repository setup and config includes.
 	opts := commandOptions{
 		stdin: file,
-		env:   []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull},
+		env:   []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + g.nullDevice()},
 	}
 	out, err := g.run(ctx, root.Name(), opts, "--git-dir=", "config", "--file", "-", "--no-includes", "-z",
 		"--get-regexp", `^submodule\..*\.path$`)

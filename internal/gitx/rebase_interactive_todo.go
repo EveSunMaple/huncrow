@@ -60,6 +60,14 @@ func interactiveRebaseArgs(base string, steps []RebaseStep, autostash bool) []st
 }
 
 func (r *Repo) runInteractiveRebase(ctx context.Context, todo, messages string, args []string) error {
+	todo, err := r.git.execHostPath(todo)
+	if err != nil {
+		return err
+	}
+	messages, err = r.git.execHostPath(messages)
+	if err != nil {
+		return err
+	}
 	var stashConflict bool
 	options := commandOptions{
 		env: []string{"GIT_EDITOR=true", "GIT_SEQUENCE_EDITOR=" + rebaseSequenceEditor,
@@ -68,7 +76,7 @@ func (r *Repo) runInteractiveRebase(ctx context.Context, todo, messages string, 
 			stashConflict = stashConflict || isAutostashConflict(line)
 		},
 	}
-	_, err := r.runWith(ctx, options, args...)
+	_, err = r.runWith(ctx, options, args...)
 	if stashConflict {
 		return errors.Join(ErrConflicts, ErrStashConflict, err)
 	}

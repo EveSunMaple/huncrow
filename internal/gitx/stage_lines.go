@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -62,7 +61,7 @@ func (r *Repo) updateIndexLines(ctx context.Context, rel string, from FileVersio
 }
 
 func (r *Repo) writeLineIndex(ctx context.Context, rel string, next lineFile) error {
-	args := []string{"-c", "core.hooksPath=" + os.DevNull, "-c", noFileMonitor, "update-index"}
+	args := []string{"-c", "core.hooksPath=" + r.git.nullDevice(), "-c", noFileMonitor, "update-index"}
 	if !next.exists {
 		_, err := r.run(ctx, append(args, "--force-remove", "--", rel)...)
 		return err

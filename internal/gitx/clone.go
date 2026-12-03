@@ -35,7 +35,7 @@ func (g Git) Clone(ctx context.Context, url, dir string, o CloneOptions, progres
 			return err
 		}
 	}
-	url, err := absoluteCloneSource(url)
+	url, err := g.cloneSource(url)
 	if err != nil {
 		return err
 	}
@@ -44,6 +44,9 @@ func (g Git) Clone(ctx context.Context, url, dir string, o CloneOptions, progres
 		target, err = resolveRepoPath(target)
 	}
 	if err != nil {
+		return err
+	}
+	if _, err := g.execHostPath(target); err != nil {
 		return err
 	}
 	parent := filepath.Dir(target)
@@ -55,6 +58,17 @@ func (g Git) Clone(ctx context.Context, url, dir string, o CloneOptions, progres
 	return lock.write(ctx, func() error {
 		return g.withoutRepoOverrides().clone(ctx, url, target, o, progress)
 	})
+}
+
+func (g Git) cloneSource(url string) (string, error) {
+	if g.WSLDistro != "" && (strings.HasPrefix(url, "/") || strings.HasPrefix(url, `\`)) {
+		return g.execRemotePath(url)
+	}
+	source, err := absoluteCloneSource(url)
+	if err != nil {
+		return "", err
+	}
+	return g.execRemotePath(source)
 }
 
 func absoluteCloneSource(url string) (string, error) {
