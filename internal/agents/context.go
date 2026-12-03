@@ -3,8 +3,6 @@ package agents
 import (
 	"fmt"
 	"os"
-	"path"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -29,9 +27,10 @@ const maxEmbeddedFileBytes = 256 * 1024
 type Ref struct {
 	Kind      RefKind
 	Path      string // Absolute file or directory path, or workspace root for RefProject.
-	StartLine int    // RefSelection lines are 1-based and inclusive.
+	StartLine int    // Selection start or implicit file cursor line, both 1-based.
 	EndLine   int
 	Text      string // Selected text for RefSelection, unified diff for RefDiff.
+	Implicit  bool   // The reference was automatically attached by the editor.
 }
 
 // Label returns a short name for the reference. An empty project path uses root.
@@ -52,11 +51,11 @@ func (r Ref) Label(root string) string {
 }
 
 // Blocks converts references to ACP prompt blocks in input order. When
-// embedding is enabled and there are file references, read must provide file
+// embedding is enabled and there are explicit file references, read must provide file
 // text, preferring an open buffer. Known non-regular files and files larger than
 // the size limit on disk are linked without calling read. A read failure
 // produces a file link, so Blocks returns a nil error. The first nonempty
-// project reference supplies the root for relative diff paths, if present.
+// project reference supplies the root for relative paths in IDE context descriptions.
 func Blocks(refs []Ref, caps acp.PromptCapabilities, read func(path string) (string, error)) ([]acp.ContentBlock, error) {
 	var root string
 	for _, ref := range refs {
@@ -71,15 +70,23 @@ func Blocks(refs []Ref, caps acp.PromptCapabilities, read func(path string) (str
 	for _, ref := range refs {
 		switch ref.Kind {
 		case RefFile:
+			if ref.Implicit {
+				blocks = append(blocks, acp.TextBlock(FormatIDEContext(ref, root)))
+				continue
+			}
 			if _, exists := files[ref.Path]; exists {
 				continue
 			}
 			files[ref.Path] = struct{}{}
 			blocks = append(blocks, fileContext(ref.Path, caps.EmbeddedContext, read))
 		case RefSelection:
-			blocks = append(blocks, selectionContext(ref, caps.EmbeddedContext))
+			if caps.EmbeddedContext && !ref.Implicit && len(ref.Text) <= maxEmbeddedFileBytes {
+				blocks = append(blocks, embeddedSelection(ref))
+			} else {
+				blocks = append(blocks, acp.TextBlock(FormatIDEContext(ref, root)))
+			}
 		case RefDiff:
-			blocks = append(blocks, diffContext(ref, root))
+			blocks = append(blocks, acp.TextBlock(FormatIDEContext(ref, root)))
 		case RefDir, RefProject:
 			block := acp.ResourceLinkBlock(ref.Path)
 			block.MimeType = ""
@@ -115,51 +122,13 @@ func fileContext(filePath string, embedded bool, read func(string) (string, erro
 	return block
 }
 
-func selectionContext(ref Ref, embedded bool) acp.ContentBlock {
-	if embedded {
-		block := acp.EmbeddedTextBlock(ref.Path, ref.Text)
-		block.Resource.URI += "#L" + strconv.Itoa(ref.StartLine)
-		if ref.StartLine != ref.EndLine {
-			block.Resource.URI += ":" + strconv.Itoa(ref.EndLine)
-		}
-		return block
+func embeddedSelection(ref Ref) acp.ContentBlock {
+	block := acp.EmbeddedTextBlock(ref.Path, ref.Text)
+	block.Resource.URI += "#L" + strconv.Itoa(ref.StartLine)
+	if ref.StartLine != ref.EndLine {
+		block.Resource.URI += ":" + strconv.Itoa(ref.EndLine)
 	}
-
-	location := fmt.Sprintf("%s:%d-%d", ref.Path, ref.StartLine, ref.EndLine)
-	fence := backtickFence(location, 1)
-	name := acp.ResourceLinkBlock(ref.Path).Name
-	language := strings.TrimPrefix(path.Ext(name), ".")
-	if strings.ContainsAny(language, "`\r\n") {
-		language = ""
-	}
-	return acp.TextBlock(fence + location + fence + "\n" + fencedContext(language, ref.Text))
-}
-
-func diffContext(ref Ref, root string) acp.ContentBlock {
-	name := ref.Path
-	if root != "" {
-		if relative, err := filepath.Rel(root, ref.Path); err == nil {
-			name = filepath.ToSlash(relative)
-		}
-	}
-	return acp.TextBlock("Changes in " + name + "\n" + fencedContext("diff", ref.Text))
-}
-
-func fencedContext(language, content string) string {
-	fence := backtickFence(content, 3)
-	newline := ""
-	if content != "" && !strings.HasSuffix(content, "\n") {
-		newline = "\n"
-	}
-	return fence + language + "\n" + content + newline + fence
-}
-
-func backtickFence(content string, minimum int) string {
-	length := minimum
-	for run := range strings.FieldsFuncSeq(content, func(r rune) bool { return r != '`' }) {
-		length = max(length, len(run)+1)
-	}
-	return strings.Repeat("`", length)
+	return block
 }
 
 // ReadPreferring returns a read function for Blocks that takes a file's text

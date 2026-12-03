@@ -19,6 +19,8 @@ type Transcript struct {
 	Usage    *acp.UpdateUsage
 	Running  bool
 	Rev      uint64
+
+	replayUserText *string // original text for the current replayed user entry
 }
 
 // EntryKind identifies the source of a transcript entry.
@@ -39,6 +41,8 @@ type Entry struct {
 	Blocks []acp.ContentBlock
 	Tool   *ToolCall
 	Rev    uint64
+	// Context lists the IDE context tags parsed from a user entry, in order.
+	Context []Ref
 }
 
 // ToolCall is the latest state of a tool. Use it on the Transcript's goroutine.
@@ -62,10 +66,12 @@ func (t *Transcript) AddUser(blocks []acp.ContentBlock) {
 	if len(blocks) == 0 {
 		return
 	}
+	t.finishUserReplay()
 	entry := Entry{Kind: EntryUser}
 	for _, block := range blocks {
 		entry.appendBlock(block)
 	}
+	entry.Text, entry.Context = parseIDEContext(entry.Text, true)
 	t.revise(&entry)
 	t.Entries = append(t.Entries, entry)
 }
@@ -75,6 +81,9 @@ func (t *Transcript) Apply(update acp.Update) {
 	switch u := update.(type) {
 	case acp.UpdateMessageChunk:
 		t.applyChunk(u)
+		return
+	case replayFinished:
+		t.finishUserReplay()
 		return
 	case acp.UpdateToolCall:
 		t.replaceTool(u)
@@ -113,7 +122,8 @@ func (t *Transcript) applyChunk(u acp.UpdateMessageChunk) {
 	var kind EntryKind
 	switch u.Role {
 	case "user":
-		kind = EntryUser
+		t.applyUserChunk(u.Content)
+		return
 	case "agent":
 		kind = EntryAgent
 	case "thought":
@@ -121,12 +131,41 @@ func (t *Transcript) applyChunk(u acp.UpdateMessageChunk) {
 	default:
 		return
 	}
+	t.finishUserReplay()
 	if n := len(t.Entries); n == 0 || t.Entries[n-1].Kind != kind {
 		t.Entries = append(t.Entries, Entry{Kind: kind})
 	}
 	entry := &t.Entries[len(t.Entries)-1]
 	entry.appendBlock(u.Content)
 	t.revise(entry)
+}
+
+func (t *Transcript) applyUserChunk(block acp.ContentBlock) {
+	if t.replayUserText == nil {
+		t.replayUserText = new(string)
+		t.Entries = append(t.Entries, Entry{Kind: EntryUser})
+	}
+	entry := &t.Entries[len(t.Entries)-1]
+	if block.Type == "text" {
+		*t.replayUserText += block.Text
+		entry.Text, entry.Context = parseIDEContext(*t.replayUserText, false)
+	} else {
+		entry.appendBlock(block)
+	}
+	t.revise(entry)
+}
+
+func (t *Transcript) finishUserReplay() {
+	if t.replayUserText == nil {
+		return
+	}
+	entry := &t.Entries[len(t.Entries)-1]
+	text, refs := parseIDEContext(*t.replayUserText, true)
+	t.replayUserText = nil
+	if text != entry.Text || !slices.Equal(refs, entry.Context) {
+		entry.Text, entry.Context = text, refs
+		t.revise(entry)
+	}
 }
 
 func (e *Entry) appendBlock(block acp.ContentBlock) {
@@ -164,6 +203,7 @@ func (t *Transcript) toolEntry(id string) (entry *Entry, created bool) {
 			return entry, false
 		}
 	}
+	t.finishUserReplay()
 	t.Entries = append(t.Entries, Entry{Kind: EntryTool, Tool: &ToolCall{ID: id}})
 	return &t.Entries[len(t.Entries)-1], true
 }
@@ -245,6 +285,7 @@ func (t *Transcript) Begin() {
 // End finishes a prompt and clears pending permissions. Tool statuses remain
 // as reported by the agent, even when the turn fails or is cancelled.
 func (t *Transcript) End(_ acp.StopReason, _ error) {
+	t.finishUserReplay()
 	changed := t.Running
 	t.Running = false
 	for i := range t.Entries {

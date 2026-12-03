@@ -84,6 +84,22 @@ func TestServiceDeliversEarlyUpdatesAndResumeReplay(t *testing.T) {
 		t.Fatalf("Resume = %+v, %v", resumed, err)
 	}
 	checkServiceChunks(t, host, resumed.ID, [][2]string{{"user", "previous question"}, {"agent", "previous answer"}})
+	var tr Transcript
+	tail, ok := host.next(t).(EventUpdate)
+	if !ok || tail.Chat != resumed.ID {
+		t.Fatalf("tail event = %#v, want an update for the resumed chat", tail)
+	}
+	tr.Apply(tail.Update)
+	assertTranscriptUserContext(t, tr, "one more question", nil)
+	finished, ok := host.next(t).(EventUpdate)
+	if !ok || finished.Chat != resumed.ID {
+		t.Fatalf("replay finish event = %#v, want an update for the resumed chat", finished)
+	}
+	tr.Apply(finished.Update)
+	assertTranscriptUserContext(t, tr, serviceReplayTail, nil)
+	if tr.Rev != 2 || tr.Entries[0].Rev != 2 {
+		t.Fatalf("revisions after restoring the truncated tag: transcript %d, entry %d", tr.Rev, tr.Entries[0].Rev)
+	}
 	s.CloseChat(chat.ID)
 	if err := s.Cancel(chat.ID); !errors.Is(err, ErrChatNotFound) {
 		t.Fatalf("Cancel after CloseChat = %v", err)

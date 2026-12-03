@@ -91,6 +91,7 @@ var fields = [...]settingField{
 	field(lspServersKey, func(s *Settings) *map[string]LSPServer { return &s.LSPServers }, validateLSPServers),
 	field("lsp.enabled", func(s *Settings) *bool { return &s.LSPEnabled }, nil),
 	field(aiEnabledKey, func(s *Settings) *bool { return &s.AIEnabled }, nil),
+	field("ai.includeEditorContext", func(s *Settings) *bool { return &s.AIIncludeEditorContext }, nil),
 	field(aiDefaultAgentKey, func(s *Settings) *string { return &s.AIDefaultAgent }, validateAIDefaultAgent),
 	field(aiAgentsKey, func(s *Settings) *map[string]AIAgent { return &s.AIAgents }, validateAIAgents),
 	field("update.autoCheck", func(s *Settings) *bool { return &s.UpdateAutoCheck }, nil),

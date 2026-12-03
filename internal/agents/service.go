@@ -55,12 +55,15 @@ type ServiceOptions struct {
 // event belong to the recipient and should be used by one goroutine at a time.
 type Event interface{ agentEvent() }
 
-// EventUpdate delivers a notification for a chat in the agent's update order.
+// EventUpdate delivers a session update or the end of replay in update order.
 // Its mutable update data should be used by one goroutine at a time.
 type EventUpdate struct {
 	Chat   ChatID
 	Update acp.Update
 }
+
+// replayFinished is a local update carried through the same path as replay.
+type replayFinished struct{ acp.UpdateUnknown }
 
 // EventPermission asks the host to display a permission request. Its mutable
 // request data should be used by one goroutine at a time.
@@ -170,7 +173,11 @@ func (s *Service) Resume(ctx context.Context, agent Agent, ws Workspace, session
 		s.CloseChat(chat.id)
 		return ChatInfo{}, c.sessionError(err)
 	}
-	return s.finishChat(chat, state)
+	info, err := s.finishChat(chat, state)
+	if err == nil {
+		c.SessionUpdate(acp.SessionNotification{SessionID: sessionID, Update: replayFinished{}})
+	}
+	return info, err
 }
 
 // Sessions lists all pages of conversations the agent knows for ws.

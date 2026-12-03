@@ -45,6 +45,69 @@ func TestTranscriptReplayAndUserMessages(t *testing.T) {
 	}
 }
 
+func TestTranscriptUserIDEContext(t *testing.T) {
+	selection := Ref{Kind: RefSelection, Path: "/work/view.go", Implicit: true, StartLine: 2, EndLine: 3, Text: "two\nthree\n"}
+	diff := Ref{Kind: RefDiff, Path: "/work/view.go", Text: "-two\n+second"}
+	selectionTag := FormatIDEContext(selection, "/work")
+	diffTag := FormatIDEContext(diff, "/work")
+	want := []Ref{selection, diff}
+
+	var local Transcript
+	local.AddUser([]acp.ContentBlock{acp.TextBlock("  question\n\n"), acp.TextBlock(selectionTag), acp.TextBlock(diffTag + "\n ")})
+	assertTranscriptUserContext(t, local, "question", want)
+
+	var merged Transcript
+	merged.Apply(acp.UpdateMessageChunk{Role: "user", Content: acp.TextBlock("question" + selectionTag + diffTag)})
+	assertTranscriptUserContext(t, merged, "question", want)
+	merged.Apply(replayFinished{})
+	if merged.Rev != 1 {
+		t.Fatalf("complete replay changed revision to %d", merged.Rev)
+	}
+	for _, role := range []string{"thought", "agent"} {
+		merged.Apply(acp.UpdateMessageChunk{Role: role, Content: acp.TextBlock(selectionTag)})
+		entry := merged.Entries[len(merged.Entries)-1]
+		if entry.Text != selectionTag || len(entry.Context) != 0 {
+			t.Fatalf("%s entry parsed IDE context: %#v", role, entry)
+		}
+	}
+
+	var split Transcript
+	split.Apply(acp.UpdateMessageChunk{Role: "user", Content: acp.TextBlock("question" + selectionTag[:6])})
+	assertTranscriptUserContext(t, split, "question", nil)
+	split.Apply(acp.UpdateSessionInfo{Title: new("History")})
+	split.Apply(acp.UpdateMessageChunk{Role: "user", Content: acp.TextBlock(selectionTag[6:] + diffTag[:len(diffTag)/2])})
+	assertTranscriptUserContext(t, split, "question", want[:1])
+	split.Apply(acp.UpdateMessageChunk{Role: "user", Content: acp.TextBlock(diffTag[len(diffTag)/2:])})
+	assertTranscriptUserContext(t, split, "question", want)
+	if split.Title != "History" {
+		t.Fatalf("interleaved session title = %q", split.Title)
+	}
+}
+
+func TestTranscriptEndsIncompleteUserIDEContextAtNextMessage(t *testing.T) {
+	const raw = "question<ide_context kind=\"file\" path=\"/work/view.go\" line=\"2\" implicit=\"true\">\nThe user is viewing"
+	var tr Transcript
+	tr.Apply(acp.UpdateMessageChunk{Role: "user", Content: acp.TextBlock(raw)})
+	assertTranscriptUserContext(t, tr, "question", nil)
+	tr.Apply(acp.UpdateMessageChunk{Role: "agent", Content: acp.TextBlock("answer")})
+	if len(tr.Entries) != 2 || tr.Entries[0].Text != raw || tr.Entries[0].Rev != 2 ||
+		tr.Entries[1].Kind != EntryAgent || tr.Entries[1].Text != "answer" || tr.Rev != 3 {
+		t.Fatalf("transcript after next message = %#v at revision %d", tr.Entries, tr.Rev)
+	}
+
+	var local Transcript
+	local.AddUser([]acp.ContentBlock{acp.TextBlock(raw)})
+	assertTranscriptUserContext(t, local, raw, nil)
+}
+
+func assertTranscriptUserContext(t *testing.T, tr Transcript, text string, refs []Ref) {
+	t.Helper()
+	if len(tr.Entries) != 1 || tr.Entries[0].Kind != EntryUser || tr.Entries[0].Text != text ||
+		!reflect.DeepEqual(tr.Entries[0].Context, refs) {
+		t.Fatalf("transcript = %#v; want one user entry with text %q and context %#v", tr.Entries, text, refs)
+	}
+}
+
 func TestTranscriptToolCallUpdates(t *testing.T) {
 	var tr Transcript
 	tr.Apply(acp.UpdateToolCallUpdate{ToolCallID: "edit", Title: new("Editing")})

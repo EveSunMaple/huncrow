@@ -15,6 +15,7 @@ import (
 const (
 	serviceCloseMarkerEnv = "HUNCROW_SERVICE_TEST_CLOSE_MARKER"
 	serviceCrashMessage   = "fake agent crashed on request"
+	serviceReplayTail     = "one more question<ide_context kind=\"file\" path=\"/work/view.go\" line=\"2\" implicit=\"true\">\nThe user is viewing"
 )
 
 func init() {
@@ -118,6 +119,11 @@ func fakeServiceReplay(w *serviceFakeWire) error {
 		return err
 	}
 	if err := w.update("history", json.RawMessage(`{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"previous answer"}}`)); err != nil {
+		return err
+	}
+	if err := w.update("history", map[string]any{
+		"sessionUpdate": "user_message_chunk", "content": acp.TextBlock(serviceReplayTail),
+	}); err != nil {
 		return err
 	}
 	if err := w.reply(id, map[string]any{}); err != nil {

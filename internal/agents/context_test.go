@@ -2,6 +2,7 @@ package agents
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -125,42 +126,122 @@ func TestBlocksSelectionURI(t *testing.T) {
 }
 
 func TestBlocksSelectionText(t *testing.T) {
-	for _, tt := range []struct{ path, selection, text string }{
-		{"/repo/main.go", "package main", "`/repo/main.go:10-11`\n```go\npackage main\n```"},
-		{"/repo/README", "intro\n", "`/repo/README:10-11`\n```\nintro\n```"},
-		{"/repo/`draft.md", "```go\ncode\n```\n", "``/repo/`draft.md:10-11``\n````md\n```go\ncode\n```\n````"},
+	for _, tt := range []struct{ path, selection, fenced string }{
+		{"/repo/main.go", "package main", "```go\npackage main\n```"},
+		{"/repo/README", "intro\n", "```\nintro\n\n```"},
+		{"/repo/`draft.md", "```go\ncode\n```\n", "````md\n```go\ncode\n```\n\n````"},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
 			ref := Ref{Kind: RefSelection, Path: tt.path, StartLine: 10, EndLine: 11, Text: tt.selection}
 			got, err := Blocks([]Ref{ref}, acp.PromptCapabilities{}, nil)
-			if err != nil || !reflect.DeepEqual(got, []acp.ContentBlock{acp.TextBlock(tt.text)}) {
-				t.Fatalf("Blocks = %+v, %v, want %q", got, err, tt.text)
+			want := fmt.Sprintf("<ide_context kind=\"selection\" path=\"%s\" start=\"10\" end=\"11\">\n"+
+				"The user has selected lines 10-11 of %s in the editor. This may or may not be related to the request.\n"+
+				"%s\n</ide_context>", tt.path, tt.path, tt.fenced)
+			if err != nil || !reflect.DeepEqual(got, []acp.ContentBlock{acp.TextBlock(want)}) {
+				t.Fatalf("Blocks = %+v, %v, want %q", got, err, want)
 			}
 		})
+	}
+}
+
+func TestBlocksImplicitContext(t *testing.T) {
+	root := t.TempDir()
+	filePath := filepath.Join(root, "main.go")
+	if err := os.WriteFile(filePath, []byte("disk contents"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	selection := Ref{Kind: RefSelection, Path: filePath, StartLine: 4, EndLine: 6, Text: "selected", Implicit: true}
+	file := Ref{Kind: RefFile, Path: filePath, StartLine: 6, Implicit: true}
+	project := Ref{Kind: RefProject, Path: root}
+	for _, embedded := range []bool{false, true} {
+		t.Run(fmt.Sprintf("embedded=%t", embedded), func(t *testing.T) {
+			blocks, err := Blocks([]Ref{selection, file, project}, acp.PromptCapabilities{EmbeddedContext: embedded}, func(path string) (string, error) {
+				t.Fatalf("read called for implicit context at %q", path)
+				return "", nil
+			})
+			if err != nil || len(blocks) != 3 || blocks[0].Type != "text" || blocks[1].Type != "text" {
+				t.Fatalf("Blocks = %+v, %v, want two tagged text blocks and the project", blocks, err)
+			}
+			if !strings.Contains(blocks[0].Text, "selected lines 4-6 of main.go in the editor") ||
+				!strings.Contains(blocks[1].Text, "viewing main.go in the editor with the cursor on line 6") ||
+				!strings.Contains(blocks[1].Text, "read the file only if needed") ||
+				strings.Contains(blocks[1].Text, "disk contents") {
+				t.Fatalf("implicit block descriptions = %q, %q", blocks[0].Text, blocks[1].Text)
+			}
+			rest, got := ParseIDEContext(blocks[0].Text + blocks[1].Text)
+			if rest != "" || !reflect.DeepEqual(got, []Ref{selection, file}) {
+				t.Fatalf("parsed blocks = %q, %+v, want just the selection and cursor references", rest, got)
+			}
+		})
+	}
+}
+
+func TestBlocksSelectionSizeLimit(t *testing.T) {
+	filePath := filepath.Join(t.TempDir(), "main.go")
+	atLimit := strings.Repeat("中", maxEmbeddedFileBytes/3) + "x"
+	for _, embedded := range []bool{false, true} {
+		for _, implicit := range []bool{false, true} {
+			t.Run(fmt.Sprintf("embedded=%t/implicit=%t", embedded, implicit), func(t *testing.T) {
+				caps := acp.PromptCapabilities{EmbeddedContext: embedded}
+				at := Ref{Kind: RefSelection, Path: filePath, StartLine: 8, EndLine: 11, Text: atLimit, Implicit: implicit}
+				over := at
+				over.Text += "!"
+				got, err := Blocks([]Ref{at, over}, caps, nil)
+				if err != nil || len(got) != 2 {
+					t.Fatalf("Blocks returned %d entries and %v, want two selections", len(got), err)
+				}
+				if embedded && !implicit {
+					if got[0].Type != "resource" || got[0].Resource == nil || got[0].Resource.Text != atLimit {
+						t.Fatal("selection at the byte limit was not embedded as a resource")
+					}
+				} else {
+					rest, refs := ParseIDEContext(got[0].Text)
+					if got[0].Type != "text" || rest != "" || len(refs) != 1 || refs[0] != at {
+						t.Fatal("selection at the byte limit did not round trip in a text tag")
+					}
+				}
+				want := over
+				want.Text = ""
+				rest, refs := ParseIDEContext(got[1].Text)
+				if got[1].Type != "text" || rest != "" || len(refs) != 1 || refs[0] != want ||
+					!strings.Contains(got[1].Text, "lines 8-11") || !strings.Contains(got[1].Text, "too large to include") {
+					t.Fatal("selection over the byte limit did not produce a description-only tag with its line range")
+				}
+			})
+		}
 	}
 }
 
 func TestBlocksDiff(t *testing.T) {
 	root := t.TempDir()
 	absolute := filepath.Join(root, "src", "main.go")
+	unrooted, err := filepath.Abs("src/main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
 	const diff = "@@ -1,2 +1,2 @@\n-before\n+after\n ```\n"
 	for _, tt := range []struct {
-		name, path, label string
-		withProject       bool
+		name, path, pathAttr, label string
+		withProject                 bool
 	}{
-		{"project root after diff", absolute, "src/main.go", true},
-		{"relative path", "src/main.go", "src/main.go", false},
-		{"no known root", absolute, absolute, false},
+		{"project root after diff", absolute, absolute, "src/main.go", true},
+		{"outside project root", filepath.Join(root, "..", "sibling.go"), filepath.Join(root, "..", "sibling.go"), "../sibling.go", true},
+		{"relative with project root", "src/main.go", absolute, "src/main.go", true},
+		{"relative with no known root", "src/main.go", unrooted, unrooted, false},
+		{"absolute with no known root", absolute, absolute, absolute, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			refs := []Ref{{Kind: RefDiff, Path: tt.path, Text: diff}}
 			if tt.withProject {
 				refs = append(refs, Ref{Kind: RefProject, Path: root})
 			}
-			got, err := Blocks(refs, acp.PromptCapabilities{}, nil)
-			want := acp.TextBlock("Changes in " + tt.label + "\n````diff\n" + diff + "````")
-			if err != nil || len(got) != len(refs) || !reflect.DeepEqual(got[0], want) {
-				t.Fatalf("Blocks = %+v, %v, want first block %+v", got, err, want)
+			for _, embedded := range []bool{false, true} {
+				got, err := Blocks(refs, acp.PromptCapabilities{EmbeddedContext: embedded}, nil)
+				want := acp.TextBlock(fmt.Sprintf("<ide_context kind=\"diff\" path=\"%s\">\nChanges in %s\n````diff\n%s\n````\n</ide_context>",
+					tt.pathAttr, tt.label, diff))
+				if err != nil || len(got) != len(refs) || !reflect.DeepEqual(got[0], want) {
+					t.Fatalf("Blocks (embedded=%t) = %+v, %v, want first block %+v", embedded, got, err, want)
+				}
 			}
 		})
 	}
@@ -171,10 +252,13 @@ func TestBlocksDedupAndOrder(t *testing.T) {
 	first := filepath.Join(root, "first.go")
 	second := filepath.Join(root, "second.go")
 	dir := filepath.Join(root, "dir.txt")
+	implicit := Ref{Kind: RefFile, Path: first, StartLine: 3, Implicit: true}
 	refs := []Ref{
+		implicit,
 		{Kind: RefFile, Path: first},
 		{Kind: RefDir, Path: dir},
 		{Kind: RefFile, Path: first},
+		implicit,
 		{Kind: RefSelection, Path: first, StartLine: 2, EndLine: 2, Text: "selected"},
 		{Kind: RefProject, Path: root},
 		{Kind: RefFile, Path: second},
@@ -188,9 +272,12 @@ func TestBlocksDedupAndOrder(t *testing.T) {
 	dirLink.MimeType, projectLink.MimeType = "", ""
 	selection := acp.EmbeddedTextBlock(first, "selected")
 	selection.Resource.URI += "#L2"
+	implicitBlock := acp.TextBlock(FormatIDEContext(implicit, root))
 	want := []acp.ContentBlock{
+		implicitBlock,
 		acp.EmbeddedTextBlock(first, "file contents"),
 		dirLink,
+		implicitBlock,
 		selection,
 		projectLink,
 		acp.EmbeddedTextBlock(second, "file contents"),

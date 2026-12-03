@@ -105,7 +105,8 @@ type Settings struct {
 	GitSyncBranchOperations   bool
 	GitSubmoduleUpdate        string
 
-	AIPanelSide string
+	AIPanelSide            string
+	AIIncludeEditorContext bool
 }
 
 // Defaults returns a fresh snapshot with the application's default settings.
@@ -160,7 +161,8 @@ func Defaults() Settings {
 		GitSyncBranchOperations:   true,
 		GitSubmoduleUpdate:        "prompt",
 
-		AIPanelSide: "right",
+		AIPanelSide:            "right",
+		AIIncludeEditorContext: true,
 	}
 }
 

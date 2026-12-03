@@ -28,7 +28,7 @@ func TestDefaultsAndKeys(t *testing.T) {
 		`git.autoStash=true`, `git.confirmForcePush=true`, `git.signoff=false`,
 		`git.commitSign=false`, `git.blameInline=true`, `git.hostingKind={}`, `terminal.shell=""`,
 		`terminal.fontSize=13`, `terminal.env={}`, `lsp.servers={}`, `lsp.enabled=true`,
-		`ai.enabled=true`, `ai.defaultAgent=""`, `ai.agents={}`,
+		`ai.enabled=true`, `ai.includeEditorContext=true`, `ai.defaultAgent=""`, `ai.agents={}`,
 		`update.autoCheck=true`, `update.checkInterval="6h"`,
 		`ai.panelSide="right"`,
 	}
@@ -254,6 +254,13 @@ func TestLoadWorkbenchKeymap(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadAIIncludeEditorContext(t *testing.T) {
+	want := Defaults()
+	want.AIIncludeEditorContext = false
+	assertLoadedSettings(t, writeSettings(t, `{"ai.includeEditorContext": false}`), want, nil)
+	assertLoadedSettings(t, writeSettings(t, `{"ai.includeEditorContext": "false"}`), Defaults(), []string{"ai.includeEditorContext"})
 }
 
 func TestLoadAIPanelSide(t *testing.T) {
