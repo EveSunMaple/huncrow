@@ -23,6 +23,13 @@ const (
 	ThemeDark Theme = "dark"
 )
 
+// Left activity rail icon size presets.
+const (
+	RailIconSizeSmall  = "small"
+	RailIconSizeMedium = "medium"
+	RailIconSizeLarge  = "large"
+)
+
 const (
 	// MinGitAutoFetchPeriod is the shortest auto-fetch period in seconds.
 	MinGitAutoFetchPeriod = 60
@@ -41,6 +48,7 @@ type Settings struct {
 	ColorTheme             string
 	ColorCustomizations    map[string]string
 	WorkbenchTabsWrap      bool
+	WorkbenchRailIconSize  string
 	WorkbenchKeymap        string
 	EditorFontSize         float32
 	EditorFontFamily       string
@@ -103,6 +111,7 @@ func Defaults() Settings {
 		Theme:                  ThemeSystem,
 		ColorTheme:             "huncrow",
 		ColorCustomizations:    map[string]string{},
+		WorkbenchRailIconSize:  RailIconSizeMedium,
 		WorkbenchKeymap:        "vscode",
 		EditorFontSize:         13,
 		EditorTabSize:          4,

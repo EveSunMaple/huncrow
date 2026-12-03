@@ -14,7 +14,7 @@ type ButtonSize int
 const (
 	// Small is the toolbars' 24 DIPs.
 	Small ButtonSize = iota
-	// Regular is the rail's 26 DIPs.
+	// Regular is the rail's button size, scaled by RailSize.
 	Regular
 	// Compact fits within tabs and menu search fields.
 	Compact
@@ -40,8 +40,9 @@ type IconButton struct {
 	// Danger colors a destructive action.
 	Danger bool
 	// Quiet starts the icon fainter, as the rail's idle icons.
-	Quiet bool
-	Size  ButtonSize
+	Quiet    bool
+	Size     ButtonSize
+	RailSize theme.RailSize
 	// Badge is a count shown over the button's top corner, "" for none.
 	Badge string
 	// Dot marks a status included in Label.
@@ -64,17 +65,20 @@ func (b IconButton) Build(c *ui.Context) ui.Element {
 		panic("app: IconButton needs a Label")
 	}
 	p := theme.Of(c)
-	side, iconSize := theme.IconButtonSmall, theme.IconSize
+	side, iconSize, radius := theme.IconButtonSmall, theme.IconSize, theme.RadiusS
+	badgeTop, badgeRight := -theme.Space1, -theme.Space3
 	switch b.Size {
 	case Regular:
-		side = theme.IconButtonRegular
+		m := theme.RailMetricsFor(b.RailSize)
+		side, iconSize, radius = m.Button, m.Icon, m.Radius
+		badgeTop, badgeRight = m.BadgeTop, m.BadgeRight
 	case Compact:
 		side, iconSize = theme.TabCloseSize, theme.IconSmall
 	}
 	if b.Primary {
 		side, iconSize = theme.AISendButtonSize, theme.AISendIconSize
 	}
-	e := ui.ButtonBase(c).Size(side, side).Radius(theme.RadiusS).Shrink(0).Label(b.Label)
+	e := ui.ButtonBase(c).Size(side, side).Radius(radius).Shrink(0).Label(b.Label)
 	if b.Round {
 		e.Radius(theme.RadiusFull)
 	}
@@ -153,7 +157,7 @@ func (b IconButton) Build(c *ui.Context) ui.Element {
 	e.Children(func() {
 		ui.Icon(c, b.Icon).FontSize(iconSize).TextColor(color)
 		if b.Badge != "" {
-			badge(c, p, b.Badge, b.Description)
+			badge(c, p, b.Badge, b.Description, badgeTop, badgeRight)
 		}
 		if b.Dot {
 			ui.Box(c).Absolute().Top(theme.Space2).Right(theme.Space2).
@@ -166,8 +170,8 @@ func (b IconButton) Build(c *ui.Context) ui.Element {
 
 // badge draws a count over the top corner of the element being built, in
 // the accent, ringed in the chrome it sits on.
-func badge(c *ui.Context, p *theme.Palette, text, description string) {
-	ui.Row(c).Absolute().Top(-theme.Space1).Right(-theme.Space3).
+func badge(c *ui.Context, p *theme.Palette, text, description string, top, right float32) {
+	ui.Row(c).Absolute().Top(top).Right(right).
 		MinWidth(theme.BadgeHeight).Height(theme.BadgeHeight).Padding(0, theme.Space3).Justify(ui.Center).
 		Radius(theme.RadiusFull).Background(p.Accent).Shadow(0, 0, 0, theme.BadgeRing, p.Chrome).
 		Label(description).PassThrough().Children(func() {

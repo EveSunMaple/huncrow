@@ -670,7 +670,7 @@ func (w *Workbench) editorSplitArea(c *ui.Context, p *theme.Palette) {
 		// Before the split container commits its first bounds, estimate width
 		// from window size and request one follow-up frame to snap cleanly.
 		winW, _ := c.Size()
-		est := winW - theme.RailWidth
+		est := winW - w.railMetrics().Width
 		if w.leftOpen {
 			est -= w.leftWidth
 		}

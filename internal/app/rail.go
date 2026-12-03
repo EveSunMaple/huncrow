@@ -13,7 +13,9 @@ import (
 // rail is the narrow bar of icons at the window's start: the left panel's
 // views at the top, the terminal and settings at the bottom.
 func (w *Workbench) rail(c *ui.Context, p *theme.Palette) {
-	ui.Column(c).Width(theme.RailWidth).Shrink(0).AlignItems(ui.Center).Gap(theme.RailGap).Padding(theme.Space6, 0).
+	rs := w.railSize()
+	m := theme.RailMetricsFor(rs)
+	ui.Column(c).Width(m.Width).Shrink(0).AlignItems(ui.Center).Gap(m.Gap).Padding(m.PadY, 0).
 		Background(p.Chrome).BorderWidth(0, theme.Hairline, 0, 0).BorderColor(p.Line).
 		Role(ui.RoleToolbar).Children(func() {
 		for _, v := range []struct {
@@ -28,7 +30,7 @@ func (w *Workbench) rail(c *ui.Context, p *theme.Palette) {
 			{viewGit, "rail-git", icons.Git, locales.ViewGit(), "view.git"},
 		} {
 			b := IconButton{
-				Icon: v.icon, Label: v.label, Keys: w.shortcut(v.action), Size: Regular, Quiet: true,
+				Icon: v.icon, Label: v.label, Keys: w.shortcut(v.action), Size: Regular, RailSize: rs,
 				On: w.leftOpen && w.view == v.view,
 			}
 			if n := w.gitChangeCount(); v.view == viewGit && n > 0 {
@@ -39,7 +41,7 @@ func (w *Workbench) rail(c *ui.Context, p *theme.Palette) {
 		}
 		aiBtn := IconButton{
 			Icon: icons.AI, Label: locales.ViewAI(), Keys: w.shortcut("view.ai"),
-			Size: Regular, Quiet: true, On: w.aiOpen,
+			Size: Regular, RailSize: rs, On: w.aiOpen,
 		}
 		if !w.aiOpen {
 			if n := w.aiPendingPermissionCount(); n > 0 {
@@ -52,10 +54,10 @@ func (w *Workbench) rail(c *ui.Context, p *theme.Palette) {
 		ui.Spacer(c)
 		IconButton{
 			Icon: icons.Terminal, Label: locales.PanelTerminal(), Keys: w.shortcut("terminal.toggle"),
-			Size: Regular, Quiet: true, On: w.bottomOpen,
+			Size: Regular, RailSize: rs, On: w.bottomOpen,
 		}.Build(c.Key("rail-terminal")).OnClick(w.toggleTerminalButton)
 		settingsBtn := IconButton{
-			Icon: icons.Settings, Label: locales.RailSettings(), Keys: w.shortcut("settings.open"), Size: Regular, Quiet: true,
+			Icon: icons.Settings, Label: locales.RailSettings(), Keys: w.shortcut("settings.open"), Size: Regular, RailSize: rs,
 		}.Build(c.Key("rail-settings"))
 		w.popupMenu(c, p, settingsBtn, popupMenuOptions{
 			ID:         "rail-settings",

@@ -28623,3 +28623,81 @@ func KeymapProfileOpFailed(error string) string {
 func (msgs Messages) KeymapProfileOpFailed(error string) string {
 	return Catalog.Format(msgs.locale, "keymapProfileOpFailed", map[string]any{"error": error})
 }
+
+// SettingWorkbenchRailIconSize says "Left Menu Icon Size"
+// in the language the app shows.
+//
+// Name of the workbench.railIconSize setting.
+func SettingWorkbenchRailIconSize() string { return In(i18n.Locale()).SettingWorkbenchRailIconSize() }
+
+// SettingWorkbenchRailIconSize says "Left Menu Icon Size"
+// in the language of msgs.
+//
+// Name of the workbench.railIconSize setting.
+func (msgs Messages) SettingWorkbenchRailIconSize() string {
+	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSize", nil)
+}
+
+// SettingWorkbenchRailIconSizeHint says "Size of icons and buttons in the left activity rail."
+// in the language the app shows.
+//
+// Description of the workbench.railIconSize setting.
+func SettingWorkbenchRailIconSizeHint() string {
+	return In(i18n.Locale()).SettingWorkbenchRailIconSizeHint()
+}
+
+// SettingWorkbenchRailIconSizeHint says "Size of icons and buttons in the left activity rail."
+// in the language of msgs.
+//
+// Description of the workbench.railIconSize setting.
+func (msgs Messages) SettingWorkbenchRailIconSizeHint() string {
+	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSizeHint", nil)
+}
+
+// SettingWorkbenchRailIconSizeSmall says "Small"
+// in the language the app shows.
+//
+// Option label for small left activity rail icons.
+func SettingWorkbenchRailIconSizeSmall() string {
+	return In(i18n.Locale()).SettingWorkbenchRailIconSizeSmall()
+}
+
+// SettingWorkbenchRailIconSizeSmall says "Small"
+// in the language of msgs.
+//
+// Option label for small left activity rail icons.
+func (msgs Messages) SettingWorkbenchRailIconSizeSmall() string {
+	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSizeSmall", nil)
+}
+
+// SettingWorkbenchRailIconSizeMedium says "Medium"
+// in the language the app shows.
+//
+// Option label for medium (default) left activity rail icons.
+func SettingWorkbenchRailIconSizeMedium() string {
+	return In(i18n.Locale()).SettingWorkbenchRailIconSizeMedium()
+}
+
+// SettingWorkbenchRailIconSizeMedium says "Medium"
+// in the language of msgs.
+//
+// Option label for medium (default) left activity rail icons.
+func (msgs Messages) SettingWorkbenchRailIconSizeMedium() string {
+	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSizeMedium", nil)
+}
+
+// SettingWorkbenchRailIconSizeLarge says "Large"
+// in the language the app shows.
+//
+// Option label for large left activity rail icons.
+func SettingWorkbenchRailIconSizeLarge() string {
+	return In(i18n.Locale()).SettingWorkbenchRailIconSizeLarge()
+}
+
+// SettingWorkbenchRailIconSizeLarge says "Large"
+// in the language of msgs.
+//
+// Option label for large left activity rail icons.
+func (msgs Messages) SettingWorkbenchRailIconSizeLarge() string {
+	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSizeLarge", nil)
+}

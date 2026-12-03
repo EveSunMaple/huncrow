@@ -44,6 +44,25 @@ func themeSetting(m theme.Mode) settings.Theme {
 	return settings.ThemeSystem
 }
 
+// railSizeOf returns the left activity rail size preset a setting asks for.
+func railSizeOf(v string) theme.RailSize {
+	switch v {
+	case settings.RailIconSizeSmall:
+		return theme.RailSmall
+	case settings.RailIconSizeLarge:
+		return theme.RailLarge
+	}
+	return theme.RailMedium
+}
+
+func (w *Workbench) railSize() theme.RailSize {
+	return railSizeOf(w.set.WorkbenchRailIconSize)
+}
+
+func (w *Workbench) railMetrics() theme.RailMetrics {
+	return theme.RailMetricsFor(w.railSize())
+}
+
 // setLocale shows the app in the language of tag, which the user wrote in
 // settings.json: a tag MyGo knows no language of changes nothing.
 func setLocale(tag string) {
@@ -304,6 +323,9 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 		if w.win != nil {
 			w.win.Invalidate()
 		}
+	}
+	if s.WorkbenchRailIconSize != old.WorkbenchRailIconSize && w.win != nil {
+		w.win.Invalidate()
 	}
 	if s.GitBlameInline != old.GitBlameInline {
 		for _, t := range w.tabs {

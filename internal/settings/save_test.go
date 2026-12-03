@@ -77,6 +77,36 @@ func TestSaveWorkbenchTabsWrapRoundTrip(t *testing.T) {
 	assertLoadedSettings(t, path, settings, nil)
 }
 
+func TestSaveWorkbenchRailIconSizeRoundTrip(t *testing.T) {
+	const source = `// Workbench settings
+{
+  "workbench.tabsWrap": true // keep tabs
+}
+`
+	path := writeSettings(t, source)
+	settings := Defaults()
+	settings.WorkbenchTabsWrap = true
+	settings.WorkbenchRailIconSize = RailIconSizeLarge
+	saveAndCheck(t, path, settings, `// Workbench settings
+{
+  "workbench.tabsWrap": true, // keep tabs
+  "workbench.railIconSize": "large"
+}
+`)
+	assertLoadedSettings(t, path, settings, nil)
+	settings.WorkbenchRailIconSize = RailIconSizeSmall
+	saveAndCheck(t, path, settings, `// Workbench settings
+{
+  "workbench.tabsWrap": true, // keep tabs
+  "workbench.railIconSize": "small"
+}
+`)
+	assertLoadedSettings(t, path, settings, nil)
+	settings.WorkbenchRailIconSize = RailIconSizeMedium
+	saveAndCheck(t, path, settings, source)
+	assertLoadedSettings(t, path, settings, nil)
+}
+
 func TestSaveWorkbenchKeymapRoundTrip(t *testing.T) {
 	const source = `// Workbench settings
 {
@@ -308,6 +338,7 @@ func TestSaveValidatesValuesBeforeWriting(t *testing.T) {
 		"editor.fontSize":         func(s *Settings) { s.EditorFontSize = float32(math.NaN()) },
 		"workbench.theme":         func(s *Settings) { s.Theme = "pink" },
 		"workbench.colorTheme":    func(s *Settings) { s.ColorTheme = " \t" },
+		"workbench.railIconSize":  func(s *Settings) { s.WorkbenchRailIconSize = "huge" },
 		"workbench.keymap":        func(s *Settings) { s.WorkbenchKeymap = "unknown" },
 		"editor.selectionMode":    func(s *Settings) { s.EditorSelectionMode = "block" },
 		"editor.wordWrapColumn":   func(s *Settings) { s.EditorWordWrapColumn = 20 },

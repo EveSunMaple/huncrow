@@ -37,6 +37,7 @@ var fields = [...]settingField{
 	field(colorThemeKey, func(s *Settings) *string { return &s.ColorTheme }, validateColorTheme),
 	field(colorCustomizationsKey, func(s *Settings) *map[string]string { return &s.ColorCustomizations }, nil),
 	field("workbench.tabsWrap", func(s *Settings) *bool { return &s.WorkbenchTabsWrap }, nil),
+	enumField("workbench.railIconSize", func(s *Settings) *string { return &s.WorkbenchRailIconSize }, RailIconSizeSmall, RailIconSizeMedium, RailIconSizeLarge),
 	enumField("workbench.keymap", func(s *Settings) *string { return &s.WorkbenchKeymap }, "vscode", "jetbrains"),
 	field("editor.fontSize", func(s *Settings) *float32 { return &s.EditorFontSize }, validateFontSize),
 	field("editor.fontFamily", func(s *Settings) *string { return &s.EditorFontFamily }, nil),

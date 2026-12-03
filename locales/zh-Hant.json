@@ -1952,5 +1952,10 @@
   "keymapProfileRenamed": "已將預設重新命名為 {name}",
   "keymapProfileDeleted": "已刪除預設 {name}",
   "keymapProfileCorruptFiles": "有 {count} 個預設檔案無法讀取",
-  "keymapProfileOpFailed": "快速鍵預設操作失敗：{error}"
+  "keymapProfileOpFailed": "快速鍵預設操作失敗：{error}",
+  "settingWorkbenchRailIconSize": "左側選單圖示尺寸",
+  "settingWorkbenchRailIconSizeHint": "調整左側活動列選單圖示與按鈕的大小。",
+  "settingWorkbenchRailIconSizeSmall": "小",
+  "settingWorkbenchRailIconSizeMedium": "中",
+  "settingWorkbenchRailIconSizeLarge": "大"
 }

@@ -1952,5 +1952,10 @@
   "keymapProfileRenamed": "已将预设重命名为 {name}",
   "keymapProfileDeleted": "已删除预设 {name}",
   "keymapProfileCorruptFiles": "有 {count} 个预设文件无法读取",
-  "keymapProfileOpFailed": "快捷键预设操作失败：{error}"
+  "keymapProfileOpFailed": "快捷键预设操作失败：{error}",
+  "settingWorkbenchRailIconSize": "左侧菜单图标尺寸",
+  "settingWorkbenchRailIconSizeHint": "调整左侧活动栏菜单图标和按钮的大小。",
+  "settingWorkbenchRailIconSizeSmall": "小",
+  "settingWorkbenchRailIconSizeMedium": "中",
+  "settingWorkbenchRailIconSizeLarge": "大"
 }

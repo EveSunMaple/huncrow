@@ -24,6 +24,67 @@ const (
 	ModeDark
 )
 
+// RailSize selects the size preset of the left activity rail.
+type RailSize int
+
+// Rail sizes. The zero value is RailMedium (the default).
+const (
+	RailMedium RailSize = iota
+	RailSmall
+	RailLarge
+)
+
+// RailMetrics holds the DIP dimensions of the left activity rail for one preset.
+type RailMetrics struct {
+	Width      float32
+	Button     float32
+	Icon       float32
+	Gap        float32
+	PadY       float32
+	Radius     float32
+	BadgeTop   float32
+	BadgeRight float32
+}
+
+// RailMetricsFor returns the token-backed DIP metrics for a left activity rail preset.
+func RailMetricsFor(size RailSize) RailMetrics {
+	switch size {
+	case RailSmall:
+		return RailMetrics{
+			Width:      RailWidthSmall,
+			Button:     RailButtonSmall,
+			Icon:       RailIconSmall,
+			Gap:        RailGapSmall,
+			PadY:       RailPadYSmall,
+			Radius:     RadiusS,
+			BadgeTop:   0,
+			BadgeRight: 0,
+		}
+	case RailLarge:
+		return RailMetrics{
+			Width:      RailWidthLarge,
+			Button:     RailButtonLarge,
+			Icon:       RailIconLarge,
+			Gap:        RailGapLarge,
+			PadY:       RailPadYLarge,
+			Radius:     RadiusM,
+			BadgeTop:   Space1,
+			BadgeRight: Space1,
+		}
+	default:
+		return RailMetrics{
+			Width:      RailWidth,
+			Button:     RailButton,
+			Icon:       RailIconSize,
+			Gap:        RailGap,
+			PadY:       RailPadY,
+			Radius:     RadiusM,
+			BadgeTop:   Space1,
+			BadgeRight: Space1,
+		}
+	}
+}
+
 // Palette is one appearance's colors.
 type Palette struct {
 	Dark bool
@@ -215,9 +276,21 @@ const (
 	TreeRowHeight          float32 = 24
 	BannerHeight           float32 = 34
 
-	RailWidth  float32 = 36
-	RailButton float32 = 26
-	RailGap    float32 = 2
+	RailWidth       float32 = 44
+	RailButton      float32 = 34
+	RailIconSize    float32 = 20
+	RailGap         float32 = Space4
+	RailPadY        float32 = Space4
+	RailWidthSmall  float32 = 40
+	RailButtonSmall float32 = 30
+	RailIconSmall   float32 = 16
+	RailGapSmall    float32 = Space3
+	RailPadYSmall   float32 = Space5
+	RailWidthLarge  float32 = 48
+	RailButtonLarge float32 = 38
+	RailIconLarge   float32 = 24
+	RailGapLarge    float32 = Space6
+	RailPadYLarge   float32 = Space4
 
 	LeftPanelWidth float32 = 280
 	LeftPanelMin   float32 = 200
@@ -343,7 +416,7 @@ const (
 	IconSize          float32 = 15
 	IconSmall         float32 = 13
 	IconButtonSmall   float32 = 24
-	IconButtonRegular float32 = 26
+	IconButtonRegular float32 = RailButton
 	SwitchSmallW      float32 = 28
 	SwitchSmallH      float32 = 16
 	FileIconSize      float32 = 16

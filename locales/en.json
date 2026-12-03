@@ -6603,5 +6603,15 @@
   "keymapProfileCorruptFiles": "{count, plural, one {# preset file could not be read} other {# preset files could not be read}}",
   "@keymapProfileCorruptFiles": {"description": "Toast shown once when one or more saved keymap preset files cannot be read.", "placeholders": {"count": {"type": "int"}}},
   "keymapProfileOpFailed": "Keymap preset operation failed: {error}",
-  "@keymapProfileOpFailed": {"description": "Toast shown when a keymap preset file operation fails.", "placeholders": {"error": {"type": "String"}}}
+  "@keymapProfileOpFailed": {"description": "Toast shown when a keymap preset file operation fails.", "placeholders": {"error": {"type": "String"}}},
+  "settingWorkbenchRailIconSize": "Left Menu Icon Size",
+  "@settingWorkbenchRailIconSize": {"description": "Name of the workbench.railIconSize setting."},
+  "settingWorkbenchRailIconSizeHint": "Size of icons and buttons in the left activity rail.",
+  "@settingWorkbenchRailIconSizeHint": {"description": "Description of the workbench.railIconSize setting."},
+  "settingWorkbenchRailIconSizeSmall": "Small",
+  "@settingWorkbenchRailIconSizeSmall": {"description": "Option label for small left activity rail icons."},
+  "settingWorkbenchRailIconSizeMedium": "Medium",
+  "@settingWorkbenchRailIconSizeMedium": {"description": "Option label for medium (default) left activity rail icons."},
+  "settingWorkbenchRailIconSizeLarge": "Large",
+  "@settingWorkbenchRailIconSizeLarge": {"description": "Option label for large left activity rail icons."}
 }

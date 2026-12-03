@@ -110,6 +110,7 @@ var settingTexts = map[string][2]func() string{
 	"workbench.colorTheme":          {themeStrSettingColorTheme, themeStrSettingColorThemeHint},
 	"workbench.colorCustomizations": {themeStrSettingCustomizations, themeStrSettingCustomizationsHint},
 	"workbench.tabsWrap":            {locales.SettingWorkbenchTabsWrap, locales.SettingWorkbenchTabsWrapHint},
+	"workbench.railIconSize":        {locales.SettingWorkbenchRailIconSize, locales.SettingWorkbenchRailIconSizeHint},
 	"editor.fontSize":               {locales.SettingEditorFontSize, locales.SettingEditorFontSizeHint},
 	"editor.fontFamily":             {locales.SettingEditorFontFamily, locales.SettingEditorFontFamilyHint},
 	"editor.tabSize":                {locales.SettingEditorTabSize, locales.SettingEditorTabSizeHint},
@@ -184,6 +185,12 @@ func enumLabel(key, value string) string {
 		return locales.KeymapVSCode()
 	case "workbench.keymap=jetbrains":
 		return locales.KeymapJetBrains()
+	case "workbench.railIconSize=small":
+		return locales.SettingWorkbenchRailIconSizeSmall()
+	case "workbench.railIconSize=medium":
+		return locales.SettingWorkbenchRailIconSizeMedium()
+	case "workbench.railIconSize=large":
+		return locales.SettingWorkbenchRailIconSizeLarge()
 	case "files.eol=auto":
 		return locales.SettingValueAuto()
 	case "files.eol=lf":
@@ -931,6 +938,8 @@ func stringSetting(s *settings.Settings, key string) *string {
 	switch key {
 	case "workbench.keymap":
 		return &s.WorkbenchKeymap
+	case "workbench.railIconSize":
+		return &s.WorkbenchRailIconSize
 	case "editor.fontFamily":
 		return &s.EditorFontFamily
 	case "editor.selectionMode":

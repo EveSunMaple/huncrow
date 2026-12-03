@@ -51,7 +51,7 @@ func (w *Workbench) leftSplitSize() float32 {
 func (w *Workbench) aiPanelMaxWidth(winW float32) float32 {
 	maxW := theme.AIPanelMax
 	if winW > 0 {
-		used := theme.RailWidth
+		used := w.railMetrics().Width
 		if w.leftOpen {
 			used += w.leftSplitSize()
 		}
