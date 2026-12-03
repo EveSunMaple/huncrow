@@ -202,8 +202,9 @@ func TestProxyDraftSOCKS5(t *testing.T) {
 
 func requireProbe(t *testing.T, result ProbeResult, err error, route Route, status int, kind string) {
 	t.Helper()
-	if result.Route != route || result.StatusCode != status || result.Elapsed <= 0 {
-		t.Fatalf("probe result %+v, want route %q and HTTP status %d", result, route, status)
+	// A fast probe can start and finish within the same monotonic clock tick.
+	if result.Route != route || result.StatusCode != status || result.Elapsed < 0 {
+		t.Fatalf("probe result %+v, want route %q, HTTP status %d and non-negative elapsed time", result, route, status)
 	}
 	if kind == "" {
 		if err != nil {

@@ -71,10 +71,17 @@ func TestACPProxyProcessEnvironment(t *testing.T) {
 	t.Run("start failure retains its type", func(t *testing.T) {
 		spec := spec
 		spec.Command = filepath.Join(spec.Dir, "missing-"+encodedPassword)
+		t.Setenv("PATHEXT", ".EXE") // Keep Windows executable lookup independent of the host.
 		_, err := Start(ctx, spec, info, nil, WithProxy(service))
-		var pathErr *os.PathError
-		if !errors.As(err, &pathErr) || strings.Contains(err.Error(), encodedPassword) || !strings.Contains(err.Error(), "acp: start agent") {
-			t.Fatalf("unexpected process start diagnostic classification: %T", err)
+		if runtime.GOOS == "windows" {
+			if _, ok := errors.AsType[*exec.Error](err); !ok || !errors.Is(err, exec.ErrNotFound) {
+				t.Fatalf("start diagnostic %T did not preserve the executable lookup error", err)
+			}
+		} else if _, ok := errors.AsType[*os.PathError](err); !ok || !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("start diagnostic %T did not preserve the missing path error", err)
+		}
+		if strings.Contains(err.Error(), encodedPassword) || !strings.Contains(err.Error(), "acp: start agent") {
+			t.Fatal("start diagnostic leaked the encoded password or omitted startup context")
 		}
 	})
 
