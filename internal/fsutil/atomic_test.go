@@ -178,6 +178,45 @@ func TestWriteFileAtomicCheckedCommit(t *testing.T) {
 	t.Run("rooted", func(t *testing.T) { testAtomicCheckedCommit(t, true) })
 }
 
+func TestAtomicWriteReturnsPublishedFileInfo(t *testing.T) {
+	for _, mode := range []string{"ordinary", "rooted"} {
+		t.Run(mode, func(t *testing.T) {
+			root, err := os.OpenRoot(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer root.Close()
+			const name = "data"
+			data := []byte("same contents")
+			var staged, published [2]fs.FileInfo
+			for i, create := range []bool{true, false} {
+				opts := AtomicWriteOptions{Perm: 0o644, NoReplace: create}
+				if mode == "rooted" {
+					staged[i], err = WriteRootAtomic(root, name, data, opts)
+				} else {
+					staged[i], err = WriteFileAtomicChecked(filepath.Join(root.Name(), name), data, opts)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				published[i], err = root.Lstat(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			// Compare only after replacement to catch deferred lookups by either name.
+			for i, actual := range published {
+				if !os.SameFile(staged[i], actual) || !staged[i].ModTime().Equal(actual.ModTime()) {
+					t.Fatalf("returned file info does not match publication %d", i+1)
+				}
+			}
+			if os.SameFile(staged[0], published[1]) {
+				t.Fatal("replacement with identical contents kept the old file identity")
+			}
+		})
+	}
+}
+
 func testAtomicCheckedCommit(t *testing.T, rooted bool) {
 	for _, create := range []bool{false, true} {
 		dir := t.TempDir()

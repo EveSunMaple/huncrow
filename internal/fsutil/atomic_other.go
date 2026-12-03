@@ -5,9 +5,14 @@ package fsutil
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
+
+func (pathAtomicTarget) stageInfo(path string) (fs.FileInfo, error) {
+	return os.Stat(path)
+}
 
 func publishFile(source, destination string, o AtomicWriteOptions) (err error) {
 	parent, _ := filepath.Split(destination)

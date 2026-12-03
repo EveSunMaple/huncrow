@@ -163,10 +163,6 @@ func (t pathAtomicTarget) createStage(source atomicOriginal, perm fs.FileMode) (
 	return createAtomicStage(dir, source, perm)
 }
 
-func (t pathAtomicTarget) stageInfo(path string) (fs.FileInfo, error) {
-	return os.Stat(path)
-}
-
 func (t pathAtomicTarget) publish(path string, o AtomicWriteOptions) error {
 	return publishFile(path, string(t), o)
 }

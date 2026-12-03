@@ -1,6 +1,8 @@
 package fsutil
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"strings"
 	"syscall"
@@ -8,6 +10,23 @@ import (
 
 	"golang.org/x/sys/windows"
 )
+
+func (pathAtomicTarget) stageInfo(path string) (fs.FileInfo, error) {
+	// The write handle is closed so the last write time is final. Stat a
+	// metadata handle so SameFile can use the ID after the stage is renamed.
+	name, err := windowsAtomicPath(path)
+	if err != nil {
+		return nil, err
+	}
+	handle, err := windows.CreateFile(name, 0, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return nil, &fs.PathError{Op: "open staging file for stat", Path: path, Err: err}
+	}
+	file := os.NewFile(uintptr(handle), path)
+	info, err := file.Stat()
+	return info, errors.Join(err, file.Close())
+}
 
 func publishFile(source, destination string, o AtomicWriteOptions) error {
 	const (
