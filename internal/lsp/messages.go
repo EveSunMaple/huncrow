@@ -38,7 +38,7 @@ func (m *Manager) messageNotification(s *server, session *serverSession, method 
 }
 
 func (m *Manager) serverMessage(s *server, session *serverSession, kind MessageType, message string, show bool) {
-	visible := truncateServerText(message)
+	visible := truncateServerText(session.redact(message))
 	_, _ = fmt.Fprintf(logWriter{m}, "lsp: %s: %q\n", s.spec.Name, visible)
 	if !show || (kind != MessageError && kind != MessageWarning) {
 		return

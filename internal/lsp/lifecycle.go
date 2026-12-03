@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -31,6 +32,7 @@ type serverSession struct {
 	documentFormatting bool
 	rangeFormatting    bool
 	wslDistro          string
+	redact             func(string) string
 
 	progress      []workProgress
 	progressTimer *time.Timer
@@ -98,18 +100,21 @@ func (m *Manager) supervise(s *server, run *serverRun) {
 	}
 	root := serverRoot(m.root, s.path, s.spec.RootMarkers)
 	for attempt := 0; run.ctx.Err() == nil; attempt++ {
-		m.mu.Lock()
-		check := m.startGuard
-		m.mu.Unlock()
-		if check != nil {
-			if err := check(); err != nil {
-				m.mu.Lock()
-				m.setStatus(s, Crashed, "", err)
-				m.mu.Unlock()
+		if !m.allowStart(s, run) {
+			return
+		}
+		proxy := m.proxy.Load()
+		cmd, redact, crashErr := m.runtime.prepareCommand(run.ctx, serverLaunch{
+			root: root, executable: executable, env: s.env, spec: s.spec, proxy: proxy,
+		})
+		var shutdownErr error
+		if crashErr == nil {
+			// Preparing proxy credentials can block on the system store.
+			if proxy != nil && !m.allowStart(s, run) {
 				return
 			}
+			crashErr, shutdownErr = m.serve(s, run, cmd, root, redact)
 		}
-		crashErr, shutdownErr := m.serve(s, run, executable, root)
 		if shutdownErr != nil {
 			m.mu.Lock()
 			m.shutdownErr = errors.Join(m.shutdownErr, fmt.Errorf("lsp: shut down %s: %w", s.spec.Name, shutdownErr))
@@ -130,6 +135,23 @@ func (m *Manager) supervise(s *server, run *serverRun) {
 			return
 		}
 	}
+}
+
+func (m *Manager) allowStart(s *server, run *serverRun) bool {
+	m.mu.Lock()
+	check := m.startGuard
+	m.mu.Unlock()
+	if check != nil {
+		if err := check(); err != nil {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			if run.ctx.Err() == nil {
+				m.setStatus(s, Crashed, "", err)
+			}
+			return false
+		}
+	}
+	return run.ctx.Err() == nil
 }
 
 func (m *Manager) finishRun(s *server, run *serverRun, lookupErr error) {
@@ -179,12 +201,12 @@ func (m *Manager) retry(s *server, run *serverRun, attempt int, cause error) boo
 	}
 }
 
-func (m *Manager) serve(s *server, run *serverRun, executable, root string) (crashErr, shutdownErr error) {
-	p, err := startProcess(m.runtime.command(root, executable, s.env, s.spec), m)
+func (m *Manager) serve(s *server, run *serverRun, cmd *exec.Cmd, root string, redact func(string) string) (crashErr, shutdownErr error) {
+	p, err := startProcess(cmd, m, redact)
 	if err != nil {
 		return err, nil
 	}
-	session := &serverSession{wslDistro: m.runtime.wslDistro}
+	session := &serverSession{wslDistro: m.runtime.wslDistro, redact: p.redact}
 	m.mu.Lock()
 	if run.ctx.Err() == nil {
 		s.activeSession = session
@@ -193,6 +215,7 @@ func (m *Manager) serve(s *server, run *serverRun, executable, root string) (cra
 	session.rpc = newRPC(p.out, p.in, rpcOptions{
 		onNotification: func(method string, params json.RawMessage) { m.notification(s, session, method, params) },
 		configuration:  func() map[string]any { return m.configurationSnapshot(s) },
+		redact:         redact,
 	})
 	defer func() {
 		m.mu.Lock()

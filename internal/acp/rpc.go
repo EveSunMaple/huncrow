@@ -72,16 +72,16 @@ func (c *Conn) call(ctx context.Context, method string, params, result any) erro
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return reply.decode(result)
+	return reply.decode(result, c.diagnostics)
 }
 
-func (msg rpcMessage) decode(result any) error {
+func (msg rpcMessage) decode(result any, diagnostics agentDiagnostics) error {
 	if msg.Error != nil {
-		return msg.Error
+		return diagnostics.rpcError(msg.Error)
 	}
 	if result != nil {
 		if err := json.Unmarshal(msg.Result, result); err != nil {
-			return fmt.Errorf("acp: decode response: %w", err)
+			return diagnostics.wrap(fmt.Errorf("acp: decode response: %w", err))
 		}
 	}
 	return nil

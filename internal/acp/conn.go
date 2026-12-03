@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
 
 // LaunchSpec describes the agent executable, arguments, environment and working directory.
@@ -36,6 +38,7 @@ type Client interface {
 
 type launchOptions struct {
 	roots []string
+	proxy *netproxy.Service
 }
 
 // Option configures a connection before its process starts.
@@ -48,15 +51,21 @@ func WithRoots(roots []string) Option {
 	return func(o *launchOptions) { o.roots = roots }
 }
 
+// WithProxy applies the current tool proxy settings when starting the process.
+func WithProxy(service *netproxy.Service) Option {
+	return func(o *launchOptions) { o.proxy = service }
+}
+
 // Conn is a concurrent-safe ACP connection to an agent subprocess.
 type Conn struct {
-	agent    AgentInfo
-	inbound  *inbound
-	ctx      context.Context
-	stop     context.CancelCauseFunc
-	done     chan struct{}
-	err      error // published by closing done
-	closeErr error
+	agent       AgentInfo
+	inbound     *inbound
+	diagnostics agentDiagnostics
+	ctx         context.Context
+	stop        context.CancelCauseFunc
+	done        chan struct{}
+	err         error // published by closing done
+	closeErr    error
 
 	mu      sync.Mutex
 	nextID  uint64
@@ -78,16 +87,24 @@ func Start(ctx context.Context, spec LaunchSpec, info ClientInfo, client Client,
 	if err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	p, err := startProcess(spec)
+	cmd, err := agentCommand(ctx, spec, options.proxy)
 	if err != nil {
 		return nil, err
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	var diagnostics agentDiagnostics
+	if options.proxy != nil {
+		diagnostics = newAgentDiagnostics(cmd.Env)
+	}
+	p, err := startProcess(cmd)
+	if err != nil {
+		return nil, diagnostics.wrap(err)
+	}
 	connCtx, stop := context.WithCancelCause(context.Background())
 	c := &Conn{
-		inbound: inbound, ctx: connCtx, stop: stop, done: make(chan struct{}),
+		inbound: inbound, diagnostics: diagnostics, ctx: connCtx, stop: stop, done: make(chan struct{}),
 		pending: make(map[uint64]chan rpcMessage), writes: make(chan rpcWrite),
 	}
 	go c.run(p)
@@ -99,6 +116,9 @@ func Start(ctx context.Context, spec LaunchSpec, info ClientInfo, client Client,
 	}
 	return c, nil
 }
+
+// RedactDiagnostic removes proxy credentials from text displayed as a diagnostic.
+func (c *Conn) RedactDiagnostic(text string) string { return c.diagnostics.text(text) }
 
 // Done closes after the connection and its subprocess have been shut down.
 func (c *Conn) Done() <-chan struct{} { return c.done }
@@ -130,20 +150,21 @@ func (c *Conn) run(p *agentProcess) {
 		tail      stderrTail
 		stdoutErr error
 		stderrErr error
+		stderrEOF string
 	)
 	workers.Go(func() {
 		stdoutErr = c.readLoop(p.stdout)
 		c.stop(stdoutErr)
 	})
 	workers.Go(func() { c.writeLoop(p.stdin) })
-	workers.Go(func() { _, stderrErr = io.Copy(&tail, p.stderr) })
+	workers.Go(func() { stderrEOF, stderrErr = c.diagnostics.copyStderr(&tail, p.stderr) })
 
 	select {
 	case <-p.exited:
 		c.stop(errAgentExited)
 	case <-c.ctx.Done():
 	}
-	p.shutdown()
+	forced := p.shutdown()
 
 	// Drain replies and diagnostics from a process that just exited, even if
 	// Wait returned before the reader got scheduled.
@@ -158,8 +179,12 @@ func (c *Conn) run(p *agentProcess) {
 	} else {
 		<-drained
 	}
-	c.closeErr = p.terminateErr
-	c.err = c.exitError(p.waitErr, stdoutErr, stderrErr)
+	// Signals can close the pipe with EOF in the middle of a credential.
+	if stderrEOF != "" && !forced && p.exitedNormally() {
+		tail.Write([]byte(stderrEOF))
+	}
+	c.closeErr = c.diagnostics.wrap(p.terminateErr)
+	c.err = c.diagnostics.wrap(c.exitError(p.waitErr, stdoutErr, stderrErr))
 	if stderr := tail.String(); stderr != "" {
 		c.err = fmt.Errorf("%w\nstderr: %s", c.err, stderr)
 	}

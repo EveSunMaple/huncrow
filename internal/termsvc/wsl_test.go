@@ -33,6 +33,16 @@ func TestShellForDirWSL(t *testing.T) {
 	if want := []string{"-d", "Debian", "--cd", "~"}; !slices.Equal(shell.Args, want) {
 		t.Fatalf("explicit WSL args = %q, want %q", shell.Args, want)
 	}
+	// A plain wsl selection in a Windows folder keeps the native default distro and cwd.
+	shell, dir = p.shellForDir("windows", "wsl", env, `C:\Users\eazed\work`)
+	if shell.ID != "wsl" || shell.Path != wslExe || len(shell.Args) != 0 || dir != `C:\Users\eazed\work` {
+		t.Fatalf("default WSL = (%+v, %q)", shell, dir)
+	}
+	// Adding arbitrary command arguments makes an explicit wrapper a custom shell.
+	shell, dir = p.shellForDir("windows", wslExe+" --exec fish", env, `C:\Users\eazed\work`)
+	if shell.ID != "custom" || shell.Path != wslExe || !slices.Equal(shell.Args, []string{"--exec", "fish"}) || dir != `C:\Users\eazed\work` {
+		t.Fatalf("custom WSL wrapper = (%+v, %q)", shell, dir)
+	}
 
 	// Explicit non-WSL shell setting is preserved even in a WSL directory.
 	shell, dir = p.shellForDir("windows", "cmd", env, `\\wsl.localhost\Ubuntu\home\eazed\proj`)

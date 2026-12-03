@@ -30,7 +30,8 @@ func (w *Workbench) aiService() *agents.Service {
 				Title:   locales.AppName(),
 				Version: w.opts.AppVersion,
 			},
-			Host: &aiChatHost{w: w},
+			Host:  &aiChatHost{w: w},
+			Proxy: w.opts.Proxy,
 		})
 	}
 	return w.ai.service

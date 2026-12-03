@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"maps"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"github.com/Licoy/huncrow/internal/fsutil"
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/keymap"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/internal/termsvc"
 	"github.com/Licoy/huncrow/internal/theme"
@@ -197,6 +199,7 @@ func (w *Workbench) newTerminalCommand(dir, title string, command, env []string)
 	customEnv := slices.Clone(env)
 	inherited := w.processEnv()
 	goos := w.goos
+	ctx, proxy := w.ctx, w.opts.Proxy
 	initTheme := w.terminalTheme(w.currentPalette())
 	o := terminal.Options{
 		Dir:              dir,
@@ -220,8 +223,12 @@ func (w *Workbench) newTerminalCommand(dir, title string, command, env []string)
 			}
 		}
 		o.Command = cmd
-		o.Env = blankInherited(customEnv, inherited, goos)
-		term, err := terminal.New(o)
+		effective, err := terminalProxyEnvironment(ctx, terminalProxySnapshot(proxy), customEnv)
+		var term *terminal.Terminal
+		if err == nil {
+			o.Env = blankInherited(effective, inherited, goos)
+			term, err = terminal.New(o)
+		}
 		w.update(func() {
 			if s.closed {
 				if term != nil {
@@ -291,7 +298,8 @@ func (w *Workbench) termFont() terminal.Font {
 type terminalEnvironment struct {
 	dir, version, goos string
 	inherited          []string
-	user               map[string]string
+	user, project      map[string]string
+	proxy              netproxy.Snapshot
 }
 
 func (e terminalEnvironment) resolve(base []string, project map[string]string) []string {
@@ -302,24 +310,88 @@ func (e terminalEnvironment) resolve(base []string, project map[string]string) [
 	return termsvc.SessionEnv(base, cwd, e.version, e.user, project)
 }
 
-func (e terminalEnvironment) prepare(ctx context.Context, shell termsvc.Shell, effective []string) ([]string, func() error, error) {
-	var cleanup func() error
-	if e.goos != "windows" && !strings.HasPrefix(shell.ID, "wsl:") && filepath.Base(shell.Path) == "zsh" {
-		var err error
-		effective, cleanup, err = termsvc.PrepareZshIntegration(ctx, effective)
-		if err != nil {
-			return nil, nil, err
-		}
-	}
-	return blankInherited(effective, e.inherited, e.goos), cleanup, nil
+type terminalLaunch struct {
+	command, env []string
+	cleanup      func() error
 }
 
-func (e terminalEnvironment) wslKeys(env []string, project map[string]string) []string {
+func (e terminalEnvironment) prepare(ctx context.Context, shell termsvc.Shell, base []string) (terminalLaunch, error) {
+	launch := terminalLaunch{command: append([]string{shell.Path}, shell.Args...)}
+	effective := e.resolve(base, e.project)
+	namedWSL := strings.HasPrefix(shell.ID, "wsl:")
+	if shell.ID == "wsl" || namedWSL {
+		if e.proxy.Config.Terminal {
+			return e.prepareWSL(ctx, launch, effective)
+		}
+		launch.env = blankInherited(effective, e.inherited, e.goos)
+		if namedWSL {
+			launch.env = termsvc.ForwardToWSL(launch.env, e.wslKeys(launch.env))
+		}
+		return launch, nil
+	}
+
+	var err error
+	effective, err = terminalProxyEnvironment(ctx, e.proxy, effective)
+	if err != nil {
+		return terminalLaunch{}, err
+	}
+	if e.goos != "windows" && filepath.Base(shell.Path) == "zsh" {
+		effective, launch.cleanup, err = termsvc.PrepareZshIntegration(ctx, effective)
+		if err != nil {
+			return terminalLaunch{}, err
+		}
+	}
+	launch.env = blankInherited(effective, e.inherited, e.goos)
+	return launch, nil
+}
+
+func (e terminalEnvironment) prepareWSL(ctx context.Context, launch terminalLaunch, base []string) (terminalLaunch, error) {
+	effective, err := e.proxy.ChildEnv(ctx, base, netproxy.Terminal)
+	if err != nil {
+		return terminalLaunch{}, err
+	}
+	// Preserve the host spelling for the non-proxy variables shared with WSL.
+	base = blankInherited(base, e.inherited, e.goos)
+	base = termsvc.ForwardToWSL(base, e.wslKeys(base))
+	// WSL sets SHELL from the selected guest user after importing WSLENV.
+	login := []string{"/bin/sh", "-c", `exec "${SHELL:-/bin/sh}" -l`}
+	env, guest := (wsl.ProxyEnvironment{Base: base, Effective: effective, Mode: e.proxy.Config.Mode}).Command(login)
+	launch.command = slices.Concat(launch.command, wsl.CommandArgs("", "", guest...))
+	launch.env = blankInherited(env, e.inherited, e.goos)
+	// WSL looks up WSLENV and its listed variables by exact name. Keep the
+	// canonical bridge entries as well as any aliases needed by MyGo's merge.
+	for _, entry := range env {
+		name, _, _ := strings.Cut(entry, "=")
+		switch name {
+		case "WSLENV", "HUNCROW_WSL_HTTP_PROXY", "HUNCROW_WSL_HTTPS_PROXY", "HUNCROW_WSL_ALL_PROXY", "HUNCROW_WSL_NO_PROXY":
+			if !slices.Contains(launch.env, entry) {
+				launch.env = append(launch.env, entry)
+			}
+		}
+	}
+	return launch, nil
+}
+
+func terminalProxySnapshot(proxy *netproxy.Service) netproxy.Snapshot {
+	if proxy != nil {
+		return proxy.Current()
+	}
+	return netproxy.Snapshot{}
+}
+
+func terminalProxyEnvironment(ctx context.Context, snapshot netproxy.Snapshot, base []string) ([]string, error) {
+	if snapshot.Config.Terminal {
+		return snapshot.ChildEnv(ctx, base, netproxy.Terminal)
+	}
+	return base, nil
+}
+
+func (e terminalEnvironment) wslKeys(env []string) []string {
 	wanted := map[string]bool{"TERM_PROGRAM": true, "TERM_PROGRAM_VERSION": true, "COLORTERM": true}
 	for name := range e.user {
 		wanted[strings.ToUpper(name)] = true
 	}
-	for name := range project {
+	for name := range e.project {
 		wanted[strings.ToUpper(name)] = true
 	}
 	keys := make([]string, 0, len(wanted))
@@ -343,6 +415,7 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		dir: s.dir, version: mygo.App.Version(), goos: w.goos,
 		inherited: w.processEnv(), user: maps.Clone(w.set.TerminalEnv),
 	}
+	proxy := w.opts.Proxy
 	base := w.gitEnv.env
 	ctx, ws, trust := w.ctx, w.ws, w.trust.ctx
 	var root string
@@ -389,26 +462,27 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		} else if len(workspaceEnv) > 0 && guard() != nil {
 			workspaceEnv, ignored = nil, true
 		}
+		launchCheck := check
+		if launchCheck == nil && len(workspaceEnv) > 0 {
+			launchCheck = guard
+		}
 		o.Dir = workDir
-		o.Command = append([]string{shell.Path}, shell.Args...)
-		prepared, cleanup, err := env.prepare(ctx, shell, env.resolve(base, workspaceEnv))
+		env.proxy, env.project = terminalProxySnapshot(proxy), workspaceEnv
+		launch, err := env.prepare(ctx, shell, base)
 		var term *terminal.Terminal
 		if err == nil {
-			o.Env = prepared
-			if strings.HasPrefix(shell.ID, "wsl:") {
-				o.Env = termsvc.ForwardToWSL(o.Env, env.wslKeys(o.Env, workspaceEnv))
-			}
-			term, err = newShellTerminal(o, cleanup)
+			o.Env, o.Command = launch.env, launch.command
+			term, err = startPreparedTerminal(o, launch.cleanup, launchCheck)
 		}
 		var stopWindow, stopTrust func() bool
-		if term != nil && (cleanup != nil || len(workspaceEnv) > 0) {
+		if term != nil && (launch.cleanup != nil || len(workspaceEnv) > 0) {
 			// The plugin can start a terminal that has no view yet.
 			closePending := func() {
 				if err := term.Close(); err != nil {
 					slog.Error("close pending terminal", "error", err)
 				}
 			}
-			if cleanup != nil {
+			if launch.cleanup != nil {
 				stopWindow = context.AfterFunc(ctx, closePending)
 			}
 			if len(workspaceEnv) > 0 {
@@ -425,7 +499,8 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 			if !w.shutDown && ws == w.ws {
 				w.reportTerminalWorkspaceEnv(root, ignored, readErr)
 			}
-			if s.closed || len(workspaceEnv) > 0 && trust.Err() != nil {
+			if s.closed || len(workspaceEnv) > 0 && trust.Err() != nil &&
+				(err == nil || !env.proxy.Config.Terminal && errors.Is(err, context.Canceled)) {
 				if term != nil {
 					go term.Close()
 				}
@@ -456,8 +531,15 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 	}()
 }
 
-func newShellTerminal(o terminal.Options, cleanup func() error) (*terminal.Terminal, error) {
-	term, err := terminal.New(o)
+func startPreparedTerminal(o terminal.Options, cleanup func() error, check func() error) (*terminal.Terminal, error) {
+	var term *terminal.Terminal
+	var err error
+	if check != nil {
+		err = check()
+	}
+	if err == nil {
+		term, err = terminal.New(o)
+	}
 	if cleanup != nil {
 		if err != nil {
 			cleanupZshIntegration(cleanup)

@@ -58,7 +58,12 @@ func TestWSLServerLookupAndCommand(t *testing.T) {
 	if _, err := host.lookCommand(t.Context(), env, []string{wslExe}); err == nil || !strings.Contains(err.Error(), "not found in WSL Ubuntu") {
 		t.Errorf("WSL lookup of host executable = %v, want WSL not-found error", err)
 	}
-	cmd := host.command(`\\wsl$\ubuntu\home\dev\My Project`, executable, env, spec)
+	cmd, redact, err := host.prepareCommand(t.Context(), serverLaunch{
+		root: `\\wsl$\ubuntu\home\dev\My Project`, executable: executable, env: env, spec: spec,
+	})
+	if err != nil || redact != nil {
+		t.Fatalf("preparing the original WSL command: %v", err)
+	}
 	want := []string{wslExe, "-d", "Ubuntu", "--cd", "/home/dev/My Project", "-e", "sh", "-lc", `exec "$@"`, "_",
 		"env", spec.Env[0], spec.Env[1], "/opt/bin/jdtls", "argument with spaces", "$literal"}
 	if cmd.Path != wslExe || cmd.Dir != "" || !slices.Equal(cmd.Args, want) || !slices.Equal(cmd.Env, env) {

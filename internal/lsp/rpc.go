@@ -30,6 +30,7 @@ type rpcClient struct {
 type rpcOptions struct {
 	onNotification func(string, json.RawMessage)
 	configuration  func() map[string]any
+	redact         func(string) string
 	probe          bool
 }
 
@@ -214,7 +215,7 @@ func (c *rpcClient) readLoop(r *bufio.Reader, options rpcOptions) {
 		}
 	}
 	for {
-		body, err := readFrame(r)
+		body, err := readFrame(r, options.redact)
 		if err != nil {
 			c.fail(fmt.Errorf("read LSP frame: %w", err))
 			return
@@ -230,6 +231,9 @@ func (c *rpcClient) readLoop(r *bufio.Reader, options rpcOptions) {
 		}
 		switch {
 		case msg.Method == "":
+			if msg.Error != nil && options.redact != nil {
+				msg.Error.Message = options.redact(msg.Error.Message)
+			}
 			c.receiveResponse(msg)
 		case msg.ID != nil:
 			if err := c.replyTo(msg); err != nil {

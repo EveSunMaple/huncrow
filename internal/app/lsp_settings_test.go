@@ -4,19 +4,99 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Licoy/huncrow/internal/gitx"
 	"github.com/Licoy/huncrow/internal/lsp"
 	"github.com/Licoy/huncrow/internal/lspinstall"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
+	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/internal/theme"
+	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
 )
+
+func TestLSPSettingsProbeTrustAndProxy(t *testing.T) {
+	const helperArg = "lsp-proxy-test-helper"
+	if os.Args[len(os.Args)-1] == helperArg {
+		cwd, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintln(os.Stderr, cwd)
+		fmt.Fprintln(os.Stderr, os.Getenv("http_proxy"))
+		os.Exit(12)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, err := workspace.Open(t.TempDir(), workspace.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := gitx.InspectWorkspace(ws.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := netproxy.New(netproxy.Options{Path: filepath.Join(t.TempDir(), "settings.json")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = service.Save(t.Context(), netproxy.Draft{BaseRevision: service.Current().Revision,
+		Config: settings.ProxyConfig{Mode: settings.ProxyModeHTTP, Host: "proxy-test.invalid", Port: 8912,
+			TestURL: "https://probe-test.invalid"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, trusted := range []bool{false, true} {
+		name := "restricted"
+		if trusted {
+			name = "trusted"
+		}
+		t.Run(name, func(t *testing.T) {
+			updates := make(chan func(), 1)
+			w := &Workbench{ctx: t.Context(), ws: ws, updateFn: func(fn func()) { updates <- fn }}
+			w.opts.Proxy = service
+			w.opts.Environ = func() []string { return []string{"GORACE=atexit_sleep_ms=0"} }
+			if trusted {
+				w.trust = workspaceTrust{id: id, ctx: t.Context()}
+			}
+			d := &formDialog{open: true}
+			w.form = d
+			args := []string{executable, "-test.run=^TestLSPSettingsProbeTrustAndProxy$", "--", helperArg}
+			f := lspServerForm{dialog: d, draft: &lspServerDraft{command: shellenv.JoinCommandLine(args)}}
+			f.runProbe(w)
+			runNextUpdate(t, updates, "LSP probe result")
+			if f.test.running || f.test.errMessage != locales.LspProbeExited(12) {
+				t.Fatalf("probe did not report its exit: %q", f.test.errMessage)
+			}
+			workingDir, proxy, _ := strings.Cut(f.test.stderr, "\n")
+			if proxy != "http://proxy-test.invalid:8912" {
+				t.Fatalf("probe did not receive the unauthenticated endpoint: %q", proxy)
+			}
+			if trusted {
+				actual, err := filepath.EvalSymlinks(workingDir)
+				if err != nil || actual != id.Workspace.Path {
+					t.Fatalf("trusted probe directory = %q, %v", workingDir, err)
+				}
+			} else if !strings.HasPrefix(filepath.Base(workingDir), "huncrow-lsp-probe-") {
+				t.Fatalf("restricted probe directory = %q", workingDir)
+			} else if _, err := os.Stat(workingDir); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("probe temporary directory still exists: %v", err)
+			}
+		})
+	}
+}
 
 func TestLSPServerDraftRoundTrip(t *testing.T) {
 	for _, disabled := range []bool{true, false} {

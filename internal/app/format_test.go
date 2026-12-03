@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,9 +11,55 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/Licoy/huncrow/internal/format"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/workspace"
 )
+
+func TestFormatProxyOnManualAndSave(t *testing.T) {
+	const helperArg = "format-proxy-test-helper"
+	if os.Args[len(os.Args)-1] == helperArg {
+		if len(os.Args) != 4 {
+			t.Fatal("formatter proxy data reached argv")
+		}
+		os.Stdout.WriteString(os.Getenv("http_proxy") + "\nformatted\n")
+		os.Exit(0)
+	}
+	w, tab, updates := formatSaveWorkbench(t, t.TempDir())
+	service, err := netproxy.New(netproxy.Options{Path: filepath.Join(t.TempDir(), "settings.json")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.opts.Proxy = service
+	const endpoint = "http://format.invalid"
+	w.gitEnv.env = append(w.gitEnv.env, "http_proxy="+endpoint, "GORACE=atexit_sleep_ms=0")
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.set.FormatFormatters["test"] = settings.Formatter{
+		Command:   []string{exe, "-test.run=^TestFormatProxyOnManualAndSave$", "--", helperArg},
+		FileTypes: []string{".txt"},
+	}
+
+	w.runFormatAction(tab, actionFormatDocument)
+	runNextUpdate(t, updates, "manual format completion")
+	if got := tab.st.Buffer.String(); got != endpoint+"\nformatted\n" {
+		t.Fatalf("manual formatter did not use system proxy: %q", got)
+	}
+
+	current := service.Current()
+	current.Config.Mode = settings.ProxyModeDirect
+	if _, err := service.Save(t.Context(), netproxy.Draft{
+		Config: current.Config, BaseRevision: current.Revision,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.saveActive()
+	runNextUpdate(t, updates, "save formatter completion")
+	runNextUpdate(t, updates, "write completion")
+	checkFormatSavedFile(t, tab.path, "\nformatted\n")
+}
 
 func TestFormatNewestSplitRequestWinsAndUndoesTogether(t *testing.T) {
 	const original = "first\nkeep\nlast\n"

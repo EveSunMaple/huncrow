@@ -315,6 +315,7 @@ func (w *Workbench) startLSP() {
 	}
 	specs := w.lspSpecs()
 	mgr := lsp.NewManager(w.ws.Root(), w.lspEnvironment(), specs)
+	mgr.SetProxy(w.opts.Proxy)
 	mgr.SetStartGuard(w.trustGuard())
 	mgr.SetWorkspaceFiles(w.ws)
 	w.lsp.gen++

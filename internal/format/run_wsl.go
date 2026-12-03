@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/wsl"
 )
 
@@ -77,12 +78,14 @@ exec /bin/sh -lc 'exec 1>&3 3>&- 0<&4 4<&-; exec "$@"' _ "$@" </dev/null 1>&2`
 func (target commandTarget) lookWSL(ctx context.Context, name string) (string, error) {
 	lookupCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd, err := target.wslCommand(lookupCtx, []string{"/bin/sh", "-c", wslLookup, "_", name})
+	_, guest := wslFormatterEnvironment(nil, target.overlay)
+	args := withWSLFormatterOverrides(guest, []string{"/bin/sh", "-c", wslLookup, "_", name})
+	cmd, err := target.wslCommand(lookupCtx, args)
 	if err != nil {
 		return "", err
 	}
 	out := limitedOutput{limit: 16 << 10, cancel: cancel}
-	stderr, err := cmd.capture(&out)
+	stderr, err := cmd.capture(lookupCtx, &out, nil)
 	if err := ctx.Err(); err != nil {
 		return "", errors.Join(err, cmd.cleanupErr)
 	}
@@ -105,13 +108,56 @@ func (target commandTarget) lookWSL(ctx context.Context, name string) (string, e
 	return resolved, nil
 }
 
+func (target commandTarget) wslFormatterCommand(ctx context.Context, proxy *netproxy.Service, args []string) (*formatterCommand, []string, error) {
+	if proxy == nil {
+		cmd, err := target.wslCommand(ctx, withWSLFormatterOverrides(target.overlay, args))
+		return cmd, nil, err
+	}
+	base, guest := wslFormatterEnvironment(target.env, target.overlay)
+	snapshot := proxy.Current()
+	effective, err := snapshot.ChildEnv(ctx, base, netproxy.Tool)
+	if err != nil {
+		return nil, nil, err
+	}
+	bridge := wsl.ProxyEnvironment{Base: base, Effective: effective, Mode: snapshot.Config.Mode}
+	target.env, args = bridge.Command(withWSLFormatterOverrides(guest, args))
+	cmd, err := target.wslCommand(ctx, args)
+	return cmd, effective, err
+}
+
+func wslFormatterEnvironment(base, overrides []string) (host, guest []string) {
+	host = slices.Clone(base)
+	for _, entry := range overrides {
+		key, value, _ := strings.Cut(entry, "=")
+		if bridge, reserved := strings.CutPrefix(strings.ToLower(key), "huncrow_wsl_"); reserved &&
+			(proxyEndpointKey(bridge) || bridge == "no_proxy") {
+			continue
+		}
+		if !proxyEndpointKey(key) && !strings.EqualFold(key, "no_proxy") {
+			guest = append(guest, entry)
+			continue
+		}
+		// An explicit override has Windows-style precedence over every spelling.
+		host = slices.DeleteFunc(host, func(inherited string) bool {
+			name, _, _ := strings.Cut(inherited, "=")
+			return strings.EqualFold(name, key)
+		})
+		host = append(host, strings.ToLower(key)+"="+value)
+	}
+	return host, guest
+}
+
+func withWSLFormatterOverrides(overrides, args []string) []string {
+	if len(overrides) == 0 {
+		return args
+	}
+	return slices.Concat([]string{"/usr/bin/env", "--"}, overrides, args)
+}
+
 func (target commandTarget) wslCommand(ctx context.Context, args []string) (*formatterCommand, error) {
 	lease, release, err := target.wslLease(ctx)
 	if err != nil {
 		return nil, err
-	}
-	if len(target.overlay) > 0 {
-		args = slices.Concat([]string{"/usr/bin/env", "--"}, target.overlay, args)
 	}
 	args = append([]string{"/bin/sh", "-c", wslLogin, "_", "/bin/sh", "-c", wslSupervise, "_", lease}, args...)
 	cmd := exec.CommandContext(ctx, target.wslExe, wsl.CommandArgs(target.distro, target.dir, args...)...)

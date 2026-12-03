@@ -13,7 +13,7 @@ const (
 	maxFrameBytes  = 64 << 20
 )
 
-func readFrame(r *bufio.Reader) ([]byte, error) {
+func readFrame(r *bufio.Reader, redact func(string) string) ([]byte, error) {
 	length, headerBytes := 0, 0
 	for {
 		line, err := r.ReadSlice('\n')
@@ -38,6 +38,9 @@ func readFrame(r *bufio.Reader) ([]byte, error) {
 		if strings.EqualFold(name, "Content-Length") {
 			size, err := strconv.ParseUint(strings.TrimSpace(value), 10, 32)
 			if length != 0 || err != nil || size == 0 || size > maxFrameBytes {
+				if redact != nil {
+					value = redact(value)
+				}
 				return nil, fmt.Errorf("invalid LSP Content-Length %q", value)
 			}
 			length = int(size)

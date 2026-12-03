@@ -189,7 +189,7 @@ func (m *Manager) activate(ctx context.Context, s *server, session *serverSessio
 		}
 	}
 	s.session, s.pending = session, nil
-	m.setStatus(s, Ready, result.ServerInfo.displayVersion(), nil)
+	m.setStatus(s, Ready, session.redact(result.ServerInfo.displayVersion()), nil)
 	return nil
 }
 

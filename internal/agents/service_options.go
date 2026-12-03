@@ -45,7 +45,12 @@ func (s *Service) Authenticate(ctx context.Context, agent Agent, ws Workspace, m
 
 func (c *serviceConn) sessionError(err error) error {
 	if acp.IsAuthRequired(err) {
-		return &AuthRequiredError{AgentID: c.agentID, Methods: c.conn.Agent().AuthMethods, cause: err}
+		methods := c.conn.Agent().AuthMethods
+		for i := range methods {
+			methods[i].Name = c.conn.RedactDiagnostic(methods[i].Name)
+			methods[i].Description = c.conn.RedactDiagnostic(methods[i].Description)
+		}
+		return &AuthRequiredError{AgentID: c.agentID, Methods: methods, cause: err}
 	}
 	return err
 }

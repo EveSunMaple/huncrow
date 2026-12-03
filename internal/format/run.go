@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
 )
 
@@ -24,7 +25,8 @@ type Job struct {
 	Text         string
 	TabSize      int
 	InsertSpaces bool
-	Env          []string // Host shell environment. WSL starts with its Linux login environment and applies Formatter.Env there.
+	Env          []string          // Host shell environment. WSL applies formatter overrides after its Linux login setup.
+	Proxy        *netproxy.Service // Optional policy for launching the formatter.
 }
 
 // RunError describes a failed formatter invocation.
@@ -111,7 +113,8 @@ func runJob(ctx context.Context, target commandTarget, job Job, tempFile string,
 	}
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd, err := target.command(runCtx, executable, args[1:])
+	args[0] = executable
+	cmd, diagnosticEnv, err := target.command(runCtx, job.Proxy, args)
 	if err != nil {
 		return "", err
 	}
@@ -119,7 +122,7 @@ func runJob(ctx context.Context, target commandTarget, job Job, tempFile string,
 		cmd.Stdin = strings.NewReader(job.Text)
 	}
 	stdout := limitedOutput{limit: maxOutputSize, discard: tempFile != "", cancel: cancel}
-	failure.Stderr, err = cmd.capture(&stdout)
+	failure.Stderr, err = cmd.capture(runCtx, &stdout, proxyStderrRedactor(diagnosticEnv))
 	if cmd.ProcessState != nil {
 		failure.ExitCode = cmd.ProcessState.ExitCode()
 	}

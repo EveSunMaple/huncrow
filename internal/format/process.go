@@ -14,13 +14,20 @@ type formatterCommand struct {
 	cleanupErr error
 }
 
-func (cmd *formatterCommand) capture(stdout *limitedOutput) (string, error) {
+func (cmd *formatterCommand) capture(ctx context.Context, stdout *limitedOutput, redact func(string) string) (string, error) {
 	var stderr stderrTail
 	cmd.Stdout, cmd.Stderr = stdout, &stderr
+	protected := proxyStderr{tail: &stderr, redact: redact}
+	if redact != nil {
+		cmd.Stderr = &protected
+	}
 	cmd.WaitDelay = 250 * time.Millisecond
 	err := runProcess(cmd.Cmd)
 	if cmd.release != nil {
 		cmd.cleanupErr = cmd.release()
+	}
+	if protected.complete && ctx.Err() == nil && cmd.ProcessState != nil && cmd.ProcessState.Exited() {
+		protected.flush(false)
 	}
 	return string(stderr), errors.Join(err, cmd.cleanupErr)
 }

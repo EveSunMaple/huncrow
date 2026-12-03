@@ -410,24 +410,34 @@ func (f *lspServerForm) runProbe(w *Workbench) {
 		f.test = lspProbeTest{input: f.testInput(w), errMessage: message}
 		return
 	}
-	input, gen, env := f.testInput(w), d.generation, slices.Clone(w.lspEnvironment())
-	root := ""
-	if w.ws != nil {
-		root = w.ws.Root()
-	}
+	input, gen := f.testInput(w), d.generation
+	options := lsp.ProbeOptions{Env: slices.Clone(w.lspEnvironment()), Spec: spec, Proxy: w.opts.Proxy}
 	ctx, cancel := context.WithTimeout(w.ctx, lspProbeTimeout)
+	var checkTrust func() error
+	if w.ws != nil && w.trust.ctx != nil {
+		options.Root = w.ws.Root()
+		checkTrust = w.trustGuard()
+		stop := context.AfterFunc(w.trust.ctx, cancel)
+		cancelProbe := cancel
+		cancel = func() { stop(); cancelProbe() }
+	}
 	f.test = lspProbeTest{input: input, cancel: cancel, running: true}
 	go func() {
 		defer cancel()
-		if ctx.Err() != nil {
-			return
+		var res lsp.ProbeResult
+		var err error
+		if checkTrust != nil {
+			err = checkTrust()
 		}
-		res, err := lsp.Probe(ctx, env, spec, root)
-		if errors.Is(err, context.Canceled) && ctx.Err() == context.Canceled {
-			return
+		if err == nil {
+			res, err = lsp.ProbeWithOptions(ctx, options)
 		}
 		w.updateLive(func() {
 			if !lspProbeCurrent(w.form, d, gen, f.testInput(w), input) {
+				return
+			}
+			if errors.Is(err, context.Canceled) && ctx.Err() == context.Canceled {
+				f.test.clear(d)
 				return
 			}
 			f.test.running = false

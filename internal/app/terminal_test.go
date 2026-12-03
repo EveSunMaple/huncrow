@@ -77,11 +77,11 @@ func TestTerminalZshEnvironment(t *testing.T) {
 		goos:      "darwin",
 		inherited: []string{"ZDOTDIR=/inherited", "HUNCROW_ZDOTDIR=/stale", "VSCODE_IPC_HOOK=/tmp/v"},
 	}
-	effective := env.resolve([]string{"PATH=/usr/bin"}, nil)
-	got, cleanup, err := env.prepare(t.Context(), termsvc.Shell{Path: "zsh"}, effective)
+	launch, err := env.prepare(t.Context(), termsvc.Shell{Path: "zsh"}, []string{"PATH=/usr/bin"})
 	if err != nil {
 		t.Fatal(err)
 	}
+	got, cleanup := launch.env, launch.cleanup
 	if cleanup == nil {
 		t.Fatal("local zsh has no integration directory")
 	}

@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -40,6 +42,9 @@ type fakeConfig struct {
 	CrashAt                       int
 	CrashFirstOnly                bool
 	IgnoreShutdown                bool
+	ProxyDiagnostics              bool
+	LongDiagnostic                bool
+	ExpectedArguments             []string `json:",omitempty"`
 }
 
 type fakeEvent struct {
@@ -50,6 +55,13 @@ type fakeEvent struct {
 }
 
 func TestMain(m *testing.M) {
+	if os.Getenv(fakeWSLProxyEnv) != "" {
+		if err := runFakeWSLProxy(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if value := os.Getenv(fakeServerEnv); value != "" {
 		var config fakeConfig
 		err := json.Unmarshal([]byte(value), &config)
@@ -88,6 +100,9 @@ func copyTestExecutable(t *testing.T, path string) {
 }
 
 func runFakeServer(config fakeConfig) error {
+	if config.ExpectedArguments != nil && !slices.Equal(os.Args[1:], config.ExpectedArguments) {
+		return errors.New("unexpected fake server arguments")
+	}
 	log, err := os.OpenFile(config.Transcript, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
@@ -107,6 +122,14 @@ func runFakeServer(config fakeConfig) error {
 		return err
 	}
 	fmt.Fprintln(os.Stderr, "fake server stderr")
+	if config.LongDiagnostic {
+		fmt.Fprintln(os.Stderr, strings.Repeat("x", maxStderrLine)+" last unauthenticated diagnostic")
+	}
+	if config.ProxyDiagnostics {
+		if err := fakeProxyDiagnostics(); err != nil {
+			return err
+		}
+	}
 	if config.CrashImmediately || config.CrashAfterFirst && !first {
 		return errors.New("intentional startup crash")
 	}
@@ -134,7 +157,7 @@ func runFakeServer(config fakeConfig) error {
 	}
 	input := bufio.NewReader(os.Stdin)
 	for {
-		frame, err := readFrame(input)
+		frame, err := readFrame(input, nil)
 		if err != nil {
 			return err
 		}
@@ -178,9 +201,31 @@ func fakeEnvironment(keys []string) (json.RawMessage, error) {
 	}
 	values := make(map[string]string, len(keys))
 	for _, key := range keys {
-		values[key] = os.Getenv(key)
+		if value, ok := os.LookupEnv(key); ok {
+			values[key] = value
+		}
 	}
 	return json.Marshal(values)
+}
+
+func fakeProxyDiagnostics() error {
+	value := os.Getenv("http_proxy")
+	endpoint, err := url.Parse(value)
+	if err != nil {
+		return errors.New("invalid proxy fixture endpoint")
+	}
+	if endpoint.User == nil {
+		return nil
+	}
+	password, _ := endpoint.User.Password()
+	// Exercise a secret spanning both read and retained-tail boundaries.
+	fmt.Fprintln(os.Stderr, strings.Repeat("x", maxStderrLine-3)+password)
+	fmt.Fprintln(os.Stderr, "endpoint:", value)
+	fmt.Fprintln(os.Stderr, "encoded:", url.QueryEscape(password))
+	padding := stderrTailSize - len("last proxy diagnostic\n") - len(password) + 2
+	fmt.Fprintln(os.Stderr, "raw:", password+strings.Repeat("x", padding))
+	fmt.Fprintln(os.Stderr, "last proxy diagnostic")
+	return nil
 }
 
 type fakeServer struct {
@@ -231,6 +276,11 @@ func (s *fakeServer) handle(method string, id, raw json.RawMessage) error {
 	if slices.Contains([]string{completion, hover, definition, documentSymbols, formatting, rangeFormatting}, method) {
 		s.queries++
 		if s.queries == s.crashAt {
+			if s.config.ProxyDiagnostics {
+				if err := fakeProxyDiagnostics(); err != nil {
+					return err
+				}
+			}
 			return errors.New("intentional request crash")
 		}
 		if s.queries <= len(s.config.QueryEvents) {
@@ -277,8 +327,12 @@ func (s *fakeServer) handle(method string, id, raw json.RawMessage) error {
 
 func (s *fakeServer) initialize(id json.RawMessage) error {
 	if s.config.ProbeMode == "reject" {
+		message := "initialization rejected"
+		if s.config.ProxyDiagnostics {
+			message += ": " + os.Getenv("http_proxy")
+		}
 		return s.send(map[string]any{
-			"jsonrpc": "2.0", "id": id, "error": &rpcError{Code: -32603, Message: "initialization rejected"},
+			"jsonrpc": "2.0", "id": id, "error": &rpcError{Code: -32603, Message: message},
 		})
 	}
 	if err := s.sendEvents(s.config.InitializeEvents); err != nil {

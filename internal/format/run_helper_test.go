@@ -78,6 +78,8 @@ func TestRunHelper(t *testing.T) {
 			t.Fatal(err)
 		}
 		fmt.Print(os.Getenv("HUNCROW_FORMAT_VALUE") + ":" + string(body))
+	case "proxy-env", "proxy-fail", "proxy-truncated", "proxy-overlong", "proxy-interrupted", "proxy-timeout", "proxy-signal", "proxy-stderr":
+		proxyFormatterTestProcess(t, action, args)
 	case "args":
 		dir, err := os.Getwd()
 		if err != nil {

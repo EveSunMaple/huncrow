@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/internal/wsl"
@@ -180,15 +181,21 @@ func (target commandTarget) resolve(ctx context.Context, name string) (string, e
 	return filepath.Abs(executable)
 }
 
-func (target commandTarget) command(ctx context.Context, executable string, args []string) (*formatterCommand, error) {
-	args = append([]string{executable}, args...)
+func (target commandTarget) command(ctx context.Context, proxy *netproxy.Service, args []string) (*formatterCommand, []string, error) {
 	if target.distro != "" {
-		return target.wslCommand(ctx, args)
+		return target.wslFormatterCommand(ctx, proxy, args)
+	}
+	if proxy != nil {
+		var err error
+		target.env, err = proxy.Current().ChildEnv(ctx, target.env, netproxy.Tool)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	cmd, err := localCommand(ctx, target, args)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cmd.Dir = target.dir
-	return &formatterCommand{Cmd: cmd}, nil
+	return &formatterCommand{Cmd: cmd}, cmd.Environ(), nil
 }

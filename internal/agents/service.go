@@ -10,6 +10,7 @@ import (
 
 	"github.com/Licoy/huncrow/internal/acp"
 	"github.com/Licoy/huncrow/internal/fsutil"
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
 
 // ChatID identifies a local conversation independently of ACP session IDs.
@@ -45,10 +46,11 @@ type Host interface {
 	Event(ev Event)
 }
 
-// ServiceOptions configures the service's ACP identity and application host.
+// ServiceOptions configures the service's ACP identity, application host and proxy.
 type ServiceOptions struct {
 	Client acp.ClientInfo
 	Host   Host
+	Proxy  *netproxy.Service
 }
 
 // Event is a notification delivered to Host.Event. Mutable portions of an

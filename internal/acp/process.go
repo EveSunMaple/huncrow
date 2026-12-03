@@ -1,6 +1,7 @@
 package acp
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
 
 const (
@@ -24,9 +27,24 @@ type agentProcess struct {
 	terminate             func() error
 }
 
-func startProcess(spec LaunchSpec) (*agentProcess, error) {
+func agentCommand(ctx context.Context, spec LaunchSpec, proxy *netproxy.Service) (*exec.Cmd, error) {
 	cmd := exec.Command(spec.Command, spec.Args...)
 	cmd.Dir, cmd.Env = spec.Dir, slices.Clone(spec.Env)
+	if proxy != nil {
+		base := cmd.Env
+		if base == nil {
+			base = cmd.Environ() // Preserve os/exec inheritance, including its directory-specific PWD.
+		}
+		env, err := proxy.Current().ChildEnv(ctx, base, netproxy.Tool)
+		if err != nil {
+			return nil, err
+		}
+		cmd.Env = env
+	}
+	return cmd, nil
+}
+
+func startProcess(cmd *exec.Cmd) (*agentProcess, error) {
 	// Own the parent ends so Wait cannot close stdout before the reader drains it.
 	var pipes [3][2]*os.File
 	for i := range pipes {
@@ -70,7 +88,7 @@ func startProcess(spec LaunchSpec) (*agentProcess, error) {
 	return p, nil
 }
 
-func (p *agentProcess) shutdown() {
+func (p *agentProcess) shutdown() (forced bool) {
 	// A pending synchronous pipe write can delay Close on Windows. Start the
 	// grace timer independently so the job can still be killed to unblock it.
 	stdinClosed := make(chan struct{})
@@ -83,10 +101,20 @@ func (p *agentProcess) shutdown() {
 	select {
 	case <-p.exited:
 	case <-timer.C:
+		forced = true
 		p.terminate()
 		<-p.exited
 	}
 	<-stdinClosed
+	return forced
+}
+
+func (p *agentProcess) exitedNormally() bool {
+	if p.waitErr == nil {
+		return true
+	}
+	var exit *exec.ExitError
+	return errors.As(p.waitErr, &exit) && exit.Exited()
 }
 
 func (p *agentProcess) closeOutput() {

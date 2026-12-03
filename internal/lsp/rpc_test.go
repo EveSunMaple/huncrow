@@ -21,12 +21,12 @@ func TestRPCFrameFragmentedAndCoalesced(t *testing.T) {
 	const split = 500
 	reader := bufio.NewReader(io.MultiReader(iotest.OneByteReader(strings.NewReader(first[:split])), strings.NewReader(first[split:]+second)))
 	for i, want := range []string{large, "null"} {
-		got, err := readFrame(reader)
+		got, err := readFrame(reader, nil)
 		if err != nil || string(got) != want {
 			t.Fatalf("frame %d: got %d bytes with %v, want %d bytes", i, len(got), err, len(want))
 		}
 	}
-	if _, err := readFrame(reader); !errors.Is(err, io.EOF) {
+	if _, err := readFrame(reader, nil); !errors.Is(err, io.EOF) {
 		t.Fatalf("end of stream: %v", err)
 	}
 }
@@ -41,12 +41,12 @@ func TestRPCFrameRejectsInvalidLengths(t *testing.T) {
 		"Content-Length: 4\r\nContent-Length: 4\r\n\r\nnull",
 		"Content-Length: 4\n\nnull",
 	} {
-		if _, err := readFrame(bufio.NewReader(strings.NewReader(header))); err == nil {
+		if _, err := readFrame(bufio.NewReader(strings.NewReader(header)), nil); err == nil {
 			t.Errorf("accepted invalid frame %q", header)
 		}
 	}
 	for _, input := range []string{"Content-Length: 4", "Content-Length: 4\r\n\r\n", "Content-Length: 4\r\n\r\nnu"} {
-		if _, err := readFrame(bufio.NewReader(strings.NewReader(input))); !errors.Is(err, io.ErrUnexpectedEOF) {
+		if _, err := readFrame(bufio.NewReader(strings.NewReader(input)), nil); !errors.Is(err, io.ErrUnexpectedEOF) {
 			t.Errorf("truncated frame %q: %v", input, err)
 		}
 	}
@@ -86,7 +86,7 @@ func (p rpcTestPeer) send(t *testing.T, msg rpcMessage) {
 
 func (p rpcTestPeer) receive(t *testing.T) rpcMessage {
 	t.Helper()
-	data, err := readFrame(p.r)
+	data, err := readFrame(p.r, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

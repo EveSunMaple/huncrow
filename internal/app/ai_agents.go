@@ -1015,15 +1015,15 @@ func (aiTestClient) RequestPermission(context.Context, acp.PermissionRequest) (a
 
 func (aiTestClient) SessionUpdate(acp.SessionNotification) {}
 
-func (w *Workbench) aiTestDir() string {
-	if w.ws != nil {
-		return w.ws.Root()
+func (w *Workbench) aiTestTarget(parent context.Context) (string, context.Context, func() error, error) {
+	if w.ws != nil && w.trust.ctx != nil {
+		return w.ws.Root(), w.trust.ctx, w.trustGuard(), nil
 	}
 	if w.opts.HomeDir != "" {
-		return w.opts.HomeDir
+		return w.opts.HomeDir, parent, nil, nil
 	}
-	home, _ := os.UserHomeDir()
-	return home
+	home, err := os.UserHomeDir()
+	return home, parent, nil, err
 }
 
 func (w *Workbench) startAITestConnection(agent agents.Agent) {
@@ -1037,13 +1037,14 @@ func (w *Workbench) startAITestConnection(agent agents.Agent) {
 	if parent == nil {
 		parent = context.Background()
 	}
-	ctx, cancel := context.WithTimeout(parent, aiTestTimeout)
+	dir, lifetime, guard, dirErr := w.aiTestTarget(parent)
+	ctx, cancel := context.WithTimeout(lifetime, aiTestTimeout)
 	gen := w.aiAgents.beginTest(agent.ID, agent.Launch, cancel)
 	spec := acp.LaunchSpec{
 		Command: agent.Launch.Command,
 		Args:    slices.Clone(agent.Launch.Args),
 		Env:     slices.Clone(agent.Launch.Env),
-		Dir:     w.aiTestDir(),
+		Dir:     dir,
 	}
 	clientInfo := acp.ClientInfo{
 		Name:    "huncrow",
@@ -1051,24 +1052,48 @@ func (w *Workbench) startAITestConnection(agent agents.Agent) {
 		Version: w.opts.AppVersion,
 	}
 	agentID := agent.ID
+	proxy := w.opts.Proxy
+	stopWindowCancel := context.AfterFunc(parent, cancel)
 	go func() {
 		defer cancel()
-		conn, err := acp.Start(ctx, spec, clientInfo, aiTestClient{}, acp.WithRoots(nil))
+		defer stopWindowCancel()
 		var info acp.AgentInfo
+		err := dirErr
+		if err == nil && guard != nil {
+			err = guard()
+		}
 		if err == nil {
-			info = conn.Agent()
-			_ = conn.Close()
+			var conn *acp.Conn
+			conn, err = acp.Start(ctx, spec, clientInfo, aiTestClient{}, acp.WithProxy(proxy))
+			if err == nil {
+				info = aiTestAgentInfo(conn)
+				_ = conn.Close()
+			}
 		}
 		if errors.Is(err, context.Canceled) && parent.Err() != nil {
 			return
 		}
-		w.update(func() {
-			if w.shutDown {
-				return
-			}
+		w.updateLive(func() {
 			w.aiAgents.applyTestResult(agentID, gen, info, err)
 		})
 	}()
+}
+
+func aiTestAgentInfo(conn *acp.Conn) acp.AgentInfo {
+	info := conn.Agent()
+	if display := info.AgentInfo; display != nil {
+		display.Name = conn.RedactDiagnostic(display.Name)
+		display.Title = conn.RedactDiagnostic(display.Title)
+		display.Version = conn.RedactDiagnostic(display.Version)
+	}
+	for i, method := range info.AuthMethods {
+		label := strings.TrimSpace(method.Name)
+		if label == "" {
+			label = strings.TrimSpace(method.ID)
+		}
+		info.AuthMethods[i] = acp.AuthMethod{ID: method.ID, Name: conn.RedactDiagnostic(label)}
+	}
+	return info
 }
 
 func aiTestSuccessText(info acp.AgentInfo) string {

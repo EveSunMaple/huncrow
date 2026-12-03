@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"slices"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
 
 // ProbeResult is what a language server reported during a trial initialize handshake.
@@ -51,14 +53,29 @@ const (
 	ProbeRejected                          // Initialize returned an RPC error.
 )
 
-// Probe starts spec's command in root with env, performs initialize /
-// initialized / shutdown / exit, and always terminates the process before
-// returning. It honors ctx, and callers should pass a deadline.
-func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res ProbeResult, err error) {
+// ProbeOptions specifies a trial launch. The caller must keep Env and Spec
+// unchanged during ProbeWithOptions.
+type ProbeOptions struct {
+	Env   []string
+	Spec  ServerSpec
+	Root  string
+	Proxy *netproxy.Service
+}
+
+// Probe runs a trial handshake with the supplied environment and server spec.
+func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (ProbeResult, error) {
+	return ProbeWithOptions(ctx, ProbeOptions{Env: env, Spec: spec, Root: root})
+}
+
+// ProbeWithOptions starts the server, performs initialize / initialized /
+// shutdown / exit, and always terminates the process before returning.
+// It honors ctx, and callers should pass a deadline.
+func ProbeWithOptions(ctx context.Context, options ProbeOptions) (res ProbeResult, err error) {
 	started := time.Now()
 	if err := ctx.Err(); err != nil {
 		return ProbeResult{}, probeError(ProbeTimeout, err)
 	}
+	env, spec, root := options.Env, options.Spec, options.Root
 	if env == nil {
 		env = os.Environ()
 	}
@@ -103,7 +120,16 @@ func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeStartFailed, err)
 	}
-	p, err := startProcess(host.command(root, executable, env, spec), nil)
+	cmd, redact, err := host.prepareCommand(ctx, serverLaunch{
+		root: root, executable: executable, env: env, spec: spec, proxy: options.Proxy,
+	})
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(err, ctxErr) {
+			return ProbeResult{}, probeError(ProbeTimeout, err)
+		}
+		return ProbeResult{}, probeError(ProbeStartFailed, err)
+	}
+	p, err := startProcess(cmd, nil, redact)
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeStartFailed, err)
 	}
@@ -115,7 +141,9 @@ func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res
 }
 
 func (p *serverProcess) probe(ctx context.Context, params, settings map[string]any) (_ ProbeResult, err error) {
-	rpc := newRPC(p.out, p.in, rpcOptions{probe: true, configuration: func() map[string]any { return settings }})
+	rpc := newRPC(p.out, p.in, rpcOptions{
+		probe: true, configuration: func() map[string]any { return settings }, redact: p.redactDiagnostic,
+	})
 	defer func() {
 		failure, _ := err.(*ProbeError)
 		if failure != nil && p.exited.Err() != nil {
@@ -159,7 +187,7 @@ func (p *serverProcess) probe(ctx context.Context, params, settings map[string]a
 	// terminates processes that do not honor shutdown or exit.
 	_ = p.shutdown(shutdownCtx, rpc)
 	return ProbeResult{
-		ServerName: result.ServerInfo.Name, Version: result.ServerInfo.displayVersion(),
+		ServerName: p.redact(result.ServerInfo.Name), Version: p.redact(result.ServerInfo.displayVersion()),
 		Features: probeFeatures(result.Capabilities),
 	}, nil
 }

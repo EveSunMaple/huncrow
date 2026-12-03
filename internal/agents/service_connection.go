@@ -166,7 +166,7 @@ func (c *serviceConn) launch(spec acp.LaunchSpec) (*acp.Conn, error) {
 	if err := c.openRoots(roots); err != nil {
 		return nil, errors.Join(err, c.closeRoots())
 	}
-	conn, err := acp.Start(c.ctx, spec, c.service.opts.Client, c, acp.WithRoots(roots))
+	conn, err := acp.Start(c.ctx, spec, c.service.opts.Client, c, acp.WithRoots(roots), acp.WithProxy(c.service.opts.Proxy))
 	if err != nil {
 		return nil, errors.Join(err, c.closeRoots())
 	}

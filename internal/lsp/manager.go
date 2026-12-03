@@ -10,8 +10,10 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/workspace"
 )
 
@@ -23,6 +25,7 @@ type Manager struct {
 	runtime serverRuntime
 	specs   []ServerSpec
 	servers []*server
+	proxy   atomic.Pointer[netproxy.Service]
 
 	mu             sync.Mutex
 	docs           map[string]*document
@@ -98,6 +101,9 @@ func NewManager(root string, env []string, specs []ServerSpec) *Manager {
 	go m.dispatch()
 	return m
 }
+
+// SetProxy sets the proxy source for future server launches.
+func (m *Manager) SetProxy(service *netproxy.Service) { m.proxy.Store(service) }
 
 // SetStartGuard supplies a check before starting or restarting any server.
 func (m *Manager) SetStartGuard(check func() error) {

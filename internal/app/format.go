@@ -178,7 +178,7 @@ func lspFormatTask(req formatRequest, opts lsp.FormattingOptions, selection *lsp
 func (w *Workbench) externalFormatTask(t *docTab, c format.Candidate, req formatRequest, opts lsp.FormattingOptions) func(context.Context) (formatResult, error) {
 	job := format.Job{
 		Name: c.Name, Formatter: c.Formatter.Clone(), Path: req.path, Text: req.buffer.String(),
-		TabSize: opts.TabSize, InsertSpaces: opts.InsertSpaces,
+		TabSize: opts.TabSize, InsertSpaces: opts.InsertSpaces, Proxy: w.opts.Proxy,
 	}
 	if req.trust != nil && t.scope != nil {
 		job.Workspace = t.scope.Root()
