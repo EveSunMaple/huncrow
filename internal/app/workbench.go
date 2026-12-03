@@ -128,6 +128,7 @@ type Workbench struct {
 	page           settingsPage
 	defaultApp     defaultAppState
 	keymapProfiles keymapProfilesState
+	formatSettings formatSettingsState
 
 	autoSaveJobs    map[*editor.Buffer]*autoSaveJob
 	autoSaveFocused *editor.Buffer
@@ -531,6 +532,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.gitGutterView(c, p)
 	w.repoPickerView(c, p)
 	w.lspPresetPickerView(c, p)
+	w.formatPresetPickerView(c, p)
 	w.formView(c, p)
 	w.gitConflictDialogView(c, p)
 	w.confirmDialog(c, p)

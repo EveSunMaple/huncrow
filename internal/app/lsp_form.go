@@ -67,8 +67,22 @@ func (w *Workbench) openLSPServerFormWith(oldName string, defaults lsp.ServerSpe
 	d.submit = func() {
 		name, entry, message := draft.validate(oldName, w.set.LSPServers)
 		if message == "" {
+			var probed *lsp.ProbeResult
+			if f.test.result != nil && f.test.input == f.testInput(w) {
+				cp := *f.test.result
+				probed = &cp
+			}
 			w.dismissForm(d)
 			w.saveLSPServer(defaults, oldName, name, &entry)
+			if oldName != "" && oldName != name {
+				delete(w.lsp.probed, oldName)
+			}
+			if probed != nil {
+				specs := w.lspSpecs()
+				if i := slices.IndexFunc(specs, func(s lsp.ServerSpec) bool { return s.Name == name }); i >= 0 {
+					w.recordLSPProbe(name, specs[i].Command, slices.Contains(probed.Features, "formatting"))
+				}
+			}
 			// Saving unchanged settings restarts nothing, yet the user may
 			// have fixed the server outside them (installed it, say).
 			w.restartStuckLSPServer(name)
@@ -420,6 +434,9 @@ func (f *lspServerForm) runProbe(w *Workbench) {
 			if err == nil {
 				cp := res
 				f.test.result = &cp
+				if f.oldName != "" && w.lspEffectiveSpecMatches(f.oldName, spec) {
+					w.recordLSPProbe(f.oldName, spec.Command, slices.Contains(res.Features, "formatting"))
+				}
 				if f.oldName != "" && w.lspSpecMatches(f.oldName, spec) {
 					w.restartStuckLSPServer(f.oldName)
 				}

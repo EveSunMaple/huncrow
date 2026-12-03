@@ -88,6 +88,9 @@ func (w *Workbench) lspInstallChanged(restartLSP, refreshAI bool) {
 		if refreshAI && (wb.aiAgents.started || wb.aiAgents.waitingEnv) {
 			wb.detectAIAgents()
 		}
+		if wb.formatSettings.started {
+			wb.lookUpFormatters()
+		}
 		if wb.win != nil {
 			wb.win.Invalidate()
 		}

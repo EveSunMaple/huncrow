@@ -384,6 +384,9 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 		w.aiAgents.pruneTestsForSettings(s.AIAgents)
 		w.detectAIAgents()
 	}
+	if !reflect.DeepEqual(s.FormatFormatters, old.FormatFormatters) {
+		w.formattersSettingsChanged(old.FormatFormatters, s.FormatFormatters)
+	}
 	if w.ws == nil {
 		return
 	}

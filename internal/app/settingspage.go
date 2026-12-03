@@ -66,7 +66,7 @@ func categoryOf(key string) settingsCategory {
 		return catGit
 	case "terminal":
 		return catTerminal
-	case "lsp":
+	case "lsp", "format":
 		return catLSP
 	case "ai":
 		return catAI
@@ -127,6 +127,9 @@ var settingTexts = map[string][2]func() string{
 	"editor.minimap":                {locales.SettingEditorMinimap, locales.SettingEditorMinimapHint},
 	"editor.diffOverview":           {locales.SettingEditorDiffOverview, locales.SettingEditorDiffOverviewHint},
 	"editor.mouseWheelZoom":         {locales.SettingEditorMouseWheelZoom, locales.SettingEditorMouseWheelZoomHint},
+	"editor.formatOnSave":           {locales.SettingEditorFormatOnSave, locales.SettingEditorFormatOnSaveHint},
+	"format.formatters":             {locales.SettingFormatFormatters, locales.SettingFormatFormattersHint},
+	"format.default":                {locales.SettingFormatDefault, locales.SettingFormatDefaultHint},
 	"files.encoding":                {locales.SettingFilesEncoding, locales.SettingFilesEncodingHint},
 	"files.eol":                     {locales.SettingFilesEol, locales.SettingFilesEolHint},
 	"files.trimTrailingWhitespace":  {locales.SettingFilesTrimTrailingWhitespace, locales.SettingFilesTrimTrailingWhitespaceHint},
@@ -459,6 +462,10 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 		if defaultApp {
 			w.defaultAppSettings(c.Key("default-app"), p)
 		}
+		if cat == catLSP {
+			w.ensureFormattersLookedUp()
+			keys = sortLSPSettingKeys(keys)
+		}
 		if cat == catAI {
 			w.ensureAIAgentsDetected()
 			keys = sortAISettingKeys(keys)
@@ -499,6 +506,10 @@ func (w *Workbench) settingMatches(key string, matches func(...string) bool) boo
 		return matches(locales.LangPacksTitle())
 	case "lsp.servers":
 		return lspServersMatch(w.set.LSPServers, matches)
+	case "format.formatters":
+		return formattersMatch(w.set.FormatFormatters, matches)
+	case "format.default":
+		return formatDefaultMatch(w.lspSpecs(), w.set.FormatFormatters, w.set.FormatDefault, w.formatSettings.addedKeys, matches)
 	case "ai.agents":
 		return aiAgentsMatch(w.aiAgents.agents, w.set.AIAgents, matches)
 	}
@@ -508,7 +519,7 @@ func (w *Workbench) settingMatches(key string, matches func(...string) bool) boo
 // settingItem is a setting: its name, key and description, and the
 // control changing it, which applies at once.
 func (w *Workbench) settingItem(c *ui.Context, p *theme.Palette, k settings.KeyInfo) {
-	wide := strings.HasPrefix(k.Default, "[") || k.Key == "workbench.colorTheme" || k.Key == "lsp.servers" || k.Key == "ai.agents"
+	wide := strings.HasPrefix(k.Default, "[") || k.Key == "workbench.colorTheme" || k.Key == "lsp.servers" || k.Key == "format.formatters" || k.Key == "format.default" || k.Key == "ai.agents"
 	ui.Column(c).Padding(theme.Space12, 0).Gap(theme.Space8).AlignItems(ui.Stretch).
 		BorderWidth(0, 0, theme.Hairline, 0).BorderColor(p.Line).Children(func() {
 		ui.Row(c).Gap(theme.Space16).Children(func() {
@@ -531,17 +542,40 @@ func (w *Workbench) settingItem(c *ui.Context, p *theme.Palette, k settings.KeyI
 	})
 }
 
-func (w *Workbench) settingHeaderActions(c *ui.Context, _ *theme.Palette, key string) {
+func (w *Workbench) settingHeaderActions(c *ui.Context, p *theme.Palette, key string) {
 	switch key {
 	case "lsp.servers":
 		ui.Row(c.Key("actions")).Shrink(0).Gap(theme.Space4).AlignItems(ui.Center).AlignSelf(ui.Start).Children(func() {
 			w.lspServersHeaderActions(c)
+		})
+	case "format.formatters":
+		ui.Row(c.Key("actions")).Shrink(0).Gap(theme.Space6).AlignItems(ui.Center).AlignSelf(ui.Start).Children(func() {
+			w.formattersHeaderActions(c, p)
 		})
 	case "ai.agents":
 		ui.Row(c.Key("actions")).Shrink(0).Gap(theme.Space4).AlignItems(ui.Center).AlignSelf(ui.Start).Children(func() {
 			w.aiAgentsHeaderActions(c)
 		})
 	}
+}
+
+func sortLSPSettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
+	order := func(key string) int {
+		switch key {
+		case "lsp.servers":
+			return 0
+		case "format.formatters":
+			return 2
+		case "format.default":
+			return 3
+		default:
+			return 1
+		}
+	}
+	slices.SortStableFunc(keys, func(a, b settings.KeyInfo) int {
+		return order(a.Key) - order(b.Key)
+	})
+	return keys
 }
 
 func sortAISettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
@@ -573,6 +607,12 @@ func (w *Workbench) settingControl(c *ui.Context, p *theme.Palette, k settings.K
 	switch k.Key {
 	case "lsp.servers":
 		w.lspServersControl(c.Key("ctl"), p)
+		return
+	case "format.formatters":
+		w.formattersControl(c.Key("ctl"), p)
+		return
+	case "format.default":
+		w.formatDefaultControl(c.Key("ctl"), p)
 		return
 	case "ai.defaultAgent":
 		w.aiDefaultAgentControl(c.Key("ctl"), p)
@@ -902,6 +942,8 @@ func boolSetting(s *settings.Settings, key string) *bool {
 		return &s.EditorDiffOverview
 	case "editor.mouseWheelZoom":
 		return &s.EditorMouseWheelZoom
+	case "editor.formatOnSave":
+		return &s.EditorFormatOnSave
 	case "files.trimTrailingWhitespace":
 		return &s.FilesTrimTrailing
 	case "files.insertFinalNewline":

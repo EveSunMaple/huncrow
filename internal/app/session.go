@@ -282,6 +282,7 @@ func (w *Workbench) shutdown() {
 	w.closeStandaloneDrafts()
 	w.closeWorkspace()
 	w.stopAIAgents()
+	w.stopFormatSettings()
 	w.stopLSP()
 	w.lsp.wordIdx.stop()
 	w.recentGen++

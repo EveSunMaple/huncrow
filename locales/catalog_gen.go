@@ -29207,3 +29207,1105 @@ func SettingWorkbenchRailIconSizeLarge() string {
 func (msgs Messages) SettingWorkbenchRailIconSizeLarge() string {
 	return Catalog.Format(msgs.locale, "settingWorkbenchRailIconSizeLarge", nil)
 }
+
+// SettingEditorFormatOnSave says "Format on Save"
+// in the language the app shows.
+//
+// Name of the editor.formatOnSave setting on the settings page.
+func SettingEditorFormatOnSave() string { return In(i18n.Locale()).SettingEditorFormatOnSave() }
+
+// SettingEditorFormatOnSave says "Format on Save"
+// in the language of msgs.
+//
+// Name of the editor.formatOnSave setting on the settings page.
+func (msgs Messages) SettingEditorFormatOnSave() string {
+	return Catalog.Format(msgs.locale, "settingEditorFormatOnSave", nil)
+}
+
+// SettingEditorFormatOnSaveHint says "Format the file on save using the source chosen in Default Formatter by Language. Skipped during afterDelay auto-save."
+// in the language the app shows.
+//
+// Description of the editor.formatOnSave setting on the settings page.
+func SettingEditorFormatOnSaveHint() string { return In(i18n.Locale()).SettingEditorFormatOnSaveHint() }
+
+// SettingEditorFormatOnSaveHint says "Format the file on save using the source chosen in Default Formatter by Language. Skipped during afterDelay auto-save."
+// in the language of msgs.
+//
+// Description of the editor.formatOnSave setting on the settings page.
+func (msgs Messages) SettingEditorFormatOnSaveHint() string {
+	return Catalog.Format(msgs.locale, "settingEditorFormatOnSaveHint", nil)
+}
+
+// SettingFormatFormatters says "Formatters"
+// in the language the app shows.
+//
+// Name of the format.formatters setting on the settings page.
+func SettingFormatFormatters() string { return In(i18n.Locale()).SettingFormatFormatters() }
+
+// SettingFormatFormatters says "Formatters"
+// in the language of msgs.
+//
+// Name of the format.formatters setting on the settings page.
+func (msgs Messages) SettingFormatFormatters() string {
+	return Catalog.Format(msgs.locale, "settingFormatFormatters", nil)
+}
+
+// SettingFormatFormattersHint says "Configure external command-line formatters by language or file type."
+// in the language the app shows.
+//
+// Description of the format.formatters setting on the settings page.
+func SettingFormatFormattersHint() string { return In(i18n.Locale()).SettingFormatFormattersHint() }
+
+// SettingFormatFormattersHint says "Configure external command-line formatters by language or file type."
+// in the language of msgs.
+//
+// Description of the format.formatters setting on the settings page.
+func (msgs Messages) SettingFormatFormattersHint() string {
+	return Catalog.Format(msgs.locale, "settingFormatFormattersHint", nil)
+}
+
+// SettingFormatDefault says "Default Formatter by Language"
+// in the language the app shows.
+//
+// Name of the format.default setting on the settings page.
+func SettingFormatDefault() string { return In(i18n.Locale()).SettingFormatDefault() }
+
+// SettingFormatDefault says "Default Formatter by Language"
+// in the language of msgs.
+//
+// Name of the format.default setting on the settings page.
+func (msgs Messages) SettingFormatDefault() string {
+	return Catalog.Format(msgs.locale, "settingFormatDefault", nil)
+}
+
+// SettingFormatDefaultHint says "Choose which formatting source to use for each language or file type."
+// in the language the app shows.
+//
+// Description of the format.default setting on the settings page.
+func SettingFormatDefaultHint() string { return In(i18n.Locale()).SettingFormatDefaultHint() }
+
+// SettingFormatDefaultHint says "Choose which formatting source to use for each language or file type."
+// in the language of msgs.
+//
+// Description of the format.default setting on the settings page.
+func (msgs Messages) SettingFormatDefaultHint() string {
+	return Catalog.Format(msgs.locale, "settingFormatDefaultHint", nil)
+}
+
+// FormatFormatterAdd says "Add"
+// in the language the app shows.
+//
+// Header button adding a custom external formatter.
+func FormatFormatterAdd() string { return In(i18n.Locale()).FormatFormatterAdd() }
+
+// FormatFormatterAdd says "Add"
+// in the language of msgs.
+//
+// Header button adding a custom external formatter.
+func (msgs Messages) FormatFormatterAdd() string {
+	return Catalog.Format(msgs.locale, "formatFormatterAdd", nil)
+}
+
+// FormatFormatterAddFromPreset says "Add from Preset"
+// in the language the app shows.
+//
+// Header button opening the formatter preset picker.
+func FormatFormatterAddFromPreset() string { return In(i18n.Locale()).FormatFormatterAddFromPreset() }
+
+// FormatFormatterAddFromPreset says "Add from Preset"
+// in the language of msgs.
+//
+// Header button opening the formatter preset picker.
+func (msgs Messages) FormatFormatterAddFromPreset() string {
+	return Catalog.Format(msgs.locale, "formatFormatterAddFromPreset", nil)
+}
+
+// FormatFormatterEmpty says "No external formatters configured. Click “Add from Preset” or “Add” to configure one."
+// in the language the app shows.
+//
+// Empty state text shown when no external formatters are configured.
+func FormatFormatterEmpty() string { return In(i18n.Locale()).FormatFormatterEmpty() }
+
+// FormatFormatterEmpty says "No external formatters configured. Click “Add from Preset” or “Add” to configure one."
+// in the language of msgs.
+//
+// Empty state text shown when no external formatters are configured.
+func (msgs Messages) FormatFormatterEmpty() string {
+	return Catalog.Format(msgs.locale, "formatFormatterEmpty", nil)
+}
+
+// FormatFormatterFound says "Found"
+// in the language the app shows.
+//
+// Status text shown when a formatter command was found on PATH or in the
+// workspace.
+func FormatFormatterFound() string { return In(i18n.Locale()).FormatFormatterFound() }
+
+// FormatFormatterFound says "Found"
+// in the language of msgs.
+//
+// Status text shown when a formatter command was found on PATH or in the
+// workspace.
+func (msgs Messages) FormatFormatterFound() string {
+	return Catalog.Format(msgs.locale, "formatFormatterFound", nil)
+}
+
+// FormatFormatterNotFound says "Command not found"
+// in the language the app shows.
+//
+// Status text shown when a formatter command could not be found.
+func FormatFormatterNotFound() string { return In(i18n.Locale()).FormatFormatterNotFound() }
+
+// FormatFormatterNotFound says "Command not found"
+// in the language of msgs.
+//
+// Status text shown when a formatter command could not be found.
+func (msgs Messages) FormatFormatterNotFound() string {
+	return Catalog.Format(msgs.locale, "formatFormatterNotFound", nil)
+}
+
+// FormatFormatterEditRow says "Edit {name}"
+// in the language the app shows.
+//
+// Accessible label for clicking a formatter row to edit it.
+func FormatFormatterEditRow(name string) string {
+	return In(i18n.Locale()).FormatFormatterEditRow(name)
+}
+
+// FormatFormatterEditRow says "Edit {name}"
+// in the language of msgs.
+//
+// Accessible label for clicking a formatter row to edit it.
+func (msgs Messages) FormatFormatterEditRow(name string) string {
+	return Catalog.Format(msgs.locale, "formatFormatterEditRow", map[string]any{"name": name})
+}
+
+// FormatFormatterEnable says "Enable {name}"
+// in the language the app shows.
+//
+// Accessible label for the switch enabling an external formatter.
+func FormatFormatterEnable(name string) string { return In(i18n.Locale()).FormatFormatterEnable(name) }
+
+// FormatFormatterEnable says "Enable {name}"
+// in the language of msgs.
+//
+// Accessible label for the switch enabling an external formatter.
+func (msgs Messages) FormatFormatterEnable(name string) string {
+	return Catalog.Format(msgs.locale, "formatFormatterEnable", map[string]any{"name": name})
+}
+
+// FormatFormatterDeleteConfirm says "Delete formatter “{name}”?"
+// in the language the app shows.
+//
+// Confirmation dialog title before deleting an external formatter.
+func FormatFormatterDeleteConfirm(name string) string {
+	return In(i18n.Locale()).FormatFormatterDeleteConfirm(name)
+}
+
+// FormatFormatterDeleteConfirm says "Delete formatter “{name}”?"
+// in the language of msgs.
+//
+// Confirmation dialog title before deleting an external formatter.
+func (msgs Messages) FormatFormatterDeleteConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "formatFormatterDeleteConfirm", map[string]any{"name": name})
+}
+
+// FormatFormatterScopeExplicitOnly says "Explicit mapping only"
+// in the language the app shows.
+//
+// Secondary label shown on a formatter row when it declares neither
+// languages nor file types.
+func FormatFormatterScopeExplicitOnly() string {
+	return In(i18n.Locale()).FormatFormatterScopeExplicitOnly()
+}
+
+// FormatFormatterScopeExplicitOnly says "Explicit mapping only"
+// in the language of msgs.
+//
+// Secondary label shown on a formatter row when it declares neither
+// languages nor file types.
+func (msgs Messages) FormatFormatterScopeExplicitOnly() string {
+	return Catalog.Format(msgs.locale, "formatFormatterScopeExplicitOnly", nil)
+}
+
+// FormatPresetPickerTitle says "Add Formatter from Preset"
+// in the language the app shows.
+//
+// Accessible dialog title for the formatter preset picker.
+func FormatPresetPickerTitle() string { return In(i18n.Locale()).FormatPresetPickerTitle() }
+
+// FormatPresetPickerTitle says "Add Formatter from Preset"
+// in the language of msgs.
+//
+// Accessible dialog title for the formatter preset picker.
+func (msgs Messages) FormatPresetPickerTitle() string {
+	return Catalog.Format(msgs.locale, "formatPresetPickerTitle", nil)
+}
+
+// FormatPresetSearchPlaceholder says "Search formatter, language, or file type…"
+// in the language the app shows.
+//
+// Placeholder of the search input in the formatter preset picker.
+func FormatPresetSearchPlaceholder() string { return In(i18n.Locale()).FormatPresetSearchPlaceholder() }
+
+// FormatPresetSearchPlaceholder says "Search formatter, language, or file type…"
+// in the language of msgs.
+//
+// Placeholder of the search input in the formatter preset picker.
+func (msgs Messages) FormatPresetSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatPresetSearchPlaceholder", nil)
+}
+
+// FormatPresetHomepage says "Website"
+// in the language the app shows.
+//
+// Link button text opening a formatter preset's homepage.
+func FormatPresetHomepage() string { return In(i18n.Locale()).FormatPresetHomepage() }
+
+// FormatPresetHomepage says "Website"
+// in the language of msgs.
+//
+// Link button text opening a formatter preset's homepage.
+func (msgs Messages) FormatPresetHomepage() string {
+	return Catalog.Format(msgs.locale, "formatPresetHomepage", nil)
+}
+
+// FormatPresetHomepageLabel says "Open {name} website"
+// in the language the app shows.
+//
+// Accessible label for the link button opening a formatter preset's
+// homepage.
+func FormatPresetHomepageLabel(name string) string {
+	return In(i18n.Locale()).FormatPresetHomepageLabel(name)
+}
+
+// FormatPresetHomepageLabel says "Open {name} website"
+// in the language of msgs.
+//
+// Accessible label for the link button opening a formatter preset's
+// homepage.
+func (msgs Messages) FormatPresetHomepageLabel(name string) string {
+	return Catalog.Format(msgs.locale, "formatPresetHomepageLabel", map[string]any{"name": name})
+}
+
+// FormatPresetNoMatch says "No matching formatter presets."
+// in the language the app shows.
+//
+// Empty state text when no formatter presets match the search query.
+func FormatPresetNoMatch() string { return In(i18n.Locale()).FormatPresetNoMatch() }
+
+// FormatPresetNoMatch says "No matching formatter presets."
+// in the language of msgs.
+//
+// Empty state text when no formatter presets match the search query.
+func (msgs Messages) FormatPresetNoMatch() string {
+	return Catalog.Format(msgs.locale, "formatPresetNoMatch", nil)
+}
+
+// FormatFormAddTitle says "Add Formatter"
+// in the language the app shows.
+//
+// Dialog title when adding a new external formatter.
+func FormatFormAddTitle() string { return In(i18n.Locale()).FormatFormAddTitle() }
+
+// FormatFormAddTitle says "Add Formatter"
+// in the language of msgs.
+//
+// Dialog title when adding a new external formatter.
+func (msgs Messages) FormatFormAddTitle() string {
+	return Catalog.Format(msgs.locale, "formatFormAddTitle", nil)
+}
+
+// FormatFormEditTitle says "Edit Formatter: {name}"
+// in the language the app shows.
+//
+// Dialog title when editing an existing external formatter.
+func FormatFormEditTitle(name string) string { return In(i18n.Locale()).FormatFormEditTitle(name) }
+
+// FormatFormEditTitle says "Edit Formatter: {name}"
+// in the language of msgs.
+//
+// Dialog title when editing an existing external formatter.
+func (msgs Messages) FormatFormEditTitle(name string) string {
+	return Catalog.Format(msgs.locale, "formatFormEditTitle", map[string]any{"name": name})
+}
+
+// FormatFormName says "Name"
+// in the language the app shows.
+//
+// Label of the formatter name field in the formatter form.
+func FormatFormName() string { return In(i18n.Locale()).FormatFormName() }
+
+// FormatFormName says "Name"
+// in the language of msgs.
+//
+// Label of the formatter name field in the formatter form.
+func (msgs Messages) FormatFormName() string {
+	return Catalog.Format(msgs.locale, "formatFormName", nil)
+}
+
+// FormatFormNamePlaceholder says "e.g. prettier"
+// in the language the app shows.
+//
+// Placeholder of the formatter name input.
+func FormatFormNamePlaceholder() string { return In(i18n.Locale()).FormatFormNamePlaceholder() }
+
+// FormatFormNamePlaceholder says "e.g. prettier"
+// in the language of msgs.
+//
+// Placeholder of the formatter name input.
+func (msgs Messages) FormatFormNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatFormNamePlaceholder", nil)
+}
+
+// FormatFormNameHint says "1–64 letters, digits, dots, underscores, or hyphens, starting with a letter or digit."
+// in the language the app shows.
+//
+// Help text below the formatter name input.
+func FormatFormNameHint() string { return In(i18n.Locale()).FormatFormNameHint() }
+
+// FormatFormNameHint says "1–64 letters, digits, dots, underscores, or hyphens, starting with a letter or digit."
+// in the language of msgs.
+//
+// Help text below the formatter name input.
+func (msgs Messages) FormatFormNameHint() string {
+	return Catalog.Format(msgs.locale, "formatFormNameHint", nil)
+}
+
+// FormatFormCommand says "Command"
+// in the language the app shows.
+//
+// Label of the command and arguments field in the formatter form.
+func FormatFormCommand() string { return In(i18n.Locale()).FormatFormCommand() }
+
+// FormatFormCommand says "Command"
+// in the language of msgs.
+//
+// Label of the command and arguments field in the formatter form.
+func (msgs Messages) FormatFormCommand() string {
+	return Catalog.Format(msgs.locale, "formatFormCommand", nil)
+}
+
+// FormatFormCommandPlaceholder says "e.g. prettier --stdin-filepath $'{file}'"
+// in the language the app shows.
+//
+// Placeholder of the command input in the formatter form.
+func FormatFormCommandPlaceholder() string { return In(i18n.Locale()).FormatFormCommandPlaceholder() }
+
+// FormatFormCommandPlaceholder says "e.g. prettier --stdin-filepath $'{file}'"
+// in the language of msgs.
+//
+// Placeholder of the command input in the formatter form.
+func (msgs Messages) FormatFormCommandPlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatFormCommandPlaceholder", nil)
+}
+
+// FormatFormCommandHint says "Executable and arguments. Placeholders: $'{file}', $'{fileBasename}', $'{fileDirname}', $'{workspaceFolder}', $'{tabS…"
+// in the language the app shows.
+//
+// Help text below the command input listing supported placeholders.
+func FormatFormCommandHint() string { return In(i18n.Locale()).FormatFormCommandHint() }
+
+// FormatFormCommandHint says "Executable and arguments. Placeholders: $'{file}', $'{fileBasename}', $'{fileDirname}', $'{workspaceFolder}', $'{tabS…"
+// in the language of msgs.
+//
+// Help text below the command input listing supported placeholders.
+func (msgs Messages) FormatFormCommandHint() string {
+	return Catalog.Format(msgs.locale, "formatFormCommandHint", nil)
+}
+
+// FormatFormLanguages says "Languages"
+// in the language the app shows.
+//
+// Label of the languages multi-value field in the formatter form.
+func FormatFormLanguages() string { return In(i18n.Locale()).FormatFormLanguages() }
+
+// FormatFormLanguages says "Languages"
+// in the language of msgs.
+//
+// Label of the languages multi-value field in the formatter form.
+func (msgs Messages) FormatFormLanguages() string {
+	return Catalog.Format(msgs.locale, "formatFormLanguages", nil)
+}
+
+// FormatFormLanguagesPlaceholder says "e.g. typescript, json, python"
+// in the language the app shows.
+//
+// Placeholder of the languages field in the formatter form.
+func FormatFormLanguagesPlaceholder() string {
+	return In(i18n.Locale()).FormatFormLanguagesPlaceholder()
+}
+
+// FormatFormLanguagesPlaceholder says "e.g. typescript, json, python"
+// in the language of msgs.
+//
+// Placeholder of the languages field in the formatter form.
+func (msgs Messages) FormatFormLanguagesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatFormLanguagesPlaceholder", nil)
+}
+
+// FormatFormLanguagesHint says "Language IDs matched automatically by this formatter."
+// in the language the app shows.
+//
+// Help text below the languages field in the formatter form.
+func FormatFormLanguagesHint() string { return In(i18n.Locale()).FormatFormLanguagesHint() }
+
+// FormatFormLanguagesHint says "Language IDs matched automatically by this formatter."
+// in the language of msgs.
+//
+// Help text below the languages field in the formatter form.
+func (msgs Messages) FormatFormLanguagesHint() string {
+	return Catalog.Format(msgs.locale, "formatFormLanguagesHint", nil)
+}
+
+// FormatFormFileTypes says "File Types"
+// in the language the app shows.
+//
+// Label of the file types multi-value field in the formatter form.
+func FormatFormFileTypes() string { return In(i18n.Locale()).FormatFormFileTypes() }
+
+// FormatFormFileTypes says "File Types"
+// in the language of msgs.
+//
+// Label of the file types multi-value field in the formatter form.
+func (msgs Messages) FormatFormFileTypes() string {
+	return Catalog.Format(msgs.locale, "formatFormFileTypes", nil)
+}
+
+// FormatFormFileTypesPlaceholder says "e.g. .ts, .json, nginx.conf"
+// in the language the app shows.
+//
+// Placeholder of the file types field in the formatter form.
+func FormatFormFileTypesPlaceholder() string {
+	return In(i18n.Locale()).FormatFormFileTypesPlaceholder()
+}
+
+// FormatFormFileTypesPlaceholder says "e.g. .ts, .json, nginx.conf"
+// in the language of msgs.
+//
+// Placeholder of the file types field in the formatter form.
+func (msgs Messages) FormatFormFileTypesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatFormFileTypesPlaceholder", nil)
+}
+
+// FormatFormFileTypesHint says "File extensions (e.g. .conf) or exact filenames (e.g. nginx.conf)."
+// in the language the app shows.
+//
+// Help text below the file types field in the formatter form.
+func FormatFormFileTypesHint() string { return In(i18n.Locale()).FormatFormFileTypesHint() }
+
+// FormatFormFileTypesHint says "File extensions (e.g. .conf) or exact filenames (e.g. nginx.conf)."
+// in the language of msgs.
+//
+// Help text below the file types field in the formatter form.
+func (msgs Messages) FormatFormFileTypesHint() string {
+	return Catalog.Format(msgs.locale, "formatFormFileTypesHint", nil)
+}
+
+// FormatFormExplicitOnlyHint says "Can only be used after being explicitly assigned in Default Formatter by Language."
+// in the language the app shows.
+//
+// Notice shown in the formatter form when both languages and file types are
+// empty.
+func FormatFormExplicitOnlyHint() string { return In(i18n.Locale()).FormatFormExplicitOnlyHint() }
+
+// FormatFormExplicitOnlyHint says "Can only be used after being explicitly assigned in Default Formatter by Language."
+// in the language of msgs.
+//
+// Notice shown in the formatter form when both languages and file types are
+// empty.
+func (msgs Messages) FormatFormExplicitOnlyHint() string {
+	return Catalog.Format(msgs.locale, "formatFormExplicitOnlyHint", nil)
+}
+
+// FormatFormInput says "Input Mode"
+// in the language the app shows.
+//
+// Label of the input mode segmented control in the formatter form.
+func FormatFormInput() string { return In(i18n.Locale()).FormatFormInput() }
+
+// FormatFormInput says "Input Mode"
+// in the language of msgs.
+//
+// Label of the input mode segmented control in the formatter form.
+func (msgs Messages) FormatFormInput() string {
+	return Catalog.Format(msgs.locale, "formatFormInput", nil)
+}
+
+// FormatFormInputStdin says "Standard Input"
+// in the language the app shows.
+//
+// Segmented control option passing buffer text over standard input.
+func FormatFormInputStdin() string { return In(i18n.Locale()).FormatFormInputStdin() }
+
+// FormatFormInputStdin says "Standard Input"
+// in the language of msgs.
+//
+// Segmented control option passing buffer text over standard input.
+func (msgs Messages) FormatFormInputStdin() string {
+	return Catalog.Format(msgs.locale, "formatFormInputStdin", nil)
+}
+
+// FormatFormInputFile says "Temporary File"
+// in the language the app shows.
+//
+// Segmented control option formatting via a temporary file.
+func FormatFormInputFile() string { return In(i18n.Locale()).FormatFormInputFile() }
+
+// FormatFormInputFile says "Temporary File"
+// in the language of msgs.
+//
+// Segmented control option formatting via a temporary file.
+func (msgs Messages) FormatFormInputFile() string {
+	return Catalog.Format(msgs.locale, "formatFormInputFile", nil)
+}
+
+// FormatFormInputHint says "Send buffer contents to stdin, or format a temporary file referenced by $'{file}'."
+// in the language the app shows.
+//
+// Help text below the input mode segmented control.
+func FormatFormInputHint() string { return In(i18n.Locale()).FormatFormInputHint() }
+
+// FormatFormInputHint says "Send buffer contents to stdin, or format a temporary file referenced by $'{file}'."
+// in the language of msgs.
+//
+// Help text below the input mode segmented control.
+func (msgs Messages) FormatFormInputHint() string {
+	return Catalog.Format(msgs.locale, "formatFormInputHint", nil)
+}
+
+// FormatFormDisabled says "Disabled"
+// in the language the app shows.
+//
+// Label of the checkbox disabling the formatter.
+func FormatFormDisabled() string { return In(i18n.Locale()).FormatFormDisabled() }
+
+// FormatFormDisabled says "Disabled"
+// in the language of msgs.
+//
+// Label of the checkbox disabling the formatter.
+func (msgs Messages) FormatFormDisabled() string {
+	return Catalog.Format(msgs.locale, "formatFormDisabled", nil)
+}
+
+// FormatFormErrNameRequired says "Enter a formatter name."
+// in the language the app shows.
+//
+// Validation error when the formatter name is empty.
+func FormatFormErrNameRequired() string { return In(i18n.Locale()).FormatFormErrNameRequired() }
+
+// FormatFormErrNameRequired says "Enter a formatter name."
+// in the language of msgs.
+//
+// Validation error when the formatter name is empty.
+func (msgs Messages) FormatFormErrNameRequired() string {
+	return Catalog.Format(msgs.locale, "formatFormErrNameRequired", nil)
+}
+
+// FormatFormErrNameReserved says "“lsp”, “off”, and “auto” are reserved names."
+// in the language the app shows.
+//
+// Validation error when the formatter name is a reserved keyword.
+func FormatFormErrNameReserved() string { return In(i18n.Locale()).FormatFormErrNameReserved() }
+
+// FormatFormErrNameReserved says "“lsp”, “off”, and “auto” are reserved names."
+// in the language of msgs.
+//
+// Validation error when the formatter name is a reserved keyword.
+func (msgs Messages) FormatFormErrNameReserved() string {
+	return Catalog.Format(msgs.locale, "formatFormErrNameReserved", nil)
+}
+
+// FormatFormErrNameInvalid says "Use 1–64 letters, digits, dots, underscores, or hyphens, starting with a letter or digit."
+// in the language the app shows.
+//
+// Validation error when the formatter name does not match the allowed
+// pattern.
+func FormatFormErrNameInvalid() string { return In(i18n.Locale()).FormatFormErrNameInvalid() }
+
+// FormatFormErrNameInvalid says "Use 1–64 letters, digits, dots, underscores, or hyphens, starting with a letter or digit."
+// in the language of msgs.
+//
+// Validation error when the formatter name does not match the allowed
+// pattern.
+func (msgs Messages) FormatFormErrNameInvalid() string {
+	return Catalog.Format(msgs.locale, "formatFormErrNameInvalid", nil)
+}
+
+// FormatFormErrNameTaken says "A formatter with this name already exists."
+// in the language the app shows.
+//
+// Validation error when another formatter already uses the entered name.
+func FormatFormErrNameTaken() string { return In(i18n.Locale()).FormatFormErrNameTaken() }
+
+// FormatFormErrNameTaken says "A formatter with this name already exists."
+// in the language of msgs.
+//
+// Validation error when another formatter already uses the entered name.
+func (msgs Messages) FormatFormErrNameTaken() string {
+	return Catalog.Format(msgs.locale, "formatFormErrNameTaken", nil)
+}
+
+// FormatFormErrCommandRequired says "Enter a command to run."
+// in the language the app shows.
+//
+// Validation error when the formatter command is empty.
+func FormatFormErrCommandRequired() string { return In(i18n.Locale()).FormatFormErrCommandRequired() }
+
+// FormatFormErrCommandRequired says "Enter a command to run."
+// in the language of msgs.
+//
+// Validation error when the formatter command is empty.
+func (msgs Messages) FormatFormErrCommandRequired() string {
+	return Catalog.Format(msgs.locale, "formatFormErrCommandRequired", nil)
+}
+
+// FormatFormErrCommandSyntax says "Command line has an unclosed quote or invalid syntax."
+// in the language the app shows.
+//
+// Validation error when the formatter command cannot be split into
+// arguments.
+func FormatFormErrCommandSyntax() string { return In(i18n.Locale()).FormatFormErrCommandSyntax() }
+
+// FormatFormErrCommandSyntax says "Command line has an unclosed quote or invalid syntax."
+// in the language of msgs.
+//
+// Validation error when the formatter command cannot be split into
+// arguments.
+func (msgs Messages) FormatFormErrCommandSyntax() string {
+	return Catalog.Format(msgs.locale, "formatFormErrCommandSyntax", nil)
+}
+
+// FormatFormErrFileTypes says "Each file type must be a filename or a single extension like .conf without path separators."
+// in the language the app shows.
+//
+// Validation error when one or more file types are invalid.
+func FormatFormErrFileTypes() string { return In(i18n.Locale()).FormatFormErrFileTypes() }
+
+// FormatFormErrFileTypes says "Each file type must be a filename or a single extension like .conf without path separators."
+// in the language of msgs.
+//
+// Validation error when one or more file types are invalid.
+func (msgs Messages) FormatFormErrFileTypes() string {
+	return Catalog.Format(msgs.locale, "formatFormErrFileTypes", nil)
+}
+
+// FormatFormErrInput says "Choose either Standard Input or Temporary File."
+// in the language the app shows.
+//
+// Validation error when the formatter input mode is invalid.
+func FormatFormErrInput() string { return In(i18n.Locale()).FormatFormErrInput() }
+
+// FormatFormErrInput says "Choose either Standard Input or Temporary File."
+// in the language of msgs.
+//
+// Validation error when the formatter input mode is invalid.
+func (msgs Messages) FormatFormErrInput() string {
+	return Catalog.Format(msgs.locale, "formatFormErrInput", nil)
+}
+
+// FormatDefaultColKey says "Language / File Type"
+// in the language the app shows.
+//
+// Column header for the language or file type key in the default formatter
+// table.
+func FormatDefaultColKey() string { return In(i18n.Locale()).FormatDefaultColKey() }
+
+// FormatDefaultColKey says "Language / File Type"
+// in the language of msgs.
+//
+// Column header for the language or file type key in the default formatter
+// table.
+func (msgs Messages) FormatDefaultColKey() string {
+	return Catalog.Format(msgs.locale, "formatDefaultColKey", nil)
+}
+
+// FormatDefaultColSources says "Available Sources"
+// in the language the app shows.
+//
+// Column header for available formatting sources in the default formatter
+// table.
+func FormatDefaultColSources() string { return In(i18n.Locale()).FormatDefaultColSources() }
+
+// FormatDefaultColSources says "Available Sources"
+// in the language of msgs.
+//
+// Column header for available formatting sources in the default formatter
+// table.
+func (msgs Messages) FormatDefaultColSources() string {
+	return Catalog.Format(msgs.locale, "formatDefaultColSources", nil)
+}
+
+// FormatDefaultColDefault says "Default"
+// in the language the app shows.
+//
+// Column header for the default formatter selector in the default formatter
+// table.
+func FormatDefaultColDefault() string { return In(i18n.Locale()).FormatDefaultColDefault() }
+
+// FormatDefaultColDefault says "Default"
+// in the language of msgs.
+//
+// Column header for the default formatter selector in the default formatter
+// table.
+func (msgs Messages) FormatDefaultColDefault() string {
+	return Catalog.Format(msgs.locale, "formatDefaultColDefault", nil)
+}
+
+// FormatDefaultLSPSupported says "LSP: {server} (supports formatting)"
+// in the language the app shows.
+//
+// Source text for a language server confirmed to support formatting.
+func FormatDefaultLSPSupported(server string) string {
+	return In(i18n.Locale()).FormatDefaultLSPSupported(server)
+}
+
+// FormatDefaultLSPSupported says "LSP: {server} (supports formatting)"
+// in the language of msgs.
+//
+// Source text for a language server confirmed to support formatting.
+func (msgs Messages) FormatDefaultLSPSupported(server string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultLSPSupported", map[string]any{"server": server})
+}
+
+// FormatDefaultLSPUnsupported says "LSP: {server} (no formatting)"
+// in the language the app shows.
+//
+// Source text for a language server confirmed not to support formatting.
+func FormatDefaultLSPUnsupported(server string) string {
+	return In(i18n.Locale()).FormatDefaultLSPUnsupported(server)
+}
+
+// FormatDefaultLSPUnsupported says "LSP: {server} (no formatting)"
+// in the language of msgs.
+//
+// Source text for a language server confirmed not to support formatting.
+func (msgs Messages) FormatDefaultLSPUnsupported(server string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultLSPUnsupported", map[string]any{"server": server})
+}
+
+// FormatDefaultLSPUnknown says "LSP: {server} (unknown)"
+// in the language the app shows.
+//
+// Source text for a language server whose formatting capability is unknown.
+func FormatDefaultLSPUnknown(server string) string {
+	return In(i18n.Locale()).FormatDefaultLSPUnknown(server)
+}
+
+// FormatDefaultLSPUnknown says "LSP: {server} (unknown)"
+// in the language of msgs.
+//
+// Source text for a language server whose formatting capability is unknown.
+func (msgs Messages) FormatDefaultLSPUnknown(server string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultLSPUnknown", map[string]any{"server": server})
+}
+
+// FormatDefaultToolsPrefix says "Tools: "
+// in the language the app shows.
+//
+// Prefix before the list of matching external formatters in the available
+// sources column.
+func FormatDefaultToolsPrefix() string { return In(i18n.Locale()).FormatDefaultToolsPrefix() }
+
+// FormatDefaultToolsPrefix says "Tools: "
+// in the language of msgs.
+//
+// Prefix before the list of matching external formatters in the available
+// sources column.
+func (msgs Messages) FormatDefaultToolsPrefix() string {
+	return Catalog.Format(msgs.locale, "formatDefaultToolsPrefix", nil)
+}
+
+// FormatDefaultToolMissing says "{name} (command not found)"
+// in the language the app shows.
+//
+// Label for a matching external formatter whose command was not found.
+func FormatDefaultToolMissing(name string) string {
+	return In(i18n.Locale()).FormatDefaultToolMissing(name)
+}
+
+// FormatDefaultToolMissing says "{name} (command not found)"
+// in the language of msgs.
+//
+// Label for a matching external formatter whose command was not found.
+func (msgs Messages) FormatDefaultToolMissing(name string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultToolMissing", map[string]any{"name": name})
+}
+
+// FormatDefaultNoSources says "No formatters available"
+// in the language the app shows.
+//
+// Source column text when neither an LSP server nor an external formatter
+// is available.
+func FormatDefaultNoSources() string { return In(i18n.Locale()).FormatDefaultNoSources() }
+
+// FormatDefaultNoSources says "No formatters available"
+// in the language of msgs.
+//
+// Source column text when neither an LSP server nor an external formatter
+// is available.
+func (msgs Messages) FormatDefaultNoSources() string {
+	return Catalog.Format(msgs.locale, "formatDefaultNoSources", nil)
+}
+
+// FormatDefaultAddToolLink says "Add formatter"
+// in the language the app shows.
+//
+// Link button in the sources column prompting the user to add an external
+// formatter.
+func FormatDefaultAddToolLink() string { return In(i18n.Locale()).FormatDefaultAddToolLink() }
+
+// FormatDefaultAddToolLink says "Add formatter"
+// in the language of msgs.
+//
+// Link button in the sources column prompting the user to add an external
+// formatter.
+func (msgs Messages) FormatDefaultAddToolLink() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAddToolLink", nil)
+}
+
+// FormatDefaultAutoTool says "Auto ({name})"
+// in the language the app shows.
+//
+// Dropdown option label for automatic selection resolving to an external
+// formatter.
+func FormatDefaultAutoTool(name string) string { return In(i18n.Locale()).FormatDefaultAutoTool(name) }
+
+// FormatDefaultAutoTool says "Auto ({name})"
+// in the language of msgs.
+//
+// Dropdown option label for automatic selection resolving to an external
+// formatter.
+func (msgs Messages) FormatDefaultAutoTool(name string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultAutoTool", map[string]any{"name": name})
+}
+
+// FormatDefaultAutoLSP says "Auto (Language Server)"
+// in the language the app shows.
+//
+// Dropdown option label for automatic selection resolving to the language
+// server.
+func FormatDefaultAutoLSP() string { return In(i18n.Locale()).FormatDefaultAutoLSP() }
+
+// FormatDefaultAutoLSP says "Auto (Language Server)"
+// in the language of msgs.
+//
+// Dropdown option label for automatic selection resolving to the language
+// server.
+func (msgs Messages) FormatDefaultAutoLSP() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAutoLSP", nil)
+}
+
+// FormatDefaultAutoNone says "Auto (No formatter)"
+// in the language the app shows.
+//
+// Dropdown option label for automatic selection when no formatter is
+// available.
+func FormatDefaultAutoNone() string { return In(i18n.Locale()).FormatDefaultAutoNone() }
+
+// FormatDefaultAutoNone says "Auto (No formatter)"
+// in the language of msgs.
+//
+// Dropdown option label for automatic selection when no formatter is
+// available.
+func (msgs Messages) FormatDefaultAutoNone() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAutoNone", nil)
+}
+
+// FormatDefaultOptionLSP says "Language Server"
+// in the language the app shows.
+//
+// Dropdown option choosing the language server as the default formatter.
+func FormatDefaultOptionLSP() string { return In(i18n.Locale()).FormatDefaultOptionLSP() }
+
+// FormatDefaultOptionLSP says "Language Server"
+// in the language of msgs.
+//
+// Dropdown option choosing the language server as the default formatter.
+func (msgs Messages) FormatDefaultOptionLSP() string {
+	return Catalog.Format(msgs.locale, "formatDefaultOptionLSP", nil)
+}
+
+// FormatDefaultOptionOff says "Off"
+// in the language the app shows.
+//
+// Dropdown option disabling formatting for a language or file type.
+func FormatDefaultOptionOff() string { return In(i18n.Locale()).FormatDefaultOptionOff() }
+
+// FormatDefaultOptionOff says "Off"
+// in the language of msgs.
+//
+// Dropdown option disabling formatting for a language or file type.
+func (msgs Messages) FormatDefaultOptionOff() string {
+	return Catalog.Format(msgs.locale, "formatDefaultOptionOff", nil)
+}
+
+// FormatDefaultSelectLabel says "Default formatter for {key}"
+// in the language the app shows.
+//
+// Accessible label for a row's default formatter dropdown.
+func FormatDefaultSelectLabel(key string) string {
+	return In(i18n.Locale()).FormatDefaultSelectLabel(key)
+}
+
+// FormatDefaultSelectLabel says "Default formatter for {key}"
+// in the language of msgs.
+//
+// Accessible label for a row's default formatter dropdown.
+func (msgs Messages) FormatDefaultSelectLabel(key string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultSelectLabel", map[string]any{"key": key})
+}
+
+// FormatDefaultBothAutoHint says "Auto prefers external formatters. You can switch to Language Server here."
+// in the language the app shows.
+//
+// Hint shown on a row that has both LSP and external formatters while set
+// to Auto.
+func FormatDefaultBothAutoHint() string { return In(i18n.Locale()).FormatDefaultBothAutoHint() }
+
+// FormatDefaultBothAutoHint says "Auto prefers external formatters. You can switch to Language Server here."
+// in the language of msgs.
+//
+// Hint shown on a row that has both LSP and external formatters while set
+// to Auto.
+func (msgs Messages) FormatDefaultBothAutoHint() string {
+	return Catalog.Format(msgs.locale, "formatDefaultBothAutoHint", nil)
+}
+
+// FormatDefaultWarnMissing says "Formatter “{name}” does not exist."
+// in the language the app shows.
+//
+// Warning text shown when format.default references an external formatter
+// that does not exist.
+func FormatDefaultWarnMissing(name string) string {
+	return In(i18n.Locale()).FormatDefaultWarnMissing(name)
+}
+
+// FormatDefaultWarnMissing says "Formatter “{name}” does not exist."
+// in the language of msgs.
+//
+// Warning text shown when format.default references an external formatter
+// that does not exist.
+func (msgs Messages) FormatDefaultWarnMissing(name string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultWarnMissing", map[string]any{"name": name})
+}
+
+// FormatDefaultWarnDisabled says "Formatter “{name}” is disabled."
+// in the language the app shows.
+//
+// Warning text shown when format.default references a disabled external
+// formatter.
+func FormatDefaultWarnDisabled(name string) string {
+	return In(i18n.Locale()).FormatDefaultWarnDisabled(name)
+}
+
+// FormatDefaultWarnDisabled says "Formatter “{name}” is disabled."
+// in the language of msgs.
+//
+// Warning text shown when format.default references a disabled external
+// formatter.
+func (msgs Messages) FormatDefaultWarnDisabled(name string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultWarnDisabled", map[string]any{"name": name})
+}
+
+// FormatDefaultWarnNoLSP says "No active language server is configured for this type."
+// in the language the app shows.
+//
+// Warning text shown when format.default is set to lsp for a row without an
+// active language server.
+func FormatDefaultWarnNoLSP() string { return In(i18n.Locale()).FormatDefaultWarnNoLSP() }
+
+// FormatDefaultWarnNoLSP says "No active language server is configured for this type."
+// in the language of msgs.
+//
+// Warning text shown when format.default is set to lsp for a row without an
+// active language server.
+func (msgs Messages) FormatDefaultWarnNoLSP() string {
+	return Catalog.Format(msgs.locale, "formatDefaultWarnNoLSP", nil)
+}
+
+// FormatDefaultWarnLSPUnsupported says "Language server “{server}” does not support formatting."
+// in the language the app shows.
+//
+// Warning text shown when format.default is set to lsp for a server known
+// not to support formatting.
+func FormatDefaultWarnLSPUnsupported(server string) string {
+	return In(i18n.Locale()).FormatDefaultWarnLSPUnsupported(server)
+}
+
+// FormatDefaultWarnLSPUnsupported says "Language server “{server}” does not support formatting."
+// in the language of msgs.
+//
+// Warning text shown when format.default is set to lsp for a server known
+// not to support formatting.
+func (msgs Messages) FormatDefaultWarnLSPUnsupported(server string) string {
+	return Catalog.Format(msgs.locale, "formatDefaultWarnLSPUnsupported", map[string]any{"server": server})
+}
+
+// FormatDefaultAddFileType says "Add File Type"
+// in the language the app shows.
+//
+// Footer button adding a custom filename or extension row to the default
+// formatter table.
+func FormatDefaultAddFileType() string { return In(i18n.Locale()).FormatDefaultAddFileType() }
+
+// FormatDefaultAddFileType says "Add File Type"
+// in the language of msgs.
+//
+// Footer button adding a custom filename or extension row to the default
+// formatter table.
+func (msgs Messages) FormatDefaultAddFileType() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAddFileType", nil)
+}
+
+// FormatDefaultAddFileTypePlaceholder says "Filename or extension, e.g. nginx.conf or .conf"
+// in the language the app shows.
+//
+// Placeholder for the inline file type input at the bottom of the default
+// formatter table.
+func FormatDefaultAddFileTypePlaceholder() string {
+	return In(i18n.Locale()).FormatDefaultAddFileTypePlaceholder()
+}
+
+// FormatDefaultAddFileTypePlaceholder says "Filename or extension, e.g. nginx.conf or .conf"
+// in the language of msgs.
+//
+// Placeholder for the inline file type input at the bottom of the default
+// formatter table.
+func (msgs Messages) FormatDefaultAddFileTypePlaceholder() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAddFileTypePlaceholder", nil)
+}
+
+// FormatDefaultAddFileTypeInputLabel says "File type"
+// in the language the app shows.
+//
+// Accessible label for the inline file type input at the bottom of the
+// default formatter table.
+func FormatDefaultAddFileTypeInputLabel() string {
+	return In(i18n.Locale()).FormatDefaultAddFileTypeInputLabel()
+}
+
+// FormatDefaultAddFileTypeInputLabel says "File type"
+// in the language of msgs.
+//
+// Accessible label for the inline file type input at the bottom of the
+// default formatter table.
+func (msgs Messages) FormatDefaultAddFileTypeInputLabel() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAddFileTypeInputLabel", nil)
+}
+
+// FormatDefaultAddFileTypeInvalid says "Enter a filename (e.g. nginx.conf) or a single extension (e.g. .conf) without path separators."
+// in the language the app shows.
+//
+// Validation error when the entered file type is invalid.
+func FormatDefaultAddFileTypeInvalid() string {
+	return In(i18n.Locale()).FormatDefaultAddFileTypeInvalid()
+}
+
+// FormatDefaultAddFileTypeInvalid says "Enter a filename (e.g. nginx.conf) or a single extension (e.g. .conf) without path separators."
+// in the language of msgs.
+//
+// Validation error when the entered file type is invalid.
+func (msgs Messages) FormatDefaultAddFileTypeInvalid() string {
+	return Catalog.Format(msgs.locale, "formatDefaultAddFileTypeInvalid", nil)
+}

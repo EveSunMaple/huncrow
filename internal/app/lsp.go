@@ -44,6 +44,13 @@ type lspState struct {
 	settingsLoaded   bool
 	hasConfiguration bool
 	restartServers   []string
+	probed           map[string]lspProbedInfo
+	observedFormat   map[string]lsp.FormatSupport
+}
+
+type lspProbedInfo struct {
+	command    []string
+	formatting bool
 }
 
 // lspInstallDialog shows installation instructions for a missing language server.
@@ -367,6 +374,7 @@ func (w *Workbench) stopLSP() {
 	w.lsp.warnings = nil
 	w.lsp.settingsLoaded, w.lsp.hasConfiguration = false, false
 	w.lsp.restartServers = nil
+	w.lsp.observedFormat = nil
 
 	for _, t := range w.tabs {
 		w.cancelTabRequests(t)
@@ -483,6 +491,9 @@ func (w *Workbench) onLSPStatus(next []lsp.ServerStatus) {
 
 	for _, st := range next {
 		prev, existed := prevByName[st.Name]
+		if st.State != lsp.Ready || (existed && prev.Restarts != st.Restarts) {
+			delete(w.lsp.observedFormat, st.Name)
+		}
 		if existed && prev.State == st.State && prev.Restarts == st.Restarts && prev.Version == st.Version && prev.Err == st.Err {
 			continue
 		}
@@ -793,4 +804,90 @@ func (w *Workbench) restartStuckLSPServer(name string) {
 func (w *Workbench) lspSpecMatches(name string, spec lsp.ServerSpec) bool {
 	i := slices.IndexFunc(w.lsp.specs, func(s lsp.ServerSpec) bool { return s.Name == name })
 	return i >= 0 && slices.Equal(w.lsp.specs[i].Command, spec.Command) && slices.Equal(w.lsp.specs[i].Env, spec.Env)
+}
+
+func (w *Workbench) lspEffectiveSpecMatches(name string, spec lsp.ServerSpec) bool {
+	specs := w.lspSpecs()
+	i := slices.IndexFunc(specs, func(s lsp.ServerSpec) bool { return s.Name == name })
+	return i >= 0 && slices.Equal(specs[i].Command, spec.Command) && slices.Equal(specs[i].Env, spec.Env)
+}
+
+func (w *Workbench) recordLSPProbe(name string, command []string, formatting bool) {
+	if name == "" || len(command) == 0 {
+		return
+	}
+	if w.lsp.probed == nil {
+		w.lsp.probed = make(map[string]lspProbedInfo)
+	}
+	w.lsp.probed[name] = lspProbedInfo{
+		command:    slices.Clone(command),
+		formatting: formatting,
+	}
+}
+
+func (w *Workbench) lspFormattingSupportFor(specs []lsp.ServerSpec) map[string]formatLSPSupport {
+	langToServer := make(map[string]string)
+	for _, spec := range specs {
+		if spec.Disabled {
+			continue
+		}
+		for _, lang := range spec.Languages {
+			if lang != "" {
+				if _, exists := langToServer[lang]; !exists {
+					langToServer[lang] = spec.Name
+				}
+			}
+		}
+	}
+
+	result := make(map[string]formatLSPSupport)
+	if w.lsp.mgr != nil {
+		for _, t := range w.tabs {
+			if !t.lspOpen || t.path == "" {
+				continue
+			}
+			serverName := langToServer[t.lspLang]
+			if serverName == "" {
+				continue
+			}
+			sup := w.lsp.mgr.FormatSupport(t.path)
+			if sup.Server && sup.Ready {
+				if w.lsp.observedFormat == nil {
+					w.lsp.observedFormat = make(map[string]lsp.FormatSupport)
+				}
+				w.lsp.observedFormat[serverName] = sup
+				if sup.Document {
+					result[serverName] = formatLSPSupported
+				} else {
+					result[serverName] = formatLSPUnsupported
+				}
+			}
+		}
+		for _, st := range w.lsp.statuses {
+			if st.State != lsp.Ready || result[st.Name] != formatLSPNone {
+				continue
+			}
+			if sup, ok := w.lsp.observedFormat[st.Name]; ok && sup.Server && sup.Ready {
+				if sup.Document {
+					result[st.Name] = formatLSPSupported
+				} else {
+					result[st.Name] = formatLSPUnsupported
+				}
+			}
+		}
+	}
+
+	for _, spec := range specs {
+		if spec.Disabled || result[spec.Name] != formatLSPNone {
+			continue
+		}
+		if probed, ok := w.lsp.probed[spec.Name]; ok && slices.Equal(probed.command, spec.Command) {
+			if probed.formatting {
+				result[spec.Name] = formatLSPSupported
+			} else {
+				result[spec.Name] = formatLSPUnsupported
+			}
+		}
+	}
+	return result
 }
