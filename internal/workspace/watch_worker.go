@@ -50,7 +50,7 @@ func (r *watchRun) reconcileDirs(active map[string]watchWorker) {
 	}
 }
 
-// listen reports whether a recursive subscription hit the adapter limit.
+// listen reports whether both recursive modes hit the adapter limit.
 func (r *watchRun) listen(ctx context.Context, dir string, recursive bool) bool {
 	options := WatchOptions{
 		Recursive: recursive,
@@ -59,13 +59,19 @@ func (r *watchRun) listen(ctx context.Context, dir string, recursive bool) bool 
 		},
 	}
 	delays := [...]time.Duration{time.Second, 2 * time.Second, 4 * time.Second}
-	for attempt := 0; ctx.Err() == nil; attempt++ {
+	attempt := 0
+	for ctx.Err() == nil {
 		read, err := r.readWatcher(ctx, dir, options)
 		if ctx.Err() != nil {
 			return false
 		}
 		if recursive && errors.Is(err, ErrWatchLimit) {
-			return true
+			if options.HintsOnly {
+				return true
+			}
+			options.HintsOnly = true
+			attempt = 0
+			continue
 		}
 		if read {
 			attempt = 0
@@ -80,6 +86,7 @@ func (r *watchRun) listen(ctx context.Context, dir string, recursive bool) bool 
 		case <-timer.C:
 		}
 		timer.Stop()
+		attempt++
 	}
 	return false
 }
@@ -114,7 +121,7 @@ func (r *watchRun) readWatcher(ctx context.Context, dir string, options WatchOpt
 	for ctx.Err() == nil {
 		events, err := watcher.Next(ctx)
 		if ctx.Err() == nil {
-			r.publish(ctx, r.w.watchChanges(dir, events))
+			r.publish(ctx, r.w.watchChanges(dir, events, options.HintsOnly))
 		}
 		if err != nil {
 			return read, err

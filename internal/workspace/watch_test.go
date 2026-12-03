@@ -80,8 +80,8 @@ func TestWatchBatches(t *testing.T) {
 			t.Fatal(err)
 		}
 		opened := <-opens
-		if opened.dir != root || !opened.options.Recursive {
-			t.Fatalf("first watch opened %q, recursive=%v", opened.dir, opened.options.Recursive)
+		if opened.dir != root || !opened.options.Recursive || opened.options.HintsOnly {
+			t.Fatalf("unexpected first watch: %+v", opened)
 		}
 		for _, dir := range []string{".git/objects", "node_modules", "a/node_modules", "build"} {
 			if !opened.options.Ignore(dir, true) || !opened.options.Ignore(dir+"/child", false) {
@@ -187,10 +187,12 @@ func TestWatchLinkPaths(t *testing.T) {
 
 		w.WatchDirs([]string{"alias/sub", "outside-link", "excluded-link"})
 		opened.watcher.replies <- watchReply{err: ErrWatchLimit}
+		hints := <-opens
+		hints.watcher.replies <- watchReply{err: ErrWatchLimit}
 		assertWatchBatch(t, <-batches, []Change{{Op: Degraded}})
 		alias := <-opens
-		if alias.dir != aliasDir || alias.options.Recursive {
-			t.Fatalf("alias watch = %q, recursive=%v", alias.dir, alias.options.Recursive)
+		if alias.dir != aliasDir || alias.options.Recursive || alias.options.HintsOnly {
+			t.Fatalf("unexpected alias watch: %+v", alias)
 		}
 		alias.watcher.replies <- watchReply{events: []WatchEvent{{Op: Modified, Path: "child"}}}
 		assertWatchBatch(t, <-batches, []Change{{Op: Modified, Path: filepath.Join(aliasDir, "child")}})
@@ -226,7 +228,7 @@ func TestWatchDegradesAndUpdatesDirs(t *testing.T) {
 		}
 		recursive := <-opens
 		synctest.Wait()
-		if !recursive.options.Recursive || len(opens) > 0 {
+		if !recursive.options.Recursive || recursive.options.HintsOnly || len(opens) > 0 {
 			t.Fatal("WatchDirs changed the recursive subscription")
 		}
 		recursive.watcher.replies <- watchReply{
@@ -234,14 +236,20 @@ func TestWatchDegradesAndUpdatesDirs(t *testing.T) {
 			err:    fmt.Errorf("limit: %w", ErrWatchLimit),
 		}
 		assertWatchBatch(t, <-batches, []Change{{Op: Created, Path: filepath.Join(root, "last")}})
-		assertWatchBatch(t, <-batches, []Change{{Op: Degraded}})
 		<-recursive.watcher.closed
+		hints := <-opens
+		if hints.dir != root || !hints.options.Recursive || !hints.options.HintsOnly {
+			t.Fatalf("unexpected hints watch: %+v", hints)
+		}
+		hints.watcher.replies <- watchReply{err: ErrWatchLimit}
+		assertWatchBatch(t, <-batches, []Change{{Op: Degraded}})
+		<-hints.watcher.closed
 
 		byDir := make(map[string]fakeWatchOpen)
 		for range 2 {
 			opened := <-opens
-			if opened.options.Recursive {
-				t.Fatal("degraded watch is recursive")
+			if opened.options.Recursive || opened.options.HintsOnly {
+				t.Fatalf("unexpected degraded options: %+v", opened.options)
 			}
 			byDir[opened.dir] = opened
 		}
@@ -257,7 +265,7 @@ func TestWatchDegradesAndUpdatesDirs(t *testing.T) {
 
 		w.WatchDirs([]string{"two", "three"})
 		three := <-opens
-		if three.dir != filepath.Join(root, "three") || three.options.Recursive {
+		if three.dir != filepath.Join(root, "three") || three.options.Recursive || three.options.HintsOnly {
 			t.Fatalf("unexpected added directory: %+v", three)
 		}
 		<-one.watcher.closed

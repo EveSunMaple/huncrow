@@ -49,6 +49,9 @@ type Watcher interface {
 // paths relative to the watched directory.
 type WatchOptions struct {
 	Recursive bool
+	// HintsOnly requests directory hints and calls Ignore only for directories.
+	// The adapter may report Removed for "." when the watched directory goes away.
+	HintsOnly bool
 	Ignore    func(rel string, isDir bool) bool
 }
 

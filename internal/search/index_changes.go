@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"errors"
+	"maps"
 	"path"
 	"path/filepath"
 	"strings"
@@ -35,11 +36,15 @@ type indexUpdate struct {
 
 func (u *indexUpdate) apply(change workspace.Change) {
 	ix := u.ix
-	if change.Op == workspace.Hint || change.Op == workspace.Degraded {
+	if change.Op == workspace.Degraded {
 		ix.dirty = true
 		return
 	}
 	rel := ix.relativePath(change.Path)
+	if change.Op == workspace.Hint {
+		u.hint(rel, change.IsDir)
+		return
+	}
 	old := ix.relativePath(change.OldPath)
 	if ix.isRuleFile(rel) || ix.isRuleFile(old) {
 		ix.dirty = true
@@ -57,6 +62,55 @@ func (u *indexUpdate) apply(change workspace.Change) {
 			ix.dirty = true
 		}
 	}
+}
+
+func (u *indexUpdate) hint(rel string, isDir bool) {
+	ix := u.ix
+	if !isDir || !validListedPath(rel) {
+		ix.dirty = true
+		return
+	}
+	if err := u.open(); err != nil {
+		ix.dirty = true
+		return
+	}
+	if exists, err := u.listing.existingDir(rel); err != nil || !exists {
+		ix.dirty = true
+		return
+	}
+	if err := u.refreshDirectory(rel); err != nil {
+		ix.dirty = true
+	}
+}
+
+func (u *indexUpdate) refreshDirectory(rel string) error {
+	ix := u.ix
+	var stale []string
+	prefix := rel + "/"
+	for file := range ix.files {
+		if file == rel || strings.HasPrefix(file, prefix) {
+			stale = append(stale, file)
+		}
+	}
+	files := make(map[string]int)
+	limit := ix.max - len(ix.files) + len(stale)
+	listing := *u.listing
+	listing.visit = func(file string) error { return addIndexedFile(files, file, limit) }
+	err := listing.walkDir(rel)
+	truncated := errors.Is(err, errIndexFull)
+	if err != nil && !truncated {
+		return err
+	}
+	for _, file := range stale {
+		delete(ix.files, file)
+	}
+	maps.Copy(ix.files, files)
+	if ix.truncated && len(files) < len(stale) {
+		// An entry omitted elsewhere may now fit.
+		ix.dirty = true
+	}
+	ix.truncated = ix.truncated || truncated
+	return nil
 }
 
 func (ix *Index) relativePath(absolute string) string {
@@ -118,10 +172,8 @@ func (u *indexUpdate) add(rel string, isDir bool) error {
 	if !validListedPath(rel) || ix.list.exclude.matchesPath(rel, isDir) {
 		return nil
 	}
-	if u.listing == nil {
-		if err := u.open(); err != nil {
-			return err
-		}
+	if err := u.open(); err != nil {
+		return err
 	}
 	if isDir {
 		exists, err := u.listing.existingDir(rel)
@@ -145,6 +197,9 @@ func (u *indexUpdate) add(rel string, isDir bool) error {
 }
 
 func (u *indexUpdate) open() error {
+	if u.listing != nil {
+		return nil
+	}
 	ix := u.ix
 	if ix.initErr != nil {
 		return ix.initErr

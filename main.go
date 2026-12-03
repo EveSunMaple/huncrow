@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -304,10 +305,18 @@ type trasher struct{}
 
 func (trasher) Trash(path string) error { return mygo.Shell.TrashItem(path) }
 
-// watchFiles watches a directory of the workspace with MyGo's file
-// watches.
+// watchFiles adapts MyGo's file watcher to a workspace subscription.
 func watchFiles(ctx context.Context, dir string, o workspace.WatchOptions) (workspace.Watcher, error) {
-	fw, err := mygo.WatchFiles(ctx, dir, mygo.FileWatchOptions{Recursive: o.Recursive, Ignore: o.Ignore})
+	opts := mygo.FileWatchOptions{
+		Recursive: o.Recursive,
+		Ignore:    o.Ignore,
+		HintsOnly: o.HintsOnly,
+	}
+	if runtime.GOOS == "windows" {
+		// Windows watches the whole tree with one handle, like macOS.
+		opts.MaxEntries = 65536
+	}
+	fw, err := mygo.WatchFiles(ctx, dir, opts)
 	if err != nil {
 		return nil, watchError(err)
 	}
@@ -343,8 +352,7 @@ var watchOps = map[mygo.FileOp]workspace.ChangeOp{
 	mygo.FileHint:   workspace.Hint,
 }
 
-// watchError is the workspace's error of a watch's: ErrWatchLimit as the
-// workspace's, which then watches the folders open in the tree.
+// watchError lets the workspace recognize MyGo's watch limit error.
 func watchError(err error) error {
 	if errors.Is(err, mygo.ErrWatchLimit) {
 		return errors.Join(workspace.ErrWatchLimit, err)

@@ -7,11 +7,15 @@ import (
 	"strings"
 )
 
-func (w *Workspace) watchChanges(dir string, events []WatchEvent) []Change {
+func (w *Workspace) watchChanges(dir string, events []WatchEvent, hintsOnly bool) []Change {
 	changes := make([]Change, 0, len(events))
 	seen := make(map[string]struct{}, len(events))
 	for i := len(events) - 1; i >= 0; i-- {
-		change, ok := w.watchChange(dir, events[i])
+		event := events[i]
+		if hintsOnly && event.Op == Removed && event.Path == "." {
+			event.Op = Hint
+		}
+		change, ok := w.watchChange(dir, event)
 		if ok {
 			if _, duplicate := seen[change.Path]; !duplicate {
 				seen[change.Path] = struct{}{}
@@ -27,11 +31,12 @@ func (w *Workspace) watchChange(dir string, event WatchEvent) (Change, bool) {
 	if event.Op < Created || event.Op > Hint {
 		return Change{}, false
 	}
-	abs, ignored, ok := w.watchEventPath(dir, event.Path, event.IsDir || event.Op == Hint)
+	isDir := event.IsDir || event.Op == Hint
+	abs, ignored, ok := w.watchEventPath(dir, event.Path, isDir)
 	if !ok {
 		return Change{}, false
 	}
-	change := Change{Path: abs, Op: event.Op, IsDir: event.IsDir}
+	change := Change{Path: abs, Op: event.Op, IsDir: isDir}
 	if event.Op != Renamed {
 		return change, !ignored
 	}

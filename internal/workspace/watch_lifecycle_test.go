@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"io"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -199,6 +200,65 @@ func TestWatchRetries(t *testing.T) {
 		if len(attempts) != 0 || calls != 4 {
 			t.Fatalf("retry count = %d, want three retries after the first attempt", calls-1)
 		}
+	})
+}
+
+func TestWatchFallsBackToRecursiveHints(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		opens := make(chan fakeWatchOpen, 4)
+		first := true
+		w, err := Open(t.TempDir(), Options{
+			Exclude: []string{"build/**"},
+			Watcher: func(_ context.Context, dir string, options WatchOptions) (Watcher, error) {
+				opened := fakeWatchOpen{dir: dir, options: options}
+				if first {
+					first = false
+					opens <- opened
+					return nil, ErrWatchLimit
+				}
+				opened.watcher = newFakeWatcher()
+				opens <- opened
+				return opened.watcher, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer w.Close()
+		w.WatchDirs([]string{"expanded"})
+		batches := make(chan []Change, 4)
+		if err := w.Watch(t.Context(), func(batch []Change) { batches <- batch }); err != nil {
+			t.Fatal(err)
+		}
+		root := w.Root()
+		snapshot := <-opens
+		if snapshot.dir != root || !snapshot.options.Recursive || snapshot.options.HintsOnly {
+			t.Fatalf("unexpected snapshot watch: %+v", snapshot)
+		}
+		hints := <-opens
+		if hints.dir != root || !hints.options.Recursive || !hints.options.HintsOnly ||
+			!hints.options.Ignore("build", true) || hints.options.Ignore("src/pkg", true) {
+			t.Fatalf("unexpected hints watch or exclusions: %+v", hints)
+		}
+		hints.watcher.replies <- watchReply{events: []WatchEvent{
+			{Op: Hint, Path: "src/pkg"},
+			{Op: Hint, Path: "build"},
+		}}
+		assertWatchBatch(t, <-batches, []Change{{Op: Hint, Path: filepath.Join(root, "src", "pkg"), IsDir: true}})
+		synctest.Wait()
+		if len(batches) > 0 || len(opens) > 0 {
+			t.Fatal("recursive hints emitted extra batches or subscribed to expanded directories")
+		}
+
+		start := time.Now()
+		hints.watcher.replies <- watchReply{err: errors.New("temporary watch failure")}
+		retried := <-opens
+		if time.Since(start) != time.Second || retried.dir != root ||
+			!retried.options.Recursive || !retried.options.HintsOnly {
+			t.Fatalf("watch retried at %v with %+v", time.Since(start), retried)
+		}
+		retried.watcher.replies <- watchReply{events: []WatchEvent{{Op: Removed, Path: ".", IsDir: true}}, err: io.EOF}
+		assertWatchBatch(t, <-batches, []Change{{Op: Hint, Path: root, IsDir: true}})
 	})
 }
 

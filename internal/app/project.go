@@ -325,6 +325,13 @@ func (w *Workbench) applyChanges(changes []workspace.Change) {
 			continue
 		case workspace.Hint:
 			dirs[ch.Path] = true
+			if w.ws != nil && ch.Path == w.ws.Root() {
+				// A hint at the root may mean the watch lost track of
+				// changes anywhere, so every folder listed may be stale.
+				for dir := range w.tree.entries {
+					dirs[dir] = true
+				}
+			}
 			for _, t := range w.tabs {
 				if inside(t.path, ch.Path) {
 					files[t.path] = true
