@@ -17,6 +17,10 @@ func compileExcludes(patterns []string) ([]excludeGlob, error) {
 	for _, pattern := range patterns {
 		for _, alternative := range expandBraces(pattern) {
 			parts := strings.Split(strings.Trim(alternative, "/"), "/")
+			// Like search globs, a pattern without a slash matches a name at any depth.
+			if !strings.Contains(strings.TrimSuffix(alternative, "/"), "/") {
+				parts = append([]string{"**"}, parts...)
+			}
 			for _, part := range parts {
 				if _, err := path.Match(part, ""); err != nil {
 					return nil, fmt.Errorf("exclude pattern %q: %w", pattern, err)

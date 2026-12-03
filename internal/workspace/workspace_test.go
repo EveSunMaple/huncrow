@@ -124,6 +124,27 @@ func TestWorkspaceListOrderAndExclude(t *testing.T) {
 	}
 }
 
+func TestWorkspaceExcludeNameAtAnyDepth(t *testing.T) {
+	w := fileWorkspace(t, workspace.Options{Exclude: []string{".DS_Store", "/top", "logs/"}})
+	for _, dir := range []string{"a/b", "a/top", "logs", "a/logs"} {
+		workspaceRequire(t, w.CreateDir(dir))
+	}
+	for _, name := range []string{".DS_Store", "a/.DS_Store", "a/b/.DS_Store", "top", "a/b/keep", "a/b/logs"} {
+		writeWorkspaceFile(t, w.Root(), name, "x")
+	}
+	for dir, want := range map[string][]string{".": {"a"}, "a": {"b", "top"}, "a/b": {"keep", "logs"}} {
+		entries, err := w.List(dir)
+		workspaceRequire(t, err)
+		var names []string
+		for _, entry := range entries {
+			names = append(names, entry.Name)
+		}
+		if !slices.Equal(names, want) {
+			t.Errorf("List(%q) = %v, want %v", dir, names, want)
+		}
+	}
+}
+
 func TestWorkspaceListSymlinks(t *testing.T) {
 	w := fileWorkspace(t, workspace.Options{Exclude: []string{"hidden", "ignored-loop", "enter/"}})
 	workspaceRequire(t, w.CreateDir("visible/sub"))
