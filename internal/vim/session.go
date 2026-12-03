@@ -22,6 +22,7 @@ type Session struct {
 	cursor        CursorState
 	charFind      CharFind
 	scrollLines   int
+	computation   uint64
 }
 
 // Status returns a snapshot with independent match and message data.
@@ -81,7 +82,13 @@ func cloneMatch(value *Match) *Match {
 }
 
 // Reset clears all state for the view.
-func (s *Session) Reset() { *s = Session{} }
+func (s *Session) Reset() { *s = Session{computation: s.computation + 1} }
+
+// CancelWork invalidates the current search or target calculation.
+func (s *Session) CancelWork() {
+	s.computation++
+	s.searching = false
+}
 
 // CancelPending clears only the unfinished Vim key sequence.
 func (s *Session) CancelPending() { s.pending = pendingCommand{} }

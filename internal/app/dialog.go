@@ -18,6 +18,7 @@ type closeRequest struct {
 	saveSession       bool
 	then              func()
 	cancel            func()
+	valid             func() bool
 	approve           func(quitApproval)
 	open              bool
 	waitSnippetsOpGen uint64
@@ -28,6 +29,8 @@ func (req *closeRequest) cancelClose() {
 		req.cancel()
 	}
 }
+
+func (req *closeRequest) canProceed() bool { return req.valid == nil || req.valid() }
 
 // askClose closes the tabs of ids and runs then, asking first when some
 // have unsaved changes.
@@ -133,6 +136,11 @@ func (w *Workbench) finalizeClose(req *draftClose) {
 // saveAndClose saves the tabs the request asks about, and closes them
 // once saved.
 func (w *Workbench) saveAndClose(req *closeRequest) {
+	if !req.canProceed() {
+		w.confirm = nil
+		req.cancelClose()
+		return
+	}
 	w.confirm, w.closing = nil, req
 	for _, id := range req.dirty {
 		if w.closing != req {
@@ -156,6 +164,11 @@ func (w *Workbench) saveAndClose(req *closeRequest) {
 func (w *Workbench) continueClose() {
 	req := w.closing
 	if req == nil {
+		return
+	}
+	if !req.canProceed() {
+		w.closing = nil
+		req.cancelClose()
 		return
 	}
 	if req.saveSession {
@@ -220,6 +233,11 @@ func (w *Workbench) canCloseImmediately() bool {
 }
 
 func (w *Workbench) discardClose(req *closeRequest) {
+	if !req.canProceed() {
+		w.confirm = nil
+		req.cancelClose()
+		return
+	}
 	if req.saveSession {
 		req.ids = w.tabIDs()
 		dirty := w.dirtyTabsForClose(req.ids, true)

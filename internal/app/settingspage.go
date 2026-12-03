@@ -331,6 +331,7 @@ func (w *Workbench) openSettingsPage() {
 	}
 	w.tabs = slices.Insert(w.tabs, at, t)
 	w.active = t.id
+	w.syncVimActivity()
 }
 
 // openKeybindings opens keybindings.json in a tab, writing an empty list

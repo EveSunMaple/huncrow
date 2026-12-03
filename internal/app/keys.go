@@ -474,6 +474,7 @@ func (w *Workbench) editorInput(ev ui.InputEvent) bool {
 // menu (suppressing MyGo's native NSMenu), keymap chords run their actions,
 // and the rest are the editor's.
 func (w *Workbench) editorInputFor(t *docTab, ev ui.InputEvent) bool {
+	w.cancelVimInput(t, ev)
 	if w.editorModifierChord(t, ev) {
 		return true
 	}

@@ -295,6 +295,7 @@ func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
 				p.preview = false
 				continue
 			}
+			p.resetVim()
 			releaseMedia(p)
 			*p = docTab{id: p.id, group: p.group, path: path, preview: true}
 			t = p

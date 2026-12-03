@@ -1,7 +1,5 @@
 package vim
 
-import "errors"
-
 const (
 	NoUndo     MessageCode = "NoUndo"
 	NoRedo     MessageCode = "NoRedo"
@@ -48,21 +46,19 @@ type Editor interface {
 // view. The caller supplies its window's register and publishes the returned
 // value after success. Other requests are handled by the view controller.
 func (s *Session) ExecuteEdit(editor Editor, req Request, reg Register) (Register, error) {
-	result, next, err := s.executeEdit(editor, req, reg)
+	return s.executeEditWithFrame(editor, editor.Read(), req, reg)
+}
+
+func (s *Session) executeEditWithFrame(editor Editor, frame Frame, req Request, reg Register) (Register, error) {
+	result, next, err := s.executeEdit(editor, frame, req, reg)
 	if err != nil {
-		message := Message{Code: EditFailed, Args: []string{err.Error()}, Severity: SeverityError}
-		var rejected *CommandError
-		if errors.As(err, &rejected) {
-			message = rejected.Message
-		}
-		s.Finish(Result{Message: message})
-		return reg, err
+		return reg, s.finishError(err, EditFailed, false)
 	}
 	s.Finish(result)
 	return next, nil
 }
 
-func (s *Session) executeEdit(editor Editor, req Request, reg Register) (Result, Register, error) {
+func (s *Session) executeEdit(editor Editor, frame Frame, req Request, reg Register) (Result, Register, error) {
 	if req.Kind == RequestAction {
 		action, err := ParseEx(req.PromptText)
 		if err != nil {
@@ -73,16 +69,21 @@ func (s *Session) executeEdit(editor Editor, req Request, reg Register) (Result,
 		}
 		req.Kind, req.History = RequestHistory, HistoryRedo
 	}
-	frame := editor.Read()
-	writes := req.Kind == RequestHistory || (req.Kind == RequestMode && req.TargetMode == Insert) ||
-		(req.Kind == RequestEdit && req.Operator != OperatorYank)
+	writes := writesEditor(req)
 	if frame.ReadOnly && writes {
 		return Result{}, reg, commandError(ReadOnly)
 	}
-	if frame.BufferID == 0 {
+	if frame.BufferID == 0 || frame.Text == nil {
 		return Result{}, reg, commandError(StaleSnapshot)
 	}
 	if req.Kind == RequestHistory {
+		current := editor.Read()
+		if current.ReadOnly {
+			return Result{}, reg, commandError(ReadOnly)
+		}
+		if !sameFrame(current, frame) {
+			return Result{}, reg, commandError(StaleSnapshot)
+		}
 		result, err := executeHistory(editor, req)
 		return result, reg, err
 	}
@@ -90,12 +91,25 @@ func (s *Session) executeEdit(editor Editor, req Request, reg Register) (Result,
 	if err != nil {
 		return Result{}, reg, err
 	}
+	return s.commitEdit(editor, frame, req, plan, reg)
+}
+
+func writesEditor(req Request) bool {
+	return req.Kind == RequestHistory || req.Kind == RequestMode && req.TargetMode == Insert ||
+		req.Kind == RequestEdit && req.Operator != OperatorYank
+}
+
+func sameFrame(a, b Frame) bool {
+	return a.BufferID != 0 && a.BufferID == b.BufferID && a.Text != nil && b.Text != nil &&
+		a.Text.Version() == b.Text.Version() && a.Primary == b.Primary && a.SelectionCount == b.SelectionCount
+}
+
+func (s *Session) commitEdit(editor Editor, frame Frame, req Request, plan EditPlan, reg Register) (Result, Register, error) {
 	current := editor.Read()
-	if current.ReadOnly && writes {
+	if current.ReadOnly && writesEditor(req) {
 		return Result{}, reg, commandError(ReadOnly)
 	}
-	if current.BufferID != frame.BufferID || current.Text == nil || current.Text.Version() != frame.Text.Version() ||
-		current.Primary != frame.Primary || current.SelectionCount != frame.SelectionCount {
+	if !sameFrame(current, frame) {
 		return Result{}, reg, commandError(StaleSnapshot)
 	}
 	result, err := applyEditPlan(editor, current, plan)

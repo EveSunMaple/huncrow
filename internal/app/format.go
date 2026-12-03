@@ -222,6 +222,9 @@ func (w *Workbench) externalFormatTask(t *docTab, c format.Candidate, req format
 func (w *Workbench) finishFormat(t *docTab, req formatRequest, result formatResult, err error, done func()) {
 	if done != nil {
 		defer done()
+		if req.buffer.Version() != req.version {
+			w.noteVimSaveEdited(req.buffer)
+		}
 	}
 	if w.shutDown || !w.hasTab(t) || t.path != req.path || t.pathGen != req.pathGen {
 		return

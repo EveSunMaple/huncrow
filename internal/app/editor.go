@@ -128,6 +128,7 @@ func (w *Workbench) loadWithEncoding(t *docTab, keep bool, enc document.Encoding
 	if playbackReload {
 		t.media.loading = true
 	} else if !keep {
+		t.resetVim()
 		t.kind = kindLoading
 	}
 	before := snapshotReload(t)
@@ -259,11 +260,13 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 		}
 		t.err = err
 		if !keep || t.st == nil {
+			t.resetVim()
 			t.kind, t.st = kindFailed, nil
 		}
 		w.logf(outputApp, true, locales.FileReadError(t.name(), err.Error()))
 		return
 	}
+	t.resetVim()
 	t.err, t.saveErr = nil, nil
 	t.enc, t.eol, t.indent, t.stamp, t.size = doc.Encoding, doc.EOL, doc.Indent, doc.Stamp, doc.Stamp.Size
 	t.savedEnc, t.savedEOL, t.metaDirty = doc.Encoding, doc.EOL, false
@@ -316,6 +319,11 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 	if keep && t.st != nil {
 		st := t.st
 		sels, y := st.Selections(), st.ScrollY()
+		for _, peer := range w.peerTabs(t) {
+			if peer.st != nil && peer.st.Buffer == st.Buffer {
+				peer.resetVim()
+			}
+		}
 		st.Buffer.Reset(doc.Text)
 		st.Buffer.SetLanguage(lang)
 		n := st.Buffer.Len()
@@ -692,6 +700,7 @@ func (w *Workbench) saved(t *docTab, result saveResult) {
 		}
 		return
 	}
+	w.noteVimSaveCompletion(t, before)
 	w.applySavedDocument(t, result)
 	if result.verifyErr != nil {
 		w.markDiskConflict(t)

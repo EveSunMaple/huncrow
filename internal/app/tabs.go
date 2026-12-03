@@ -104,6 +104,7 @@ type docTab struct {
 	hasMarkers       bool
 	err              error
 	st               *editor.State
+	vim              *vimView
 	tabHandle        ui.Handle
 	editorHandle     ui.Handle
 	editorBounds     ui.Rect
@@ -560,6 +561,7 @@ func (w *Workbench) openDocument(path string, preview bool, gi int, access docum
 		for _, t := range w.tabs {
 			t.pinEditedDiff()
 			if t.group == gi && t.preview && !t.needsClosePrompt() && w.savingTab(t) == nil && !w.tree.changingPath(t.path) {
+				t.resetVim()
 				releaseMedia(t)
 				w.cancelTabStructure(t)
 				if w.hasSurvivingPeer(t, map[int]bool{t.id: true}) {
@@ -726,6 +728,7 @@ func (w *Workbench) dropTabs(ids []int) {
 		if t.kind == kindSnippets {
 			droppedSnippets = true
 		}
+		t.resetVim()
 		releaseMedia(t)
 		w.cancelTabStructure(t)
 		if w.hasSurvivingPeer(t, closing) {

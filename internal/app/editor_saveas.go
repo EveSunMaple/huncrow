@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -15,9 +16,11 @@ import (
 
 const actionSaveAs = "file.saveAs"
 
+var errSaveAsChanged = errors.New("document changed during Save As")
+
 type saveAsJob struct {
 	tab          *docTab
-	done         func(bool)
+	done         func(error)
 	forClose     bool
 	onlyUntitled bool
 	title        string
@@ -41,16 +44,16 @@ func sameSaveAsTab(a, b *docTab) bool {
 	return a.st != nil && b.st != nil && a.st.Buffer != nil && a.st.Buffer == b.st.Buffer
 }
 
-func chainSaveDone(first, second func(bool)) func(bool) {
+func chainSaveAsDone(first, second func(error)) func(error) {
 	if first == nil {
 		return second
 	}
 	if second == nil {
 		return first
 	}
-	return func(ok bool) {
-		first(ok)
-		second(ok)
+	return func(err error) {
+		first(err)
+		second(err)
 	}
 }
 
@@ -118,12 +121,20 @@ func (w *Workbench) saveAs(t *docTab) {
 }
 
 func (w *Workbench) saveUntitled(t *docTab, forClose bool, done func(bool)) {
+	var after func(error)
+	if done != nil {
+		after = func(err error) { done(err == nil) }
+	}
+	w.saveUntitledAfter(t, forClose, after)
+}
+
+func (w *Workbench) saveUntitledAfter(t *docTab, forClose bool, done func(error)) {
 	if !t.canSaveAs() || !w.hasSaveDialog() {
 		if forClose {
 			w.abortClose(t)
 		}
 		if done != nil {
-			done(false)
+			done(context.Canceled)
 		}
 		return
 	}
@@ -140,16 +151,16 @@ func (w *Workbench) startOrQueueSaveAs(job saveAsJob) {
 	if w.savingTab(job.tab) != nil {
 		if w.saveAsCurrent != nil && sameSaveAsTab(w.saveAsCurrent.tab, job.tab) {
 			w.saveAsCurrent.forClose = w.saveAsCurrent.forClose || job.forClose
-			w.saveAsCurrent.done = chainSaveDone(w.saveAsCurrent.done, job.done)
+			w.saveAsCurrent.done = chainSaveAsDone(w.saveAsCurrent.done, job.done)
 		} else if job.done != nil {
-			job.done(false)
+			job.done(errSaveAsChanged)
 		}
 		return
 	}
 	for i := range w.saveAsQueue {
 		if sameSaveAsTab(w.saveAsQueue[i].tab, job.tab) {
 			w.saveAsQueue[i].forClose = w.saveAsQueue[i].forClose || job.forClose
-			w.saveAsQueue[i].done = chainSaveDone(w.saveAsQueue[i].done, job.done)
+			w.saveAsQueue[i].done = chainSaveAsDone(w.saveAsQueue[i].done, job.done)
 			return
 		}
 	}
@@ -169,7 +180,7 @@ func (w *Workbench) runSaveAs(job saveAsJob) {
 				w.abortClose(t)
 			}
 			if job.done != nil {
-				job.done(false)
+				job.done(context.Canceled)
 			}
 			return
 		}
@@ -202,7 +213,13 @@ func (w *Workbench) saveAsPicked(t *docTab, source reloadSnapshot, path string, 
 	}
 	if err != nil || path == "" || !w.isSameDocument(t, source) {
 		w.abortClose(t)
-		w.endSaveAs(t, false, false)
+		reason := err
+		if reason == nil && path == "" {
+			reason = context.Canceled
+		} else if reason == nil {
+			reason = errSaveAsChanged
+		}
+		w.endSaveAs(t, false, reason)
 		if err != nil {
 			w.reportSaveAsFailure(t.name(), err)
 		}
@@ -211,14 +228,14 @@ func (w *Workbench) saveAsPicked(t *docTab, source reloadSnapshot, path string, 
 	path = filepath.Clean(path)
 	if (source.path != "" && fsutil.EqualPath(path, source.path)) || w.tabForPath(path) != nil {
 		w.abortClose(t)
-		w.endSaveAs(t, false, false)
+		w.endSaveAs(t, false, document.ErrConflict)
 		w.reportSaveAsFailure(filepath.Base(path), document.ErrConflict)
 		return
 	}
 	finish := w.beginFileChange([]string{path})
 	if finish == nil {
 		w.abortClose(t)
-		w.endSaveAs(t, false, false)
+		w.endSaveAs(t, false, errSaveAsChanged)
 		return
 	}
 	ws, wsGen, wasUntitled := w.ws, w.wsGen, t.isUntitled()
@@ -251,7 +268,7 @@ func (w *Workbench) saveAsPicked(t *docTab, source reloadSnapshot, path string, 
 	}()
 }
 
-func (w *Workbench) endSaveAs(t *docTab, succeeded, clean bool) {
+func (w *Workbench) endSaveAs(t *docTab, succeeded bool, err error) {
 	recheck := t.recheck
 	done := t.finishSave()
 	var job *saveAsJob
@@ -266,7 +283,7 @@ func (w *Workbench) endSaveAs(t *docTab, succeeded, clean bool) {
 		w.cancelQueuedCloseSaveAs()
 	}
 	if job != nil && job.done != nil {
-		job.done(clean)
+		job.done(err)
 	}
 	w.pumpSaveAsQueue()
 	w.continueClose()
@@ -277,7 +294,7 @@ func (w *Workbench) endSaveAs(t *docTab, succeeded, clean bool) {
 
 func (w *Workbench) cancelQueuedCloseSaveAs() {
 	kept := w.saveAsQueue[:0]
-	var canceled []func(bool)
+	var canceled []func(error)
 	for _, q := range w.saveAsQueue {
 		if q.forClose {
 			if q.done != nil {
@@ -289,7 +306,7 @@ func (w *Workbench) cancelQueuedCloseSaveAs() {
 	}
 	w.saveAsQueue = kept
 	for _, fn := range canceled {
-		fn(false)
+		fn(context.Canceled)
 	}
 }
 
@@ -299,19 +316,23 @@ func (w *Workbench) pumpSaveAsQueue() {
 		w.saveAsQueue = w.saveAsQueue[1:]
 		if w.shutDown {
 			if next.done != nil {
-				next.done(false)
+				next.done(context.Canceled)
 			}
 			continue
 		}
 		if !w.hasTab(next.tab) || !next.tab.canSaveAs() || w.savingTab(next.tab) != nil {
 			if next.done != nil {
-				next.done(false)
+				next.done(errSaveAsChanged)
 			}
 			continue
 		}
 		if next.onlyUntitled && !next.tab.isUntitled() {
 			if next.done != nil {
-				next.done(!next.tab.dirty())
+				var err error
+				if next.tab.dirty() {
+					err = errSaveAsChanged
+				}
+				next.done(err)
 			}
 			continue
 		}
@@ -331,19 +352,23 @@ func (w *Workbench) reportSaveAsFailure(name string, err error) {
 }
 
 func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
-	succeeded, clean := false, false
-	defer func() { w.endSaveAs(t, succeeded, clean) }()
+	succeeded := false
+	saveErr := errSaveAsChanged
+	defer func() { w.endSaveAs(t, succeeded, saveErr) }()
 	if result.err != nil {
+		saveErr = result.err
 		w.abortClose(t)
 		w.reportSaveAsFailure(filepath.Base(path), result.err)
 		return
 	}
 	if result.verifyErr != nil {
+		saveErr = result.verifyErr
 		w.abortClose(t)
 		w.reportSaveAsFailure(filepath.Base(path), result.verifyErr)
 		return
 	}
 	if result.diskState != document.Unchanged {
+		saveErr = document.ErrConflict
 		w.abortClose(t)
 		w.reportSaveAsFailure(filepath.Base(path), document.ErrConflict)
 		return
@@ -352,11 +377,13 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 		return
 	}
 	if w.tabForPath(path) != nil {
+		saveErr = document.ErrConflict
 		w.abortClose(t)
 		w.toast(locales.SaveAsCopyStillOpen(filepath.Base(path)))
 		return
 	}
 	wasUntitled := t.isUntitled()
+	w.noteVimSaveCompletion(t, result.before)
 	inWorkspace := wasUntitled && result.destWS != nil && w.ws == result.destWS && w.wsGen == result.destWSGen
 	if !inWorkspace {
 		result.stamp.WorkspaceTarget = ""
@@ -433,5 +460,7 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 	w.syncOpenDocuments()
 	w.noteRecent(path)
 	succeeded = true
-	clean = !t.dirty()
+	if !t.dirty() {
+		saveErr = nil
+	}
 }

@@ -268,6 +268,9 @@ func (s *draftState) retain(keep map[*editor.Buffer]*draftState) {
 }
 
 func (w *Workbench) draftCloseChanged(req *draftClose) bool {
+	if !req.canProceed() {
+		return true
+	}
 	if req.saveSession && !slices.Equal(req.ids, w.tabIDs()) {
 		return true
 	}

@@ -236,6 +236,7 @@ const (
 	NoPreviousCharFind  MessageCode = "NoPreviousCharFind"
 	NoPreviousSearch    MessageCode = "NoPreviousSearch"
 	ReadOnly            MessageCode = "ReadOnly"
+	Suspended           MessageCode = "Suspended"
 )
 
 // Message carries a code and parameters for the host to localize.

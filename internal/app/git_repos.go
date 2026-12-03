@@ -1089,6 +1089,7 @@ func (w *Workbench) toggleGitRepoPinned() {
 // noteActiveEditorChanged records changes to the active editor tab, group, or
 // file path and schedules a debounced Git panel repository switch when needed.
 func (w *Workbench) noteActiveEditorChanged() {
+	w.syncVimActivity()
 	g := &w.git
 	t := w.activeTab()
 	tabID := 0

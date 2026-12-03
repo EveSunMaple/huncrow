@@ -335,6 +335,9 @@ func (w *Workbench) applySettings(s settings.Settings) {
 // as they build, Git, automatic updates, and the files the tree, the index and search hide,
 // which open the folder again.
 func (w *Workbench) settingsChanged(old, s settings.Settings) {
+	if s.EditorVimMode != old.EditorVimMode {
+		w.resetVimViews()
+	}
 	themeDirty := false
 	if m := modeOf(s.Theme); m != w.mode {
 		w.mode = m

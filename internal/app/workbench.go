@@ -116,6 +116,7 @@ type Workbench struct {
 	modifierChord    modifierChordState
 	modifierChordTab *docTab
 	blockClipboard   blockClipboard
+	vim              vimWindow
 
 	// settingsGen orders reloads of settings.json; watchingSettings tells
 	// that its directory is watched.
@@ -583,6 +584,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.onboardingView(c, p)
 	w.vsCodeImportDialog(c, p)
 	w.syncOpenDocuments()
+	w.syncVimFocus(c)
 	w.syncDrafts()
 	w.syncAutoSave(c)
 	w.syncSession()

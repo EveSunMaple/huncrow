@@ -255,6 +255,7 @@ func (w *Workbench) shutdown() {
 		return
 	}
 	w.shutDown = true
+	w.resetVimViews()
 	w.stopWindowCallbacks()
 	for _, t := range w.tabs {
 		releaseMedia(t)

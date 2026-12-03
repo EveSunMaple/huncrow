@@ -83,6 +83,18 @@ func targetOrigin(ctx context.Context, frame Frame, mode Mode, cursor CursorStat
 	return text, point, nil
 }
 
+// NormalCaret clamps a caret to the start of a Normal-mode grapheme.
+func NormalCaret(text Text, offset int) int {
+	offset = min(max(offset, 0), text.Len())
+	_, point, err := targetOrigin(context.Background(), Frame{Text: text, Primary: caret(offset)}, Normal, CursorState{})
+	if err != nil {
+		// Native history may restore a line with invalid UTF-8 bytes. The
+		// start remains a valid caret even when that line has no segmentation.
+		return text.LineStart(text.LineOf(offset))
+	}
+	return point.offset()
+}
+
 func newTargetText(ctx context.Context, text Text) (*targetText, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
