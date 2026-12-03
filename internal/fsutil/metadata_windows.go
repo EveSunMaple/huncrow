@@ -238,16 +238,21 @@ func copyWindowsSecurity(stage, original windows.Handle) error {
 	if err != nil {
 		return err
 	}
+	// SetSecurityInfo applies the inheritance model: it turns the original's
+	// inherited ACEs into explicit ones and keeps those the stage inherited from
+	// the private staging directory. SetKernelObjectSecurity stores the DACL and
+	// its protected/auto-inherited control bits verbatim, so the published file
+	// still inherits from its directory exactly as the original did.
+	if err := windows.SetKernelObjectSecurity(stage, windows.DACL_SECURITY_INFORMATION, sd); err != nil {
+		return err
+	}
+	flags &^= windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
 	owner, _, err := sd.Owner()
 	if err != nil {
 		return err
 	}
 	group, _, err := sd.Group()
 	if err != nil {
-		return err
-	}
-	dacl, _, err := sd.DACL()
-	if err != nil && !errors.Is(err, windows.ERROR_OBJECT_NOT_FOUND) {
 		return err
 	}
 	label, _, err := sd.SACL()
@@ -258,7 +263,7 @@ func copyWindowsSecurity(stage, original windows.Handle) error {
 		flags |= windows.LABEL_SECURITY_INFORMATION
 	}
 	return setWindowsSecurity(flags, func(flags windows.SECURITY_INFORMATION) error {
-		return windows.SetSecurityInfo(stage, windows.SE_FILE_OBJECT, flags, owner, group, dacl, label)
+		return windows.SetSecurityInfo(stage, windows.SE_FILE_OBJECT, flags, owner, group, nil, label)
 	})
 }
 
@@ -269,6 +274,9 @@ func copyWindowsSecurity(stage, original windows.Handle) error {
 // staged file keeps the current identity and still receives the DACL and label.
 func setWindowsSecurity(flags windows.SECURITY_INFORMATION, set func(windows.SECURITY_INFORMATION) error) error {
 	for {
+		if flags == 0 {
+			return nil
+		}
 		err := set(flags)
 		switch {
 		case flags&windows.OWNER_SECURITY_INFORMATION != 0 && errors.Is(err, windows.ERROR_INVALID_OWNER):

@@ -101,7 +101,12 @@ func windowsDACL(t *testing.T, path string) (string, windows.SECURITY_DESCRIPTOR
 	if err != nil {
 		t.Fatal(err)
 	}
-	return sd.String(), control
+	// Compare only the DACL; the owner and group are not part of inheritance.
+	sddl := sd.String()
+	if i := strings.Index(sddl, "D:"); i >= 0 {
+		sddl = sddl[i:]
+	}
+	return sddl, control
 }
 
 func TestSetWindowsSecurityDropsUnassignableIdentity(t *testing.T) {
