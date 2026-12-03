@@ -162,7 +162,7 @@ func testRecreate(t *testing.T, scoped bool) {
 		t.Fatalf("occupied target was not preserved: %v", err)
 	}
 	assertContents(t, path, "second")
-	if runtime.GOOS != "windows" && mustFileMode(t, path).Perm() != 0o600 {
-		t.Fatal("recreated file is not private")
+	if runtime.GOOS != "windows" && mustFileMode(t, path).Perm() != newFileMode {
+		t.Fatalf("recreated file mode = %o, want %o", mustFileMode(t, path).Perm(), newFileMode)
 	}
 }

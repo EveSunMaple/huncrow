@@ -10,7 +10,7 @@ import (
 
 func openAtomicRegular(path string) (*os.File, error) { return os.Open(path) }
 
-func createAtomicStage(dir string, _ atomicOriginal) (*os.File, func() error, error) {
+func createAtomicStage(dir string, _ atomicOriginal, _ fs.FileMode) (*os.File, func() error, error) {
 	temp, err := os.CreateTemp(dir, ".fsutil-write-*")
 	if err != nil {
 		return nil, nil, err

@@ -136,7 +136,7 @@ func (f File) Save(text string, enc Encoding, eol EOL, expect Stamp, o SaveOptio
 		return Stamp{}, err
 	}
 	written, err := fsutil.WriteRootAtomic(dir, name, data, fsutil.AtomicWriteOptions{
-		Perm: privateSaveMode, NoReplace: create,
+		Perm: newFileMode, NoReplace: create,
 		BeforeCommit: func() error {
 			if err := f.checkScopedSave(dir, name, target, info, expect, enc, o, create); err != nil {
 				return err

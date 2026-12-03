@@ -15,7 +15,7 @@ func openAtomicRegular(path string) (*os.File, error) {
 	return os.OpenFile(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK, 0)
 }
 
-func createAtomicStage(dir string, _ atomicOriginal) (*os.File, func() error, error) {
+func createAtomicStage(dir string, _ atomicOriginal, _ fs.FileMode) (*os.File, func() error, error) {
 	file, err := os.CreateTemp(dir, ".fsutil-write-*")
 	if err != nil {
 		return nil, nil, err

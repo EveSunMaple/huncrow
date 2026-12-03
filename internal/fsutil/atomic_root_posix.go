@@ -36,7 +36,7 @@ func (t rootAtomicTarget) openRegular() (*os.File, error) {
 	return os.NewFile(uintptr(fd), t.name), nil
 }
 
-func (t rootAtomicTarget) createStage(atomicOriginal) (*os.File, func() error, error) {
+func (t rootAtomicTarget) createStage(atomicOriginal, fs.FileMode) (*os.File, func() error, error) {
 	name := ".fsutil-write-" + rand.Text()
 	file, err := t.dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {

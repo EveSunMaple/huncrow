@@ -360,9 +360,9 @@ func TestSaveHonorsReadOnlySize(t *testing.T) {
 	}
 }
 
-func TestSaveRecreatesWithPrivatePermissions(t *testing.T) {
+func TestSaveRecreatesWithSharedPermissions(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("Windows private DACL is checked in the fsutil metadata test")
+		t.Skip("Windows inherited DACL is checked in the fsutil metadata test")
 	}
 	for _, force := range []bool{false, true} {
 		path := writeFixture(t, "recreated.txt", "previous")
@@ -379,8 +379,8 @@ func TestSaveRecreatesWithPrivatePermissions(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertSaved(t, path, saved, "replacement")
-		if mode := mustFileMode(t, path); mode.Perm() != 0o600 {
-			t.Errorf("mode after recreating file = %o, want 600", mode.Perm())
+		if mode := mustFileMode(t, path); mode.Perm() != newFileMode {
+			t.Errorf("mode after recreating file = %o, want %o", mode.Perm(), newFileMode)
 		}
 	}
 }

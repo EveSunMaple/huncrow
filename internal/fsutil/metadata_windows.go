@@ -26,11 +26,14 @@ func openAtomicRegular(path string) (*os.File, error) {
 	return os.NewFile(uintptr(handle), path), nil
 }
 
-func createAtomicStage(dir string, source atomicOriginal) (*os.File, func() error, error) {
-	return createWindowsAtomicStage(dir, source, nil)
+func createAtomicStage(dir string, source atomicOriginal, perm fs.FileMode) (*os.File, func() error, error) {
+	return createWindowsAtomicStage(dir, source, perm, nil)
 }
 
-func createWindowsAtomicStage(dir string, source atomicOriginal, target *rootWindowsTarget) (*os.File, func() error, error) {
+func createWindowsAtomicStage(dir string, source atomicOriginal, perm fs.FileMode, target *rootWindowsTarget) (*os.File, func() error, error) {
+	if source.file == nil && perm&0o077 != 0 {
+		return createInheritedStage(dir, target)
+	}
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
 		return nil, nil, err
@@ -49,6 +52,49 @@ func createWindowsAtomicStage(dir string, source atomicOriginal, target *rootWin
 		return nil, nil, errors.Join(err, cleanup())
 	}
 	return file, cleanup, nil
+}
+
+// createInheritedStage stages a new shared file beside its destination with the
+// default security descriptor, so it inherits the directory's ACL exactly as a
+// file created in place would. MoveFileEx keeps a file's security descriptor,
+// so a file staged in the private directory would publish an owner-only,
+// protected DACL that other accounts and sandboxed programs cannot read.
+func createInheritedStage(dir string, target *rootWindowsTarget) (*os.File, func() error, error) {
+	leaf := ".fsutil-write-" + rand.Text()
+	path := filepath.Join(dir, leaf)
+	if target != nil {
+		handle, err := openWindowsRelative(target.parent, leaf, windowsRelativeOpen{
+			access: windows.GENERIC_READ | windows.GENERIC_WRITE, disposition: windows.FILE_CREATE,
+			options: windows.FILE_NON_DIRECTORY_FILE,
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		file := os.NewFile(uintptr(handle), path)
+		cleanup := func() error {
+			if err := target.dir.Remove(leaf); !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			return nil
+		}
+		// Check the parent handle again before publishing by name, as for the
+		// private staging directory.
+		if err := requireWindowsEntry(windows.Handle(target.parent.Fd()), dir, true); err != nil {
+			return nil, nil, errors.Join(err, file.Close(), cleanup())
+		}
+		return file, cleanup, nil
+	}
+	name, err := windowsAtomicPath(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.GENERIC_WRITE,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.CREATE_NEW, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return nil, nil, &fs.PathError{Op: "open staging file", Path: path, Err: err}
+	}
+	return os.NewFile(uintptr(handle), path), func() error { return removeAtomicStage(path) }, nil
 }
 
 func privateStageDirectory(dir, sid string, target *rootWindowsTarget) (string, func() error, error) {

@@ -50,8 +50,8 @@ func (t rootWindowsTarget) openRegular() (*os.File, error) {
 	return file, nil
 }
 
-func (t rootWindowsTarget) createStage(source atomicOriginal) (*os.File, func() error, error) {
-	return createWindowsAtomicStage(filepath.Dir(string(t.pathAtomicTarget)), source, &t)
+func (t rootWindowsTarget) createStage(source atomicOriginal, perm fs.FileMode) (*os.File, func() error, error) {
+	return createWindowsAtomicStage(filepath.Dir(string(t.pathAtomicTarget)), source, perm, &t)
 }
 
 type windowsRelativeOpen struct {

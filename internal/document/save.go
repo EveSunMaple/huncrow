@@ -26,7 +26,10 @@ type SaveOptions struct {
 	SourceEncoding    Encoding // Encoding used to read the existing buffer, if known.
 }
 
-const privateSaveMode = 0o600
+// newFileMode is the mode of files created by saving. Like files created by
+// other editors, they are readable by other programs; on Windows they inherit
+// the directory's ACL. Saving an existing file keeps its own permissions.
+const newFileMode = 0o644
 
 func (o SaveOptions) createsFile(expect Stamp) bool {
 	return o.Recreate || expect == (Stamp{})
@@ -64,7 +67,7 @@ func saveEncoded(path string, data []byte, enc Encoding, expect Stamp, o SaveOpt
 		defer func() { err = errors.Join(err, unlock()) }()
 	}
 	info, err := fsutil.WriteFileAtomicChecked(destination, data, fsutil.AtomicWriteOptions{
-		Perm: privateSaveMode, NoReplace: create,
+		Perm: newFileMode, NoReplace: create,
 		BeforeCommit: func() error {
 			current, err := resolveSavePath(path, create)
 			if errors.Is(err, fs.ErrNotExist) {

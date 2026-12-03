@@ -12,6 +12,8 @@ import (
 
 // WriteFileAtomic writes and syncs a temporary file beside path before replacing
 // it. If the destination exists, its access metadata takes precedence over perm.
+// On Windows, a new file whose perm grants group or other access inherits the
+// destination directory's ACL; otherwise only the current user can access it.
 func WriteFileAtomic(path string, data []byte, perm fs.FileMode) (err error) {
 	_, err = WriteFileAtomicChecked(path, data, AtomicWriteOptions{Perm: perm})
 	return err
@@ -43,7 +45,7 @@ func WriteFileAtomicChecked(path string, data []byte, o AtomicWriteOptions) (fs.
 // operations. The target controls how names are opened and published.
 type atomicTarget interface {
 	openRegular() (*os.File, error)
-	createStage(atomicOriginal) (*os.File, func() error, error)
+	createStage(atomicOriginal, fs.FileMode) (*os.File, func() error, error)
 	stageInfo(string) (fs.FileInfo, error)
 	publish(string, AtomicWriteOptions) error
 }
@@ -96,7 +98,7 @@ func stageAndPublish(t atomicTarget, data []byte, o AtomicWriteOptions, source a
 			err = errors.Join(err, source.file.Close())
 		}
 	}()
-	temp, cleanup, err := t.createStage(source)
+	temp, cleanup, err := t.createStage(source, o.Perm.Perm())
 	if err != nil {
 		return nil, err
 	}
@@ -156,9 +158,9 @@ func (t pathAtomicTarget) openRegular() (*os.File, error) {
 	return openAtomicRegular(string(t))
 }
 
-func (t pathAtomicTarget) createStage(source atomicOriginal) (*os.File, func() error, error) {
+func (t pathAtomicTarget) createStage(source atomicOriginal, perm fs.FileMode) (*os.File, func() error, error) {
 	dir, _ := filepath.Split(string(t))
-	return createAtomicStage(dir, source)
+	return createAtomicStage(dir, source, perm)
 }
 
 func (t pathAtomicTarget) stageInfo(path string) (fs.FileInfo, error) {

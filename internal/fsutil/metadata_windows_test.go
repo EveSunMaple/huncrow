@@ -60,6 +60,50 @@ func testPreservesACLAndStream(t *testing.T, rooted bool) {
 	}
 }
 
+func TestWriteFileAtomicNewSharedFileInheritsACL(t *testing.T) {
+	for _, rooted := range []bool{false, true} {
+		dir := t.TempDir()
+		reference := filepath.Join(dir, "reference")
+		if err := os.WriteFile(reference, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "data")
+		testWriteAtomic(t, path, []byte("shared"), 0o644, rooted)
+		assertFile(t, path, "shared", 0o644)
+		assertEntries(t, dir, 2)
+
+		want, wantControl := windowsDACL(t, reference)
+		got, gotControl := windowsDACL(t, path)
+		if gotControl&windows.SE_DACL_PROTECTED != 0 || got != want || gotControl != wantControl {
+			t.Errorf("rooted=%v: DACL of new shared file = %q (control %#x), want inherited %q (control %#x)",
+				rooted, got, gotControl, want, wantControl)
+		}
+
+		// Replacing a file that inherits its DACL (for example one created from the
+		// file tree) keeps the inherited DACL instead of the private staging one.
+		testWriteAtomic(t, reference, []byte("replaced"), 0o600, rooted)
+		assertFile(t, reference, "replaced", 0o600)
+		got, gotControl = windowsDACL(t, reference)
+		if got != want || gotControl&^windows.SE_DACL_AUTO_INHERITED != wantControl&^windows.SE_DACL_AUTO_INHERITED {
+			t.Errorf("rooted=%v: DACL after replacing inherited file = %q (control %#x), want %q (control %#x)",
+				rooted, got, gotControl, want, wantControl)
+		}
+	}
+}
+
+func windowsDACL(t *testing.T, path string) (string, windows.SECURITY_DESCRIPTOR_CONTROL) {
+	t.Helper()
+	sd, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatal(err)
+	}
+	control, _, err := sd.Control()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sd.String(), control
+}
+
 func TestSetWindowsSecurityDropsUnassignableIdentity(t *testing.T) {
 	const (
 		owner = windows.OWNER_SECURITY_INFORMATION
