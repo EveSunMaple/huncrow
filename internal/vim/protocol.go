@@ -197,6 +197,7 @@ type CursorState struct {
 	Anchor, Head       int
 	PreferredColumn    int
 	HasPreferredColumn bool
+	PreferLineEnd      bool // Retain the line-end goal set by $ across vertical moves.
 }
 
 // CharFind records the last explicit f/F/t/T command. The zero value is unset.
