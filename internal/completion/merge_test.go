@@ -71,6 +71,28 @@ func TestMergeRanking(t *testing.T) {
 	}
 }
 
+func TestMergeUserSnippetPriority(t *testing.T) {
+	lsp := []Item{{Label: "fserver"}, {Label: "fshared", Detail: "server"}}
+	items := []Item{
+		{Label: "f", Source: FromKeyword},
+		{Label: "fa", Source: FromSnippet},
+		{Label: "ff", Source: FromWord},
+		{Label: "fcustom", Source: FromSnippet},
+		{Label: "fcustom", Source: FromUserSnippet, Detail: "project"},
+		{Label: "fcustom", Source: FromUserSnippet, Detail: "user"},
+		{Label: "fshared", Source: FromUserSnippet},
+		{Label: "Ffolded", Source: FromUserSnippet},
+	}
+	got := Merge("f", lsp, items, 20)
+	want := []string{"fserver", "fshared", "fcustom", "f", "fa", "ff", "Ffolded"}
+	if !slices.Equal(itemLabels(got), want) {
+		t.Fatalf("Merge = %v, want %v", itemLabels(got), want)
+	}
+	if got[1].Detail != "server" || got[2].Detail != "project" {
+		t.Errorf("same-label winners = %v, %v", got[1], got[2])
+	}
+}
+
 func TestMatchQuality(t *testing.T) {
 	for _, tt := range []struct {
 		label  string
@@ -90,8 +112,8 @@ func TestMatchQuality(t *testing.T) {
 		{"", "go", 0},
 		{"", "", exactPrefixMatch},
 	} {
-		if got := matchQuality(tt.label, tt.prefix); got != tt.want {
-			t.Errorf("matchQuality(%q, %q) = %d, want %d", tt.label, tt.prefix, got, tt.want)
+		if got := MatchQuality(tt.label, tt.prefix); got != tt.want {
+			t.Errorf("MatchQuality(%q, %q) = %d, want %d", tt.label, tt.prefix, got, tt.want)
 		}
 	}
 }

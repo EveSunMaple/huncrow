@@ -39,6 +39,7 @@ const (
 	FromKeyword
 	FromSnippet
 	FromWord
+	FromUserSnippet
 )
 
 // Item describes a completion suggestion and the text to insert.

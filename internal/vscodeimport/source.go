@@ -115,6 +115,8 @@ type Source struct {
 	themeLabel     string
 	themePath      string
 	builtinThemeID string
+	snippetsDir    string
+	snippets       []string
 	problems       []string
 }
 
@@ -123,6 +125,7 @@ type Preview struct {
 	Recent         int // Importable recent folders, up to [session.RecentLimit].
 	Settings       int
 	Keybindings    int
+	Snippets       int // Importable snippet files.
 	ThemeLabel     string
 	ThemeAvailable bool
 	Problems       []string
@@ -134,6 +137,7 @@ func (s *Source) Preview() Preview {
 		Recent:         min(len(s.recent), session.RecentLimit),
 		Settings:       s.settingsCount,
 		Keybindings:    s.bindingsCount,
+		Snippets:       len(s.snippets),
 		ThemeLabel:     s.themeLabel,
 		ThemeAvailable: s.themePath != "" || s.builtinThemeID != "",
 		Problems:       slices.Clone(s.problems),
@@ -160,6 +164,7 @@ func Read(ctx context.Context, in Install, goos string) (*Source, error) {
 	s.bindingsCount = len(bindings)
 	readRecent(ctx, s, in.UserDir, goos)
 	readTheme(ctx, s, in.ExtensionsDir)
+	readSnippets(ctx, s, in.UserDir)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

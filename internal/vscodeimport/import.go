@@ -20,10 +20,10 @@ import (
 )
 
 // Parts selects which data to import from VS Code.
-type Parts struct{ Recent, Settings, Keybindings, Theme bool }
+type Parts struct{ Recent, Settings, Keybindings, Theme, Snippets bool }
 
 // Targets identifies the files and directories that receive imported data.
-type Targets struct{ SettingsPath, KeybindingsPath, StateDir, ThemesDir string }
+type Targets struct{ SettingsPath, KeybindingsPath, StateDir, ThemesDir, SnippetsDir string }
 
 // Part identifies a selectable piece of data.
 type Part string
@@ -33,6 +33,7 @@ const (
 	PartSettings    Part = "settings"
 	PartKeybindings Part = "keybindings"
 	PartTheme       Part = "theme"
+	PartSnippets    Part = "snippets"
 )
 
 // PartError identifies which import operation failed.
@@ -50,6 +51,8 @@ type Result struct {
 	BindingsAdded   int
 	BindingsSkipped int
 	ThemeID         string
+	SnippetsAdded   int
+	SnippetsSkipped int // Files whose names already exist in the target.
 	Errors          []PartError
 }
 
@@ -69,6 +72,9 @@ func Import(ctx context.Context, src *Source, parts Parts, dst Targets, goos str
 	}
 	if parts.Keybindings && ctx.Err() == nil {
 		result.importBindings(src.rawBindings, dst.KeybindingsPath, goos)
+	}
+	if parts.Snippets && ctx.Err() == nil {
+		result.importSnippets(ctx, src, dst.SnippetsDir)
 	}
 	if (parts.Settings || parts.Theme) && ctx.Err() == nil {
 		result.importSettings(ctx, src, parts, dst, goos)

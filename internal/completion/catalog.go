@@ -45,7 +45,7 @@ func Snippets(lang string) []Snippet {
 func KeywordItems(lang, prefix string) []Item {
 	var items []Item
 	for _, keyword := range keywordsByLanguage[baseLanguage(lang)] {
-		if matchQuality(keyword, prefix) == 0 {
+		if MatchQuality(keyword, prefix) == 0 {
 			continue
 		}
 		items = append(items, Item{
@@ -63,7 +63,7 @@ func SnippetItems(lang, prefix string) []Item {
 	var items []Item
 	for _, snippet := range snippetsByLanguage[baseLanguage(lang)] {
 		// Labels begin with their trigger so Merge can use the same match.
-		if matchQuality(snippet.Label, prefix) == 0 {
+		if MatchQuality(snippet.Label, prefix) == 0 {
 			continue
 		}
 		items = append(items, Item{

@@ -32,7 +32,7 @@ func Merge(prefix string, lsp, builtin []Item, n int) []Item {
 	byLabel := make(map[string]int, capacity)
 	matches := make([]rankedItem, 0, capacity)
 	add := func(item Item) {
-		quality := matchQuality(cmp.Or(item.FilterText, item.Label), prefix)
+		quality := MatchQuality(cmp.Or(item.FilterText, item.Label), prefix)
 		if quality == 0 {
 			return
 		}
@@ -67,6 +67,8 @@ func Merge(prefix string, lsp, builtin []Item, n int) []Item {
 func sourcePriority(source Source) int {
 	switch source {
 	case FromLSP:
+		return 5
+	case FromUserSnippet:
 		return 4
 	case FromSnippet:
 		return 3
@@ -92,13 +94,23 @@ func compareItems(a, b rankedItem) int {
 	if b.Source == FromLSP {
 		return 1
 	}
+	if a.Source != b.Source {
+		if a.Source == FromUserSnippet {
+			return -1
+		}
+		if b.Source == FromUserSnippet {
+			return 1
+		}
+	}
 	if byLength := cmp.Compare(a.length, b.length); byLength != 0 {
 		return byLength
 	}
 	return strings.Compare(a.Label, b.Label)
 }
 
-func matchQuality(label, prefix string) int {
+// MatchQuality ranks label against prefix, returning zero for no match. A
+// higher score indicates a better match: exact prefix, folded prefix, then subsequence.
+func MatchQuality(label, prefix string) int {
 	if quality := prefixQuality(label, prefix); quality != 0 {
 		return quality
 	}
