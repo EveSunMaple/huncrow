@@ -21,6 +21,9 @@ type Target struct {
 	Selection Selection
 	Span      Span
 	Kind      TargetKind
+	// A span ending at EOF can cover the separator with or without including
+	// the zero-byte logical line after it.
+	includesFinalEmpty bool
 }
 
 // ResolveTarget computes a target without applying it. Frame.Primary.Head is
@@ -137,6 +140,9 @@ func resolveCommand(text *targetText, origin targetPoint, req Request, cursor Cu
 		target.Span.End = end.offset()
 		return target, nil
 	}
+	if req.Kind == RequestEdit && req.Edit != EditNone && req.Motion == MotionNone {
+		return caretTarget(origin.offset()), nil
+	}
 	return text.resolveMotion(origin, req, cursor)
 }
 
@@ -189,5 +195,8 @@ func (text *targetText) visualSelection(mode Mode, cursor CursorState, start, en
 	if backward {
 		selection.Anchor, selection.Head = selection.Head, selection.Anchor
 	}
-	return Target{Cursor: cursor, Selection: selection, Span: span, Kind: kind}
+	return Target{
+		Cursor: cursor, Selection: selection, Span: span, Kind: kind,
+		includesFinalEmpty: end.Start == text.Len() && text.LineStart(end.line) == text.Len(),
+	}
 }

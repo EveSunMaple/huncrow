@@ -19,8 +19,13 @@ type Selection struct{ Anchor, Head int }
 // Span holds an ordered, half-open byte range.
 type Span struct{ Start, End int }
 
-// Frame is one read of the view's text, selections and Vim write permission.
+// BufferID identifies a buffer instance for the lifetime of its snapshots.
+// The zero value means that no buffer identity was supplied.
+type BufferID uint64
+
+// Frame is one read of the view's buffer, text, selections and Vim write permission.
 type Frame struct {
+	BufferID       BufferID
 	Text           Text
 	Primary        Selection
 	SelectionCount int

@@ -28,7 +28,7 @@ func (text *targetText) resolveMotion(origin targetPoint, req Request, cursor Cu
 		return visualTarget(text, req.Mode, target.Cursor, head)
 	}
 	if req.Operator != OperatorNone {
-		target.Span, target.Kind = text.operatorSpan(origin, dest, req)
+		target.Span, target.Kind, target.includesFinalEmpty = text.operatorSpan(origin, dest, req)
 	}
 	return target, nil
 }
@@ -63,6 +63,9 @@ func (text *targetText) motionPoint(origin targetPoint, req Request, distance mo
 func (text *targetText) lineMotion(origin targetPoint, req Request, distance motionDistance) (targetPoint, error) {
 	number := origin.line.number
 	last := text.LineCount() - 1
+	if req.Mode == Normal && req.Operator != OperatorNone {
+		last = text.lastNormalEditLine(number)
+	}
 	switch req.Motion {
 	case MotionDown:
 		if number == last && req.Operator != OperatorNone {
@@ -111,30 +114,40 @@ func (text *targetText) lineMotion(origin targetPoint, req Request, distance mot
 	}
 }
 
-func (text *targetText) operatorSpan(origin, dest targetPoint, req Request) (Span, TargetKind) {
+// From a real line, a normal line edit stops before the zero-byte line after
+// a terminal LF. The editor can still address that line explicitly.
+func (text *targetText) lastNormalEditLine(origin int) int {
+	last := text.LineCount() - 1
+	if origin < last && text.LineStart(last) == text.Len() {
+		return last - 1
+	}
+	return last
+}
+
+func (text *targetText) operatorSpan(origin, dest targetPoint, req Request) (Span, TargetKind, bool) {
 	start, end := origin, dest
 	if dest.offset() < origin.offset() {
 		start, end = dest, origin
 	}
 	switch req.Motion {
 	case MotionUp, MotionDown, MotionFirstLine, MotionLastLine, MotionWholeLine:
-		return text.lineSpan(start.line.number, end.line.number), Linewise
+		return text.lineOperatorSpan(start.line.number, end.line.number)
 	}
 	inclusive := inclusiveMotion(origin, req)
 	// A final w step from an empty line takes its separator only linewise.
 	if req.Motion == MotionWord && !inclusive && end.line.count() == 0 {
 		if start.index <= start.line.firstNonBlank().index {
-			return text.lineSpan(start.line.number, end.line.number), Linewise
+			return text.lineOperatorSpan(start.line.number, end.line.number)
 		}
-		return Span{start.offset(), end.offset()}, Characterwise
+		return Span{start.offset(), end.offset()}, Characterwise, false
 	}
 	if start.line.number != end.line.number && !inclusive && end.index == 0 {
 		// Vim's exclusive motion ends on the previous line in this case.
 		last := end.line.number - 1
 		if start.index <= start.line.firstNonBlank().index {
-			return text.lineSpan(start.line.number, last), Linewise
+			return text.lineOperatorSpan(start.line.number, last)
 		}
-		return Span{start.offset(), text.LineEnd(last)}, Characterwise
+		return Span{start.offset(), text.LineEnd(last)}, Characterwise, false
 	}
 	if inclusive {
 		end = end.after()
@@ -142,9 +155,13 @@ func (text *targetText) operatorSpan(origin, dest targetPoint, req Request) (Spa
 	// Vim's d-special absorbs the remaining blanks and separator for deletes.
 	if req.Operator == OperatorDelete && start.line.number != end.line.number &&
 		start.index <= start.line.firstNonBlank().index && end.skipIndent().index == end.line.count() {
-		return text.lineSpan(start.line.number, end.line.number), Linewise
+		return text.lineOperatorSpan(start.line.number, end.line.number)
 	}
-	return Span{Start: start.offset(), End: end.offset()}, Characterwise
+	return Span{Start: start.offset(), End: end.offset()}, Characterwise, false
+}
+
+func (text *targetText) lineOperatorSpan(first, last int) (Span, TargetKind, bool) {
+	return text.lineSpan(first, last), Linewise, text.LineStart(last) == text.Len()
 }
 
 func inclusiveMotion(origin targetPoint, req Request) bool {
