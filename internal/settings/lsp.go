@@ -124,11 +124,8 @@ func (s LSPServer) Validate() (field string, err error) {
 	if slices.Contains(s.Command, "") {
 		return "command", errors.New("expected non-empty command arguments")
 	}
-	for _, fileType := range s.FileTypes {
-		if strings.TrimSpace(fileType) == "" || strings.ContainsAny(fileType, "/\\\x00") ||
-			strings.HasPrefix(fileType, ".") && (strings.TrimSpace(fileType[1:]) == "" || strings.ContainsRune(fileType[1:], '.')) {
-			return "fileTypes", fmt.Errorf("expected a filename or single extension, got %q", fileType)
-		}
+	if err := validateFileTypes(s.FileTypes); err != nil {
+		return "fileTypes", err
 	}
 	if err := validateTerminalEnv(s.Env, nil); err != nil {
 		return "env", err
@@ -146,6 +143,16 @@ func (s LSPServer) Validate() (field string, err error) {
 		}
 	}
 	return "", nil
+}
+
+func validateFileTypes(fileTypes []string) error {
+	for _, fileType := range fileTypes {
+		if strings.TrimSpace(fileType) == "" || strings.ContainsAny(fileType, "/\\\x00") ||
+			strings.HasPrefix(fileType, ".") && (strings.TrimSpace(fileType[1:]) == "" || strings.ContainsRune(fileType[1:], '.')) {
+			return fmt.Errorf("expected a filename or single extension, got %q", fileType)
+		}
+	}
+	return nil
 }
 
 func validateLSPServers(value map[string]LSPServer, _ []byte) error {

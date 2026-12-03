@@ -25,8 +25,10 @@ func (file document) editCommentedSetting(property property, value json.RawMessa
 	if property.value[0] == '{' {
 		var equivalent func([]byte, []byte) bool
 		switch property.key {
-		case colorCustomizationsKey, gitHostingKindKey:
+		case colorCustomizationsKey, gitHostingKindKey, formatDefaultKey:
 			equivalent = equivalentString
+		case formatFormattersKey:
+			equivalent = equivalentFormatter
 		case lspServersKey:
 			equivalent = equivalentLSPServer
 		case aiAgentsKey:

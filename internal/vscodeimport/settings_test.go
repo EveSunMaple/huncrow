@@ -23,6 +23,7 @@ func TestMapSettingsFields(t *testing.T) {
 		"editor.cursorStyle": "block-outline",
 		"editor.guides.indentation": false,
 		"editor.scrollBeyondLastLine": false,
+		"editor.formatOnSave": true,
 		"files.encoding": "utf8bom",
 		"files.eol": "\r\n",
 		"files.trimTrailingWhitespace": true,
@@ -41,8 +42,8 @@ func TestMapSettingsFields(t *testing.T) {
 	current := settings.Defaults()
 	current.FilesExclude = []string{".user", ".dup", ".dup"}
 	mapped := mapSettings(raw, "linux")
-	if len(mapped) != 26 {
-		t.Fatalf("mapped %d values, want 26", len(mapped))
+	if len(mapped) != 27 {
+		t.Fatalf("mapped %d values, want 27", len(mapped))
 	}
 	for _, entry := range mapped {
 		if !entry.apply(&current) || entry.apply(&current) {
@@ -62,6 +63,7 @@ func TestMapSettingsFields(t *testing.T) {
 	want.EditorCursorShape = "block"
 	want.EditorIndentGuides = false
 	want.EditorScrollPastEnd = false
+	want.EditorFormatOnSave = true
 	want.FilesEncoding = "utf-8-bom"
 	want.FilesEOL = "crlf"
 	want.FilesTrimTrailing = true
@@ -157,6 +159,8 @@ func TestMapSettingsInvalid(t *testing.T) {
 		{"editor.cursorStyle", `"circle"`},
 		{"editor.guides.indentation", `[]`},
 		{"editor.scrollBeyondLastLine", `1`},
+		{"editor.formatOnSave", `"true"`},
+		{"editor.formatOnSave", `null`},
 		{"files.encoding", `"windows1252"`},
 		{"files.eol", `"\r"`},
 		{"files.trimTrailingWhitespace", `0`},
@@ -204,6 +208,18 @@ func TestMapSettingsInvalid(t *testing.T) {
 				t.Errorf("mapped %s: %s", tc.key, tc.raw)
 			}
 		})
+	}
+}
+
+func TestMapSettingsDisablesFormatOnSave(t *testing.T) {
+	raw := decodeImportSettings(t, `{"editor.formatOnSave": false}`)
+	mapped := mapSettings(raw, "linux")
+	if len(mapped) != 1 || mapped[0].key != "editor.formatOnSave" {
+		t.Fatalf("mapped %v, want editor.formatOnSave", mapped)
+	}
+	current := settings.Settings{EditorFormatOnSave: true}
+	if !mapped[0].apply(&current) || current.EditorFormatOnSave || mapped[0].apply(&current) {
+		t.Fatal("editor.formatOnSave must be disabled on first apply only")
 	}
 }
 

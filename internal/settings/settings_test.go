@@ -17,7 +17,9 @@ func TestDefaultsAndKeys(t *testing.T) {
 		`editor.detectIndentation=true`, `editor.wordWrap=false`,
 		`editor.lineNumbers=true`, `editor.selectionMode="line"`, `editor.wordWrapColumn=0`,
 		`editor.renderWhitespace="selection"`, `editor.cursorShape="bar"`, `editor.indentGuides=true`, `editor.scrollPastEnd=true`,
-		`editor.minimap=true`, `editor.diffOverview=true`, `editor.mouseWheelZoom=true`, `files.encoding="utf-8"`, `files.eol="auto"`, `files.trimTrailingWhitespace=false`,
+		`editor.minimap=true`, `editor.diffOverview=true`, `editor.mouseWheelZoom=true`,
+		`editor.formatOnSave=false`, `format.formatters={}`, `format.default={}`,
+		`files.encoding="utf-8"`, `files.eol="auto"`, `files.trimTrailingWhitespace=false`,
 		`files.insertFinalNewline=false`, `files.autoSave="off"`, `files.autoSaveDelay=1000`,
 		`files.exclude=[".git",".DS_Store","Thumbs.db"]`, `search.exclude=["**/node_modules","**/dist","**/build"]`,
 		`search.useIgnoreFiles=true`, `git.path=""`, `git.autofetch=false`, `git.autofetchPeriod=180`,
@@ -78,11 +80,16 @@ func TestDefaultsAndKeys(t *testing.T) {
 	settings.FilesExclude[0] = "mutated"
 	settings.SearchExclude[0] = "mutated"
 	settings.LSPServers["go"] = LSPServer{Command: []string{"gopls"}}
+	settings.FormatFormatters["fmt"] = Formatter{Command: []string{"fmt"}}
+	settings.FormatDefault["go"] = "fmt"
 	settings.ColorCustomizations["editor.background"] = "#123456"
 	settings.TerminalEnv["PATH"] = "changed"
 	settings.GitHostingKind["git.example"] = "gitea"
 	if defaults := Defaults(); defaults.FilesExclude[0] != ".git" || defaults.SearchExclude[0] != "**/node_modules" || len(defaults.LSPServers) != 0 || len(defaults.ColorCustomizations) != 0 || len(defaults.TerminalEnv) != 0 || len(defaults.GitHostingKind) != 0 {
 		t.Fatalf("Defaults returned shared data: %+v", defaults)
+	}
+	if defaults := Defaults(); len(defaults.FormatFormatters) != 0 || len(defaults.FormatDefault) != 0 {
+		t.Fatalf("Defaults returned shared formatter maps: %v, %v", defaults.FormatFormatters, defaults.FormatDefault)
 	}
 }
 

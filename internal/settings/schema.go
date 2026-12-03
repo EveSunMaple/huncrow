@@ -14,6 +14,9 @@ const (
 	colorThemeKey              = "workbench.colorTheme"
 	colorCustomizationsKey     = "workbench.colorCustomizations"
 	gitHostingKindKey          = "git.hostingKind"
+	editorFormatOnSaveKey      = "editor.formatOnSave"
+	formatFormattersKey        = "format.formatters"
+	formatDefaultKey           = "format.default"
 	lspServersKey              = "lsp.servers"
 	aiEnabledKey               = "ai.enabled"
 	aiDefaultAgentKey          = "ai.defaultAgent"
@@ -55,6 +58,9 @@ var fields = [...]settingField{
 	field("editor.minimap", func(s *Settings) *bool { return &s.EditorMinimap }, nil),
 	field("editor.diffOverview", func(s *Settings) *bool { return &s.EditorDiffOverview }, nil),
 	field("editor.mouseWheelZoom", func(s *Settings) *bool { return &s.EditorMouseWheelZoom }, nil),
+	field(editorFormatOnSaveKey, func(s *Settings) *bool { return &s.EditorFormatOnSave }, nil),
+	field(formatFormattersKey, func(s *Settings) *map[string]Formatter { return &s.FormatFormatters }, validateFormatters),
+	field(formatDefaultKey, func(s *Settings) *map[string]string { return &s.FormatDefault }, validateFormatDefault),
 	enumField("files.encoding", func(s *Settings) *string { return &s.FilesEncoding }, "utf-8", "utf-8-bom", "utf-16le", "utf-16be", "gbk", "gb18030", "big5", "shift_jis", "latin1"),
 	enumField("files.eol", func(s *Settings) *string { return &s.FilesEOL }, "auto", "lf", "crlf"),
 	field("files.trimTrailingWhitespace", func(s *Settings) *bool { return &s.FilesTrimTrailing }, nil),
@@ -160,6 +166,10 @@ func normalizeCollections(value any) any {
 	case map[string]string:
 		if value == nil {
 			return map[string]string{}
+		}
+	case map[string]Formatter:
+		if value == nil {
+			return map[string]Formatter{}
 		}
 	case map[string]LSPServer:
 		if value == nil {

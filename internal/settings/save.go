@@ -113,7 +113,8 @@ func (file document) editDocument(values map[string]json.RawMessage) ([]byte, bo
 		property := &file.properties[i]
 		field, known := fieldsByKey[property.key]
 		value := values[property.key]
-		if known && value == nil && keepDefaults && !isColorSetting(property.key) && equivalentValue(property.value, field, defaultJSON(field, &defaults)) {
+		keepDefault := isFormatSetting(property.key) || keepDefaults && !isColorSetting(property.key)
+		if known && value == nil && keepDefault && equivalentValue(property.value, field, defaultJSON(field, &defaults)) {
 			lastRemaining = property
 			continue
 		}
@@ -151,6 +152,9 @@ func (file document) editDocument(values map[string]json.RawMessage) ([]byte, bo
 func (file document) editProperty(property property, field settingField, value json.RawMessage) ([]textEdit, bool) {
 	if value != nil && equivalentValue(property.value, field, value) {
 		return nil, true
+	}
+	if isFormatSetting(property.key) {
+		return file.editCommentedSetting(property, value)
 	}
 	switch property.key {
 	case colorThemeKey, colorCustomizationsKey, gitHostingKindKey, lspServersKey, aiEnabledKey, aiDefaultAgentKey, aiAgentsKey:

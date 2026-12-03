@@ -66,6 +66,9 @@ type Settings struct {
 	EditorMinimap          bool
 	EditorDiffOverview     bool
 	EditorMouseWheelZoom   bool
+	EditorFormatOnSave     bool
+	FormatFormatters       map[string]Formatter
+	FormatDefault          map[string]string
 	FilesEncoding          string
 	FilesEOL               string
 	FilesTrimTrailing      bool
@@ -127,6 +130,8 @@ func Defaults() Settings {
 		EditorMinimap:          true,
 		EditorDiffOverview:     true,
 		EditorMouseWheelZoom:   true,
+		FormatFormatters:       map[string]Formatter{},
+		FormatDefault:          map[string]string{},
 		FilesEncoding:          "utf-8",
 		FilesEOL:               "auto",
 		FilesAutoSave:          "off",
@@ -162,6 +167,11 @@ func Defaults() Settings {
 // Clone returns an independent copy of the snapshot and its mutable fields.
 func (s Settings) Clone() Settings {
 	s.ColorCustomizations = maps.Clone(s.ColorCustomizations)
+	s.FormatDefault = maps.Clone(s.FormatDefault)
+	s.FormatFormatters = maps.Clone(s.FormatFormatters)
+	for name, formatter := range s.FormatFormatters {
+		s.FormatFormatters[name] = formatter.Clone()
+	}
 	s.FilesExclude = slices.Clone(s.FilesExclude)
 	s.SearchExclude = slices.Clone(s.SearchExclude)
 	s.GitIgnoredRepositories = slices.Clone(s.GitIgnoredRepositories)

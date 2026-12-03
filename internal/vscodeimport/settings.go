@@ -39,6 +39,7 @@ var settingMappings = [...]settingMapping{
 	{"editor.minimap.enabled", "editor.minimap", replaceSetting(func(s *settings.Settings) *bool { return &s.EditorMinimap }, decodeSetting[bool])},
 	{"diffEditor.renderOverviewRuler", "editor.diffOverview", replaceSetting(func(s *settings.Settings) *bool { return &s.EditorDiffOverview }, decodeSetting[bool])},
 	{"editor.mouseWheelZoom", "editor.mouseWheelZoom", replaceSetting(func(s *settings.Settings) *bool { return &s.EditorMouseWheelZoom }, decodeSetting[bool])},
+	{"editor.formatOnSave", "editor.formatOnSave", replaceSetting(func(s *settings.Settings) *bool { return &s.EditorFormatOnSave }, decodeSetting[bool])},
 	{"files.encoding", "files.encoding", replaceSetting(func(s *settings.Settings) *string { return &s.FilesEncoding }, translatedString(map[string]string{
 		"utf8": "utf-8", "utf8bom": "utf-8-bom", "utf16le": "utf-16le", "utf16be": "utf-16be",
 		"gbk": "gbk", "gb18030": "gb18030", "big5hkscs": "big5", "big5": "big5", "shiftjis": "shift_jis", "iso88591": "latin1",
