@@ -67,6 +67,7 @@ type Settings struct {
 	EditorDiffOverview     bool
 	EditorMouseWheelZoom   bool
 	EditorFormatOnSave     bool
+	EditorBuiltinSnippets  bool
 	FormatFormatters       map[string]Formatter
 	FormatDefault          map[string]string
 	FilesEncoding          string
@@ -131,6 +132,7 @@ func Defaults() Settings {
 		EditorMinimap:          true,
 		EditorDiffOverview:     true,
 		EditorMouseWheelZoom:   true,
+		EditorBuiltinSnippets:  true,
 		FormatFormatters:       map[string]Formatter{},
 		FormatDefault:          map[string]string{},
 		FilesEncoding:          "utf-8",

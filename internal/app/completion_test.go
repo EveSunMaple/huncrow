@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/Licoy/huncrow/internal/completion"
+	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/lsp"
 )
 
@@ -327,5 +328,90 @@ func TestCompletionFollowAction(t *testing.T) {
 					tc.text, tc.caret, tc.anchor, tc.menuPrefix, tc.triggered, gotAction, gotPrefix, tc.wantAction, tc.wantPrefix)
 			}
 		})
+	}
+}
+
+func TestCompletionMetaKeySeparatesLSPAndSnippets(t *testing.T) {
+	const text = "func"
+	req := editor.CompletionRequest{Offset: len(text), Prefix: "func", Explicit: true}
+
+	lspRaw := []lsp.CompletionItem{
+		{Label: "func", Detail: "", Kind: int(completion.KindKeyword), InsertText: "func"},
+		{Label: "funcInterface", Detail: "interface", Kind: int(completion.KindInterface), InsertText: "funcInterface"},
+	}
+	builtin := []completion.Item{
+		{
+			Label:   "func",
+			Detail:  "User Func",
+			Kind:    completion.KindSnippet,
+			Insert:  "func ${1:name}() {\n\t$0\n}",
+			Snippet: true,
+			Source:  completion.FromUserSnippet,
+		},
+		{
+			Label:   "func",
+			Detail:  "func declaration",
+			Kind:    completion.KindSnippet,
+			Insert:  "func ${1:name}($2) $3 {\n\t$0\n}",
+			Snippet: true,
+			Source:  completion.FromSnippet,
+		},
+	}
+
+	_, items, meta := mergeCompletions("go", text, req, lspRaw, builtin, completionLimit)
+
+	var foundLSP, foundUserSnip, foundBuiltinSnip, foundInterface bool
+	for _, it := range items {
+		m, ok := meta[completionMetaKeyFor(it)]
+		if !ok {
+			t.Fatalf("missing completion metadata for item %+v", it)
+		}
+		resolvedKind := resolveCompletionKind(it, meta)
+		icon := completionKindIcon(resolvedKind)
+		switch {
+		case it.Label == "func" && m.source == completion.FromLSP:
+			foundLSP = true
+			if resolvedKind != completion.KindKeyword || icon != icons.KindKeyword {
+				t.Fatalf("LSP 'func' kind=%v icon=%p, want KindKeyword / icons.KindKeyword", resolvedKind, icon)
+			}
+		case it.Label == "func" && m.source == completion.FromUserSnippet:
+			foundUserSnip = true
+			if it.Detail != "User Func" || resolvedKind != completion.KindSnippet || icon != icons.KindSnippet {
+				t.Fatalf("user snippet 'func' detail=%q kind=%v icon=%p, want User Func / KindSnippet / icons.KindSnippet", it.Detail, resolvedKind, icon)
+			}
+		case it.Label == "func" && m.source == completion.FromSnippet:
+			foundBuiltinSnip = true
+			if it.Detail != "func declaration" || resolvedKind != completion.KindSnippet || icon != icons.KindSnippet {
+				t.Fatalf("built-in snippet 'func' detail=%q kind=%v icon=%p, want func declaration / KindSnippet / icons.KindSnippet", it.Detail, resolvedKind, icon)
+			}
+		case it.Label == "funcInterface":
+			foundInterface = true
+			if resolvedKind != completion.KindInterface || icon != icons.KindInterface {
+				t.Fatalf("LSP interface kind=%v icon=%p, want KindInterface / icons.KindInterface", resolvedKind, icon)
+			}
+		}
+	}
+	if !foundLSP || !foundUserSnip || !foundBuiltinSnip || !foundInterface {
+		t.Fatalf("missing expected completion items: lsp=%t userSnip=%t builtinSnip=%t iface=%t (items=%+v)",
+			foundLSP, foundUserSnip, foundBuiltinSnip, foundInterface, items)
+	}
+
+	// Even when an LSP keyword and a user snippet happen to share the exact same Label and Detail,
+	// metadata keys still separate them by editor.CompletionKind so icons stay distinct.
+	sameDetailLSP := []lsp.CompletionItem{
+		{Label: "func", Detail: "func", Kind: int(completion.KindKeyword), InsertText: "func"},
+	}
+	sameDetailSnip := []completion.Item{
+		{Label: "func", Detail: "func", Kind: completion.KindSnippet, Insert: "func $1() {}", Snippet: true, Source: completion.FromUserSnippet},
+	}
+	_, sameItems, sameMeta := mergeCompletions("go", text, req, sameDetailLSP, sameDetailSnip, completionLimit)
+	if len(sameItems) != 2 {
+		t.Fatalf("same Label+Detail LSP & user snippet items = %+v, want 2 items", sameItems)
+	}
+	if got := completionKindIcon(resolveCompletionKind(sameItems[0], sameMeta)); got != icons.KindKeyword {
+		t.Fatalf("first item (LSP keyword) icon = %p, want icons.KindKeyword", got)
+	}
+	if got := completionKindIcon(resolveCompletionKind(sameItems[1], sameMeta)); got != icons.KindSnippet {
+		t.Fatalf("second item (user snippet) icon = %p, want icons.KindSnippet", got)
 	}
 }

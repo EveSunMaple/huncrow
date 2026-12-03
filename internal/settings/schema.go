@@ -59,6 +59,7 @@ var fields = [...]settingField{
 	field("editor.diffOverview", func(s *Settings) *bool { return &s.EditorDiffOverview }, nil),
 	field("editor.mouseWheelZoom", func(s *Settings) *bool { return &s.EditorMouseWheelZoom }, nil),
 	field(editorFormatOnSaveKey, func(s *Settings) *bool { return &s.EditorFormatOnSave }, nil),
+	field("editor.builtinSnippets", func(s *Settings) *bool { return &s.EditorBuiltinSnippets }, nil),
 	field(formatFormattersKey, func(s *Settings) *map[string]Formatter { return &s.FormatFormatters }, validateFormatters),
 	field(formatDefaultKey, func(s *Settings) *map[string]string { return &s.FormatDefault }, validateFormatDefault),
 	enumField("files.encoding", func(s *Settings) *string { return &s.FilesEncoding }, "utf-8", "utf-8-bom", "utf-16le", "utf-16be", "gbk", "gb18030", "big5", "shift_jis", "latin1"),

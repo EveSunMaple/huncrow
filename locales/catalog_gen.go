@@ -30465,3 +30465,333 @@ func FormatDefaultAddFileTypeInvalid() string {
 func (msgs Messages) FormatDefaultAddFileTypeInvalid() string {
 	return Catalog.Format(msgs.locale, "formatDefaultAddFileTypeInvalid", nil)
 }
+
+// SettingEditorBuiltinSnippets says "Built-in Snippets"
+// in the language the app shows.
+//
+// Name of the editor.builtinSnippets setting on the settings page.
+func SettingEditorBuiltinSnippets() string { return In(i18n.Locale()).SettingEditorBuiltinSnippets() }
+
+// SettingEditorBuiltinSnippets says "Built-in Snippets"
+// in the language of msgs.
+//
+// Name of the editor.builtinSnippets setting on the settings page.
+func (msgs Messages) SettingEditorBuiltinSnippets() string {
+	return Catalog.Format(msgs.locale, "settingEditorBuiltinSnippets", nil)
+}
+
+// SettingEditorBuiltinSnippetsHint says "Include built-in language snippets in autocompletion and the snippet picker."
+// in the language the app shows.
+//
+// Description of the editor.builtinSnippets setting on the settings page.
+func SettingEditorBuiltinSnippetsHint() string {
+	return In(i18n.Locale()).SettingEditorBuiltinSnippetsHint()
+}
+
+// SettingEditorBuiltinSnippetsHint says "Include built-in language snippets in autocompletion and the snippet picker."
+// in the language of msgs.
+//
+// Description of the editor.builtinSnippets setting on the settings page.
+func (msgs Messages) SettingEditorBuiltinSnippetsHint() string {
+	return Catalog.Format(msgs.locale, "settingEditorBuiltinSnippetsHint", nil)
+}
+
+// ActionSnippetsInsert says "Insert Snippet…"
+// in the language the app shows.
+//
+// Command palette and editor context menu item for opening the snippet
+// insertion picker.
+func ActionSnippetsInsert() string { return In(i18n.Locale()).ActionSnippetsInsert() }
+
+// ActionSnippetsInsert says "Insert Snippet…"
+// in the language of msgs.
+//
+// Command palette and editor context menu item for opening the snippet
+// insertion picker.
+func (msgs Messages) ActionSnippetsInsert() string {
+	return Catalog.Format(msgs.locale, "actionSnippetsInsert", nil)
+}
+
+// ActionSnippetsSurround says "Surround with Snippet…"
+// in the language the app shows.
+//
+// Command palette and editor context menu item for opening the
+// surround-with-snippet picker.
+func ActionSnippetsSurround() string { return In(i18n.Locale()).ActionSnippetsSurround() }
+
+// ActionSnippetsSurround says "Surround with Snippet…"
+// in the language of msgs.
+//
+// Command palette and editor context menu item for opening the
+// surround-with-snippet picker.
+func (msgs Messages) ActionSnippetsSurround() string {
+	return Catalog.Format(msgs.locale, "actionSnippetsSurround", nil)
+}
+
+// SnippetsLoadFileError says "Snippets: failed to load {file}: {error}"
+// in the language the app shows.
+//
+// Output log message when a snippet file cannot be read or parsed.
+func SnippetsLoadFileError(file string, error string) string {
+	return In(i18n.Locale()).SnippetsLoadFileError(file, error)
+}
+
+// SnippetsLoadFileError says "Snippets: failed to load {file}: {error}"
+// in the language of msgs.
+//
+// Output log message when a snippet file cannot be read or parsed.
+func (msgs Messages) SnippetsLoadFileError(file string, error string) string {
+	return Catalog.Format(msgs.locale, "snippetsLoadFileError", map[string]any{"file": file, "error": error})
+}
+
+// SnippetsLoadEntryError says "Snippets: invalid snippet “{name}” in {file}: {error}"
+// in the language the app shows.
+//
+// Output log message when a snippet entry in a snippet file is invalid.
+func SnippetsLoadEntryError(name string, file string, error string) string {
+	return In(i18n.Locale()).SnippetsLoadEntryError(name, file, error)
+}
+
+// SnippetsLoadEntryError says "Snippets: invalid snippet “{name}” in {file}: {error}"
+// in the language of msgs.
+//
+// Output log message when a snippet entry in a snippet file is invalid.
+func (msgs Messages) SnippetsLoadEntryError(name string, file string, error string) string {
+	return Catalog.Format(msgs.locale, "snippetsLoadEntryError", map[string]any{"name": name, "file": file, "error": error})
+}
+
+// FileWatchFailed says "Failed to watch {path}: {error}"
+// in the language the app shows.
+//
+// Output log message when watching a configuration or snippet directory
+// fails.
+func FileWatchFailed(path string, error string) string {
+	return In(i18n.Locale()).FileWatchFailed(path, error)
+}
+
+// FileWatchFailed says "Failed to watch {path}: {error}"
+// in the language of msgs.
+//
+// Output log message when watching a configuration or snippet directory
+// fails.
+func (msgs Messages) FileWatchFailed(path string, error string) string {
+	return Catalog.Format(msgs.locale, "fileWatchFailed", map[string]any{"path": path, "error": error})
+}
+
+// SnippetsWatchDegraded says "Snippets: watch limit reached for {path}; using directory hints."
+// in the language the app shows.
+//
+// Output log message when a snippet directory watcher exceeds its entry
+// limit and falls back to directory hints.
+func SnippetsWatchDegraded(path string) string { return In(i18n.Locale()).SnippetsWatchDegraded(path) }
+
+// SnippetsWatchDegraded says "Snippets: watch limit reached for {path}; using directory hints."
+// in the language of msgs.
+//
+// Output log message when a snippet directory watcher exceeds its entry
+// limit and falls back to directory hints.
+func (msgs Messages) SnippetsWatchDegraded(path string) string {
+	return Catalog.Format(msgs.locale, "snippetsWatchDegraded", map[string]any{"path": path})
+}
+
+// SnippetsPickerInsertTitle says "Insert Snippet"
+// in the language the app shows.
+//
+// Accessible title of the snippet picker dialog in insert mode.
+func SnippetsPickerInsertTitle() string { return In(i18n.Locale()).SnippetsPickerInsertTitle() }
+
+// SnippetsPickerInsertTitle says "Insert Snippet"
+// in the language of msgs.
+//
+// Accessible title of the snippet picker dialog in insert mode.
+func (msgs Messages) SnippetsPickerInsertTitle() string {
+	return Catalog.Format(msgs.locale, "snippetsPickerInsertTitle", nil)
+}
+
+// SnippetsPickerSurroundTitle says "Surround with Snippet"
+// in the language the app shows.
+//
+// Accessible title of the snippet picker dialog in surround mode.
+func SnippetsPickerSurroundTitle() string { return In(i18n.Locale()).SnippetsPickerSurroundTitle() }
+
+// SnippetsPickerSurroundTitle says "Surround with Snippet"
+// in the language of msgs.
+//
+// Accessible title of the snippet picker dialog in surround mode.
+func (msgs Messages) SnippetsPickerSurroundTitle() string {
+	return Catalog.Format(msgs.locale, "snippetsPickerSurroundTitle", nil)
+}
+
+// SnippetsPickerSearchPlaceholder says "Filter snippets by prefix, name, or description…"
+// in the language the app shows.
+//
+// Placeholder and accessible label of the search input in the snippet
+// picker.
+func SnippetsPickerSearchPlaceholder() string {
+	return In(i18n.Locale()).SnippetsPickerSearchPlaceholder()
+}
+
+// SnippetsPickerSearchPlaceholder says "Filter snippets by prefix, name, or description…"
+// in the language of msgs.
+//
+// Placeholder and accessible label of the search input in the snippet
+// picker.
+func (msgs Messages) SnippetsPickerSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsPickerSearchPlaceholder", nil)
+}
+
+// SnippetsEmptyAvailable says "No snippets available for this file."
+// in the language the app shows.
+//
+// Empty state message in the snippet picker when no snippets apply to the
+// current file.
+func SnippetsEmptyAvailable() string { return In(i18n.Locale()).SnippetsEmptyAvailable() }
+
+// SnippetsEmptyAvailable says "No snippets available for this file."
+// in the language of msgs.
+//
+// Empty state message in the snippet picker when no snippets apply to the
+// current file.
+func (msgs Messages) SnippetsEmptyAvailable() string {
+	return Catalog.Format(msgs.locale, "snippetsEmptyAvailable", nil)
+}
+
+// SnippetsEmptySurround says "No snippets that surround selected text are available for this file."
+// in the language the app shows.
+//
+// Empty state message in the snippet picker when surround mode has no
+// applicable snippets using selection.
+func SnippetsEmptySurround() string { return In(i18n.Locale()).SnippetsEmptySurround() }
+
+// SnippetsEmptySurround says "No snippets that surround selected text are available for this file."
+// in the language of msgs.
+//
+// Empty state message in the snippet picker when surround mode has no
+// applicable snippets using selection.
+func (msgs Messages) SnippetsEmptySurround() string {
+	return Catalog.Format(msgs.locale, "snippetsEmptySurround", nil)
+}
+
+// SnippetsEmptyFilter says "No matching snippets."
+// in the language the app shows.
+//
+// Empty state message in the snippet picker when no snippets match the
+// search query.
+func SnippetsEmptyFilter() string { return In(i18n.Locale()).SnippetsEmptyFilter() }
+
+// SnippetsEmptyFilter says "No matching snippets."
+// in the language of msgs.
+//
+// Empty state message in the snippet picker when no snippets match the
+// search query.
+func (msgs Messages) SnippetsEmptyFilter() string {
+	return Catalog.Format(msgs.locale, "snippetsEmptyFilter", nil)
+}
+
+// SnippetsLevelProject says "Project"
+// in the language the app shows.
+//
+// Badge label for a project-level snippet in the snippet picker.
+func SnippetsLevelProject() string { return In(i18n.Locale()).SnippetsLevelProject() }
+
+// SnippetsLevelProject says "Project"
+// in the language of msgs.
+//
+// Badge label for a project-level snippet in the snippet picker.
+func (msgs Messages) SnippetsLevelProject() string {
+	return Catalog.Format(msgs.locale, "snippetsLevelProject", nil)
+}
+
+// SnippetsLevelUser says "User"
+// in the language the app shows.
+//
+// Badge label for a user-level snippet in the snippet picker.
+func SnippetsLevelUser() string { return In(i18n.Locale()).SnippetsLevelUser() }
+
+// SnippetsLevelUser says "User"
+// in the language of msgs.
+//
+// Badge label for a user-level snippet in the snippet picker.
+func (msgs Messages) SnippetsLevelUser() string {
+	return Catalog.Format(msgs.locale, "snippetsLevelUser", nil)
+}
+
+// SnippetsLevelBuiltin says "Built-in"
+// in the language the app shows.
+//
+// Badge label for a built-in snippet in the snippet picker.
+func SnippetsLevelBuiltin() string { return In(i18n.Locale()).SnippetsLevelBuiltin() }
+
+// SnippetsLevelBuiltin says "Built-in"
+// in the language of msgs.
+//
+// Badge label for a built-in snippet in the snippet picker.
+func (msgs Messages) SnippetsLevelBuiltin() string {
+	return Catalog.Format(msgs.locale, "snippetsLevelBuiltin", nil)
+}
+
+// SnippetsUnavailable says "Open an editable text file to insert a snippet."
+// in the language the app shows.
+//
+// Toast shown when snippet insertion is invoked without an editable text
+// editor.
+func SnippetsUnavailable() string { return In(i18n.Locale()).SnippetsUnavailable() }
+
+// SnippetsUnavailable says "Open an editable text file to insert a snippet."
+// in the language of msgs.
+//
+// Toast shown when snippet insertion is invoked without an editable text
+// editor.
+func (msgs Messages) SnippetsUnavailable() string {
+	return Catalog.Format(msgs.locale, "snippetsUnavailable", nil)
+}
+
+// SnippetsNeedSelection says "Select text before surrounding with a snippet."
+// in the language the app shows.
+//
+// Toast shown when surround-with-snippet is invoked with an empty
+// selection.
+func SnippetsNeedSelection() string { return In(i18n.Locale()).SnippetsNeedSelection() }
+
+// SnippetsNeedSelection says "Select text before surrounding with a snippet."
+// in the language of msgs.
+//
+// Toast shown when surround-with-snippet is invoked with an empty
+// selection.
+func (msgs Messages) SnippetsNeedSelection() string {
+	return Catalog.Format(msgs.locale, "snippetsNeedSelection", nil)
+}
+
+// VsCodeImportSnippetsCount says "{count, plural, one {# snippet file} other {# snippet files}}"
+// in the language the app shows.
+//
+// Toggle label showing the number of VS Code snippet files available to
+// import.
+func VsCodeImportSnippetsCount(count int) string {
+	return In(i18n.Locale()).VsCodeImportSnippetsCount(count)
+}
+
+// VsCodeImportSnippetsCount says "{count, plural, one {# snippet file} other {# snippet files}}"
+// in the language of msgs.
+//
+// Toggle label showing the number of VS Code snippet files available to
+// import.
+func (msgs Messages) VsCodeImportSnippetsCount(count int) string {
+	return Catalog.Format(msgs.locale, "vsCodeImportSnippetsCount", map[string]any{"count": count})
+}
+
+// VsCodeImportSnippets says "Snippets"
+// in the language the app shows.
+//
+// Part name used in the VS Code import results summary for imported
+// snippets.
+func VsCodeImportSnippets() string { return In(i18n.Locale()).VsCodeImportSnippets() }
+
+// VsCodeImportSnippets says "Snippets"
+// in the language of msgs.
+//
+// Part name used in the VS Code import results summary for imported
+// snippets.
+func (msgs Messages) VsCodeImportSnippets() string {
+	return Catalog.Format(msgs.locale, "vsCodeImportSnippets", nil)
+}

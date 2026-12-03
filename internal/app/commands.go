@@ -70,6 +70,8 @@ func (w *Workbench) commands() map[string]func() {
 		actionFormatDocument:      func() { w.runFormatAction(w.activeTab(), actionFormatDocument) },
 		actionFormatSelection:     func() { w.runFormatAction(w.activeTab(), actionFormatSelection) },
 		actionFormatWith:          func() { w.runFormatAction(w.activeTab(), actionFormatWith) },
+		actionSnippetsInsert:      func() { w.openSnippetPicker(snippetPickInsert) },
+		actionSnippetsSurround:    func() { w.openSnippetPicker(snippetPickSurround) },
 
 		actionToggleColumnSelection: w.toggleColumnSelectionMode,
 

@@ -214,8 +214,8 @@ func TestMergeCompletionsAndReplaceMapping(t *testing.T) {
 		if items[2].Label != "PrefixWord" {
 			t.Fatalf("items[2] = %+v, want PrefixWord last", items[2])
 		}
-		if meta["Println"].source != completion.FromLSP || meta["Println"].kind != completion.KindFunction {
-			t.Fatalf("meta[Println] = %+v", meta["Println"])
+		if m := meta[completionMetaKeyFor(items[0])]; m.source != completion.FromLSP || m.kind != completion.KindFunction {
+			t.Fatalf("meta[Println] = %+v", m)
 		}
 	})
 

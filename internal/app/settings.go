@@ -12,6 +12,7 @@ import (
 
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/theme"
+	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
 )
 
@@ -215,49 +216,50 @@ func (w *Workbench) saveAIDefaultAgent(id string) {
 	})
 }
 
-// watchSettings follows settings.json and keybindings.json, loading them again
-// as they change on disk, as the user edits them elsewhere. It does nothing
-// while the directory is watched already, or is not there yet.
+// watchSettings follows settings.json, keybindings.json, and top-level
+// creation/removal/replacement of the snippets directory non-recursively. It
+// does nothing while the directory is watched already, or is not there yet.
 func (w *Workbench) watchSettings() {
-	if w.opts.UserData == "" || w.watchingSettings || w.shutDown {
+	if w.opts.UserData == "" || w.watchingSettings || w.shutDown || w.opts.Watcher == nil {
 		return
 	}
 	w.watchingSettings = true
-	dir, ctx := w.opts.UserData, w.ctx
-	go func() {
-		fw, err := mygo.WatchFiles(ctx, dir, mygo.FileWatchOptions{
-			Ignore: func(path string, isDir bool) bool {
-				return path != "." && path != settingsFile && path != keybindingsFile
-			},
-		})
-		if err != nil {
-			w.updateLive(func() { w.watchingSettings = false })
-			return
-		}
-		defer fw.Close()
-		for {
-			events, err := fw.Next(ctx)
-			if err != nil {
-				w.updateLive(func() { w.watchingSettings = false })
-				return
-			}
+	w.startDirWatch(dirWatchSpec{
+		slot:      &w.snippets.userRootWatch,
+		parentCtx: w.ctx,
+		dir:       w.opts.UserData,
+		ignore:    watchUserDataRootIgnored,
+		onReady:   w.onUserDataRootWatchReady,
+		onBatch: func(events []workspace.WatchEvent) func() {
 			var settingsChanged, keybindingsChanged bool
 			for _, ev := range events {
-				switch ev.Path {
-				case settingsFile:
+				if watchEventMatchesFile(ev, settingsFile) {
 					settingsChanged = true
-				case keybindingsFile:
+				}
+				if watchEventMatchesFile(ev, keybindingsFile) {
 					keybindingsChanged = true
 				}
 			}
-			if settingsChanged {
-				w.updateLive(w.reloadSettings)
+			snipAction, snipReload := classifyChildWatchBatch("snippets", events)
+			if !settingsChanged && !keybindingsChanged && snipAction == dirChildNone && !snipReload {
+				return nil
 			}
-			if keybindingsChanged {
-				w.updateLive(w.reloadKeybindings)
+			return func() {
+				if settingsChanged {
+					w.reloadSettings()
+				}
+				if keybindingsChanged {
+					w.reloadKeybindings()
+				}
+				if snipAction != dirChildNone || snipReload {
+					w.handleUserSnippetsRootEvent(snipAction, snipReload)
+				}
 			}
-		}
-	}()
+		},
+		onStop: func() {
+			w.watchingSettings = false
+		},
+	})
 }
 
 // reloadSettings loads settings.json again in the background and applies
@@ -344,6 +346,10 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 	}
 	if s.EditorWordWrap != old.EditorWordWrap {
 		w.wrap = s.EditorWordWrap
+	}
+	if s.EditorBuiltinSnippets != old.EditorBuiltinSnippets {
+		w.snippets.stateGen++
+		w.invalidateCompletionsForSnippetChange()
 	}
 	if s.EditorFontFamily != old.EditorFontFamily || s.EditorFontSize != old.EditorFontSize {
 		f := w.codeFont()

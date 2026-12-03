@@ -144,6 +144,7 @@ func availableImportParts(preview vscodeimport.Preview) vscodeimport.Parts {
 	return vscodeimport.Parts{
 		Recent: preview.Recent > 0, Settings: preview.Settings > 0,
 		Keybindings: preview.Keybindings > 0, Theme: preview.ThemeAvailable,
+		Snippets: preview.Snippets > 0,
 	}
 }
 
@@ -152,6 +153,7 @@ func (v *vsCodeImportState) selectedParts() vscodeimport.Parts {
 	return vscodeimport.Parts{
 		Recent: available.Recent && selected.Recent, Settings: available.Settings && selected.Settings,
 		Keybindings: available.Keybindings && selected.Keybindings, Theme: available.Theme && selected.Theme,
+		Snippets: available.Snippets && selected.Snippets,
 	}
 }
 
@@ -164,7 +166,12 @@ func (w *Workbench) beginVSCodeImport() {
 	if !v.canImport() || w.settingsSaving {
 		return
 	}
-	dst := vscodeimport.Targets{KeybindingsPath: w.keybindingsPath(), StateDir: w.stateDir(), ThemesDir: w.themesDir()}
+	dst := vscodeimport.Targets{
+		KeybindingsPath: w.keybindingsPath(),
+		StateDir:        w.stateDir(),
+		ThemesDir:       w.themesDir(),
+		SnippetsDir:     w.snippetsDir(),
+	}
 	if w.opts.UserData != "" {
 		dst.SettingsPath = w.settingsPath()
 	}
@@ -194,6 +201,7 @@ func (w *Workbench) applyVSCodeImport(result vsCodeImportResult) {
 		w.rebuildKeymap()
 		w.loadRecent(false)
 		w.watchSettings()
+		w.reloadSnippets()
 		v := &w.vscode
 		if v.closing {
 			w.onboarding.open = false
@@ -327,6 +335,7 @@ func (v *vsCodeImportState) renderOptions(c *ui.Context, p *theme.Palette, focus
 		{vscodeimport.PartRecent, locales.VsCodeImportRecentCount(preview.Recent), &v.parts.Recent, available.Recent},
 		{vscodeimport.PartSettings, locales.VsCodeImportSettingsCount(preview.Settings), &v.parts.Settings, available.Settings},
 		{vscodeimport.PartKeybindings, locales.VsCodeImportKeybindingsCount(preview.Keybindings), &v.parts.Keybindings, available.Keybindings},
+		{vscodeimport.PartSnippets, locales.VsCodeImportSnippetsCount(preview.Snippets), &v.parts.Snippets, available.Snippets},
 		{vscodeimport.PartTheme, themeLabel, &v.parts.Theme, available.Theme},
 	} {
 		ui.Row(c.Key(option.part)).Gap(theme.Space8).AlignItems(ui.Center).Children(func() {
@@ -369,6 +378,7 @@ func (w *Workbench) renderVSCodeImportResult(c *ui.Context, p *theme.Palette) {
 			{vscodeimport.PartRecent, res.parts.Recent, data.RecentAdded, data.RecentSkipped},
 			{vscodeimport.PartSettings, res.parts.Settings, settingsChanged, max(v.preview.Settings-settingsChanged, 0)},
 			{vscodeimport.PartKeybindings, res.parts.Keybindings, data.BindingsAdded, data.BindingsSkipped},
+			{vscodeimport.PartSnippets, res.parts.Snippets, data.SnippetsAdded, data.SnippetsSkipped},
 			{vscodeimport.PartTheme, res.parts.Theme, 0, 0},
 		} {
 			if !row.selected {
@@ -403,6 +413,8 @@ func vsCodeImportPartLabel(part vscodeimport.Part) string {
 		return locales.VsCodeImportSettings()
 	case vscodeimport.PartKeybindings:
 		return locales.SettingsCatKeys()
+	case vscodeimport.PartSnippets:
+		return locales.VsCodeImportSnippets()
 	case vscodeimport.PartTheme:
 		return locales.VsCodeImportTheme()
 	}

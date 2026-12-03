@@ -33,6 +33,7 @@ func TestLoadInvalidEditorSettings(t *testing.T) {
 		{"editor.minimap", `false`, []string{`"yes"`, `1`, `null`}},
 		{"editor.diffOverview", `false`, []string{`"no"`, `0`, `null`}},
 		{"editor.mouseWheelZoom", `false`, []string{`"off"`, `1`, `null`}},
+		{"editor.builtinSnippets", `false`, []string{`"off"`, `1`, `null`}},
 	} {
 		for _, invalid := range test.invalid {
 			t.Run(test.key+"/"+invalid, func(t *testing.T) {
@@ -56,11 +57,13 @@ func TestLoadEditorSettingsExplicitTrue(t *testing.T) {
   "editor.minimap": false,
   "editor.diffOverview": false,
   "editor.mouseWheelZoom": false,
+  "editor.builtinSnippets": false,
   "editor.indentGuides": true,
   "editor.scrollPastEnd": true,
   "editor.minimap": true,
   "editor.diffOverview": true,
   "editor.mouseWheelZoom": true,
+  "editor.builtinSnippets": true,
 }
 `)
 	assertLoadedSettings(t, path, Defaults(), nil)
@@ -82,6 +85,7 @@ func TestSaveEditorSettingsRoundTrip(t *testing.T) {
   "editor.minimap": false,
   "editor.diffOverview": false,
   "editor.mouseWheelZoom": false,
+  "editor.builtinSnippets": false,
 }
 `
 	path := writeSettings(t, source)
@@ -95,6 +99,7 @@ func TestSaveEditorSettingsRoundTrip(t *testing.T) {
 	settings.EditorMinimap = false
 	settings.EditorDiffOverview = false
 	settings.EditorMouseWheelZoom = false
+	settings.EditorBuiltinSnippets = false
 
 	saveAndCheck(t, path, settings, updated)
 	assertLoadedSettings(t, path, settings, []string{"future.option"})

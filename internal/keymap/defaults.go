@@ -194,6 +194,8 @@ var actionDefaults = [...]struct {
 	{"editor.format", platformKeys{{"shift+alt+f"}, {"shift+alt+f"}, {"ctrl+shift+i"}}, platformKeys{{"alt+mod+l"}, {"ctrl+alt+l"}}, editorFocus, false},
 	{"editor.formatSelection", platformKeys{{"mod+k mod+f"}, {"ctrl+k ctrl+f"}}, platformKeys{}, editorFocus, false},
 	{"editor.formatWith", platformKeys{}, platformKeys{}, editorFocus, false},
+	{"snippets.insert", platformKeys{}, platformKeys{}, editorFocus, false},
+	{"snippets.surround", platformKeys{}, platformKeys{}, editorFocus, false},
 }
 
 // Presets returns the built-in shortcut layouts in display order.

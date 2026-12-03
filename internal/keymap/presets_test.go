@@ -21,6 +21,7 @@ func TestPresetDefaults(t *testing.T) {
 		"editor.unfoldAll", "editor.findNext", "editor.findPrevious", "editor.showHover",
 		"editor.moveToBracket", "editor.toggleSoftWrap", "editor.toggleColumnSelection",
 		"editor.format", "editor.formatSelection", "editor.formatWith",
+		"snippets.insert", "snippets.surround",
 	}
 	actions := Actions()
 	seen := make(map[string]bool)

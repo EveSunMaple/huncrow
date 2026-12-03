@@ -78,6 +78,7 @@ func (w *Workbench) editorContextMenuEntries(t *docTab) []menuEntry {
 		})
 		entries = append(entries, menuEntry{Sep: true})
 		entries = append(entries, w.formatMenuEntries(t)...)
+		entries = append(entries, w.snippetMenuEntries(t)...)
 	}
 
 	entries = append(entries, menuEntry{

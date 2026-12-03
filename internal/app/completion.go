@@ -14,6 +14,7 @@ import (
 	"github.com/Licoy/huncrow/internal/completion"
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/lsp"
+	"github.com/Licoy/huncrow/internal/snippets"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -27,16 +28,55 @@ const (
 // completionTabState holds per-tab completion request state and metadata for
 // rendering the active completion popup.
 type completionTabState struct {
-	gen           uint64
-	cancel        context.CancelFunc
-	source        string
-	meta          map[string]completionMeta
-	anchor        int
-	wordStart     int
-	triggered     bool
-	explicitEmpty bool
-	followVersion uint64
-	hasFollowVer  bool
+	gen             uint64
+	cancel          context.CancelFunc
+	source          string
+	meta            map[completionMetaKey]completionMeta
+	anchor          int
+	wordStart       int
+	triggered       bool
+	explicitEmpty   bool
+	followVersion   uint64
+	hasFollowVer    bool
+	hasSnippetStamp bool
+	snippetStateGen uint64
+	snippetLib      *snippets.Library
+	builtinSnippets bool
+	wsGen           uint64
+}
+
+func (w *Workbench) cancelTabCompletion(t *docTab) {
+	if t == nil {
+		return
+	}
+	t.comp.gen++
+	if t.comp.cancel != nil {
+		t.comp.cancel()
+		t.comp.cancel = nil
+	}
+}
+
+func (w *Workbench) clearTabCompletionState(t *docTab) {
+	if t == nil {
+		return
+	}
+	w.cancelTabCompletion(t)
+	t.comp.meta = nil
+	t.comp.source = ""
+	t.comp.hasSnippetStamp = false
+	t.comp.snippetLib = nil
+}
+
+func (w *Workbench) invalidateCompletionsForSnippetChange() {
+	for _, t := range w.tabs {
+		if t == nil {
+			continue
+		}
+		w.clearTabCompletionState(t)
+		if t.st != nil && t.st.Buffer != nil {
+			t.st.ShowCompletions(-1, nil)
+		}
+	}
 }
 
 type completionFollow int
@@ -85,9 +125,26 @@ func editorWordRuneFunc(lang *editor.Language) func(rune) bool {
 	}
 }
 
+type completionMetaKey struct {
+	label  string
+	detail string
+	kind   editor.CompletionKind
+}
+
+func completionMetaKeyFor(it editor.Completion) completionMetaKey {
+	return completionMetaKey{label: it.Label, detail: it.Detail, kind: it.Kind}
+}
+
 type completionMeta struct {
 	kind   completion.Kind
 	source completion.Source
+}
+
+func resolveCompletionKind(it editor.Completion, meta map[completionMetaKey]completionMeta) completion.Kind {
+	if m, ok := meta[completionMetaKeyFor(it)]; ok && m.kind != 0 {
+		return m.kind
+	}
+	return completionKindFromEditor(it.Kind)
 }
 
 type completionIdentity struct {
@@ -150,6 +207,26 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 	path := t.path
 	lspLang := w.lspLanguageForPath(path)
 	lang := completionLanguageForPath(path, lspLang)
+	snippetLang := resolveSnippetLanguage(path, lang)
+	snippetLib := w.snippetLibrary()
+	snippetStateGen := w.snippets.stateGen
+	wsGen := w.wsGen
+	builtinSnippets := w.set.EditorBuiltinSnippets
+	pos := snap.Pos(req.Offset)
+	currentLine := snap.Line(pos.Line)
+	currentWord := wordAtOffset(currentLine, pos.Col, editorWordRuneFunc(t.st.Buffer.Language()))
+	tabSize, indentStyle := w.indentOf(t)
+	includeClipboard := (req.Prefix != "" || req.Explicit) &&
+		w.snippetsUseClipboard(snippetLib, snippetLang, builtinSnippets)
+	snippetCtx := completionSnippetContext{
+		lib:        snippetLib,
+		lang:       snippetLang,
+		builtin:    builtinSnippets,
+		vars:       w.buildSnippetVars(t, pos, currentLine, currentWord, "", includeClipboard),
+		lineIndent: leadingIndent(currentLine),
+		useTabs:    indentStyle == editor.IndentTabs,
+		tabSize:    tabSize,
+	}
 	words := w.lsp.words
 	serverName := ""
 	if st, ok := selectLSPStatusForLang(w.lsp.statuses, lspLang); ok && (st.State == lsp.Ready || st.State == lsp.Starting) {
@@ -193,7 +270,7 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				builtin = buildBuiltinCompletions(lang, req.Prefix, words, wordDetail)
+				builtin = buildBuiltinCompletionsWithSnippets(lang, req.Prefix, words, wordDetail, snippetCtx)
 			}()
 		}
 
@@ -211,7 +288,12 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 		start, edItems, meta := mergeCompletions(lang, text, req, lspRaw, builtin, completionLimit)
 
 		w.update(func() {
-			if lspGen != w.lsp.gen || !w.hasTab(t) || t.st == nil || t.comp.gen != gen {
+			if lspGen != w.lsp.gen || wsGen != w.wsGen || !w.hasTab(t) || t.st == nil || t.comp.gen != gen {
+				return
+			}
+			if snippetStateGen != w.snippets.stateGen ||
+				snippetLib != w.snippetLibrary() ||
+				builtinSnippets != w.set.EditorBuiltinSnippets {
 				return
 			}
 			if t.st.Buffer.Version() != req.Version {
@@ -233,17 +315,51 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 			t.comp.explicitEmpty = req.Prefix == "" && req.Explicit
 			t.comp.followVersion = 0
 			t.comp.hasFollowVer = false
+			t.comp.hasSnippetStamp = true
+			t.comp.snippetStateGen = snippetStateGen
+			t.comp.snippetLib = snippetLib
+			t.comp.builtinSnippets = builtinSnippets
+			t.comp.wsGen = wsGen
 			t.st.ShowCompletions(start, edItems)
 		})
 	}()
 }
 
+type completionSnippetContext struct {
+	lib        *snippets.Library
+	lang       string
+	builtin    bool
+	vars       snippets.Vars
+	lineIndent string
+	useTabs    bool
+	tabSize    int
+}
+
 // buildBuiltinCompletions collects keyword, snippet, and word completions.
 func buildBuiltinCompletions(lang, prefix string, words *completion.Words, wordDetail string) []completion.Item {
+	return buildBuiltinCompletionsWithSnippets(lang, prefix, words, wordDetail, completionSnippetContext{
+		builtin: true,
+		tabSize: 4,
+	})
+}
+
+func buildBuiltinCompletionsWithSnippets(lang, prefix string, words *completion.Words, wordDetail string, sc completionSnippetContext) []completion.Item {
 	var out []completion.Item
 	if lang != "" {
 		out = append(out, completion.KeywordItems(lang, prefix)...)
-		out = append(out, completion.SnippetItems(lang, prefix)...)
+	}
+	var rawSnips []completion.Item
+	if sc.lib != nil {
+		rawSnips = sc.lib.Items(sc.lang, prefix, sc.builtin)
+	} else if sc.builtin && lang != "" {
+		rawSnips = completion.SnippetItems(lang, prefix)
+	}
+	for _, it := range rawSnips {
+		expandedVars := snippets.Expand(it.Insert, sc.vars)
+		it.Insert = snippets.Reindent(expandedVars, sc.lineIndent, sc.useTabs, sc.tabSize)
+		previewRaw := snippets.Reindent(expandedVars, "", sc.useTabs, sc.tabSize)
+		it.Documentation = formatSnippetCompletionDoc(it.Documentation, previewRaw)
+		out = append(out, it)
 	}
 	if words != nil {
 		for _, word := range words.Suggest(prefix, completionLimit, prefix) {
@@ -259,10 +375,31 @@ func buildBuiltinCompletions(lang, prefix string, words *completion.Words, wordD
 	return out
 }
 
+func formatSnippetCompletionDoc(description, bodyPreview string) string {
+	previewText := stripSnippetFallback(bodyPreview)
+	if snip, err := editor.ParseSnippet(bodyPreview); err == nil {
+		previewText = snip.Text()
+	}
+	previewText = strings.TrimRight(previewText, "\r\n")
+	desc := strings.TrimSpace(description)
+	if previewText == "" {
+		return desc
+	}
+	fence := "```"
+	for strings.Contains(previewText, fence) {
+		fence += "`"
+	}
+	codeBlock := fence + "\n" + previewText + "\n" + fence
+	if desc == "" {
+		return codeBlock
+	}
+	return desc + "\n\n" + codeBlock
+}
+
 // mergeCompletions merges LSP items with built-in completions, maps LSP Replace
 // ranges onto a single editor replacement start offset, parses snippets, and
 // returns metadata for custom kind icons.
-func mergeCompletions(lang, text string, req editor.CompletionRequest, lspRaw []lsp.CompletionItem, builtin []completion.Item, limit int) (int, []editor.Completion, map[string]completionMeta) {
+func mergeCompletions(lang, text string, req editor.CompletionRequest, lspRaw []lsp.CompletionItem, builtin []completion.Item, limit int) (int, []editor.Completion, map[completionMetaKey]completionMeta) {
 	wordStart := max(0, req.Offset-len(req.Prefix))
 	if wordStart > len(text) {
 		wordStart = len(text)
@@ -306,10 +443,10 @@ func mergeCompletions(lang, text string, req editor.CompletionRequest, lspRaw []
 	}
 
 	edItems := make([]editor.Completion, 0, len(merged))
-	meta := make(map[string]completionMeta, len(merged))
+	meta := make(map[completionMetaKey]completionMeta, len(merged))
 	for _, it := range merged {
 		insert := it.Insert
-		if insert == "" {
+		if insert == "" && it.Source != completion.FromSnippet && it.Source != completion.FromUserSnippet {
 			insert = it.Label
 		}
 		if it.Source == completion.FromLSP {
@@ -350,8 +487,9 @@ func mergeCompletions(lang, text string, req editor.CompletionRequest, lspRaw []
 			}
 		}
 		edItems = append(edItems, edItem)
-		if _, exists := meta[it.Label]; !exists {
-			meta[it.Label] = completionMeta{kind: it.Kind, source: it.Source}
+		key := completionMetaKeyFor(edItem)
+		if _, exists := meta[key]; !exists {
+			meta[key] = completionMeta{kind: it.Kind, source: it.Source}
 		}
 	}
 	return start, edItems, meta
@@ -673,6 +811,14 @@ func completionMatchPositions(label, prefix string) []int {
 // and source + shortcut footer; right inline documentation pane when the
 // selected completion has documentation.
 func (w *Workbench) renderCompletions(t *docTab, c *ui.Context, panel ui.Element, m *editor.CompletionMenu) {
+	if t != nil && t.comp.hasSnippetStamp && (t.comp.wsGen != w.wsGen ||
+		t.comp.snippetStateGen != w.snippets.stateGen ||
+		t.comp.snippetLib != w.snippetLibrary() ||
+		t.comp.builtinSnippets != w.set.EditorBuiltinSnippets) {
+		w.clearTabCompletionState(t)
+		m.Close()
+		return
+	}
 	if t != nil && t.st != nil && t.st.Buffer != nil {
 		// Only the text from the anchor to the caret: a whole-buffer copy
 		// each frame would cost on large files.
@@ -694,11 +840,7 @@ func (w *Workbench) renderCompletions(t *docTab, c *ui.Context, panel ui.Element
 		}
 		switch follow {
 		case followClose:
-			t.comp.gen++
-			if t.comp.cancel != nil {
-				t.comp.cancel()
-				t.comp.cancel = nil
-			}
+			w.clearTabCompletionState(t)
 			m.Close()
 			return
 		case followRefresh:
@@ -742,10 +884,7 @@ func (w *Workbench) renderCompletions(t *docTab, c *ui.Context, panel ui.Element
 					if i >= completionLimit {
 						break
 					}
-					kind := completionKindFromEditor(it.Kind)
-					if meta, ok := t.comp.meta[it.Label]; ok && meta.kind != 0 {
-						kind = meta.kind
-					}
+					kind := resolveCompletionKind(it, t.comp.meta)
 					row := m.Item(i).Row().Justify(ui.Start).Height(theme.CompletionRowHeight).Padding(0, theme.Space7).
 						Gap(theme.Space8).Radius(theme.RadiusS).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 						Background(ui.Transparent)

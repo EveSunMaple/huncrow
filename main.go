@@ -343,6 +343,8 @@ func (w fileWatcher) Next(ctx context.Context) ([]workspace.WatchEvent, error) {
 
 func (w fileWatcher) Close() error { return w.fw.Close() }
 
+func (w fileWatcher) Done() <-chan struct{} { return w.fw.Done() }
+
 // watchOps are the workspace's operations of MyGo's file events.
 var watchOps = map[mygo.FileOp]workspace.ChangeOp{
 	mygo.FileCreate: workspace.Created,

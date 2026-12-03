@@ -346,6 +346,12 @@ func (w *Workbench) omniCommands() []omniCommand {
 			continue
 		}
 		disabled, note := w.gitActionDisabled(a)
+		switch a {
+		case actionSnippetsInsert:
+			disabled = !canInsertSnippetTab(w.activeTab())
+		case actionSnippetsSurround:
+			disabled = !tabHasNonEmptySelection(w.activeTab())
+		}
 		cmds = append(cmds, omniCommand{name: actionName(a), action: a, detail: note, disabled: disabled, run: func() { w.run(a) }})
 	}
 	if w.ws != nil {

@@ -220,6 +220,7 @@ func (w *Workbench) activateFolder(folder loadedFolder) {
 	}
 	w.rebuildAppMenu()
 	w.noteWorkspaceOpened(folder.ws.Root())
+	w.reloadSnippets()
 }
 
 // setWorkspace makes ws the workspace: restores its session state, lists its
@@ -243,6 +244,8 @@ func (w *Workbench) setWorkspace(ws *workspace.Workspace, gen uint64, st session
 			w.listDir(dir)
 		}
 	}
+	w.invalidateProjectSnippetsIfMismatch(ws.Root())
+	w.startProjectSnippetsWatch()
 	if w.opts.Watcher == nil {
 		return
 	}
@@ -264,6 +267,8 @@ func (w *Workbench) setWorkspace(ws *workspace.Workspace, gen uint64, st session
 // closeWorkspace stops the workspace open, if any.
 func (w *Workbench) closeWorkspace() {
 	w.recoveryDialog = nil
+	w.stopProjectSnippetWatches()
+	w.invalidateProjectSnippets()
 	if w.wsCancel != nil {
 		w.wsCancel()
 		w.wsCtx, w.wsCancel = nil, nil
@@ -313,6 +318,9 @@ func (w *Workbench) relPath(path string) string {
 func (w *Workbench) applyChanges(changes []workspace.Change) {
 	w.indexChanges(changes)
 	w.gitWorkspaceChanged(changes)
+	if w.shouldReloadProjectSnippetsOnChanges(changes) {
+		w.reloadSnippets()
+	}
 	dirs := map[string]bool{}
 	files := map[string]bool{}
 	for _, ch := range changes {

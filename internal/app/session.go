@@ -283,6 +283,7 @@ func (w *Workbench) shutdown() {
 	w.closeWorkspace()
 	w.stopAIAgents()
 	w.stopFormatSettings()
+	w.stopSnippets()
 	w.stopLSP()
 	w.lsp.wordIdx.stop()
 	w.recentGen++
@@ -550,6 +551,7 @@ func (w *Workbench) finishCloseFolder() {
 	w.rebuildAppMenu()
 	w.noteFolderClosed()
 	w.loadRecent(false)
+	w.reloadSnippets()
 }
 
 // noteFolderClosed remembers that the user closed the folder, so that the

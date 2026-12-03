@@ -129,6 +129,7 @@ type Workbench struct {
 	defaultApp     defaultAppState
 	keymapProfiles keymapProfilesState
 	formatSettings formatSettingsState
+	snippets       snippetState
 
 	autoSaveJobs    map[*editor.Buffer]*autoSaveJob
 	autoSaveFocused *editor.Buffer
@@ -269,11 +270,13 @@ type Workbench struct {
 	closing    *closeRequest
 	allowClose bool
 
-	// saveDialogFn overrides mygo.Dialog.Save in tests; saveAsCurrent and
+	// saveDialogFn overrides mygo.Dialog.Save in tests; readClipboardFn overrides
+	// services.ReadClipboard in tests; saveAsCurrent and
 	// saveAsQueue serialize Save / Save As dialogs so only one opens at a time.
-	saveDialogFn  func(mygo.SaveDialogOptions) (string, error)
-	saveAsCurrent *saveAsJob
-	saveAsQueue   []saveAsJob
+	saveDialogFn    func(mygo.SaveDialogOptions) (string, error)
+	readClipboardFn func() string
+	saveAsCurrent   *saveAsJob
+	saveAsQueue     []saveAsJob
 
 	// search is the search panel's state, omni the omnibar's.
 	search            searchState
@@ -397,6 +400,7 @@ func (w *Workbench) Attach(win *mygo.Window) {
 		w.updateLive(func() { w.askCloseWithSave(w.tabIDs(), true, w.quitWindow) })
 	})
 	w.watchSettings()
+	w.reloadSnippets()
 	w.loadUserThemes()
 	w.watchThemes()
 	w.loadFonts()
@@ -533,6 +537,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.repoPickerView(c, p)
 	w.lspPresetPickerView(c, p)
 	w.formatPresetPickerView(c, p)
+	w.snippetPickerView(c, p)
 	w.formView(c, p)
 	w.gitConflictDialogView(c, p)
 	w.confirmDialog(c, p)
