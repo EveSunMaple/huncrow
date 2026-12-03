@@ -7,8 +7,10 @@ tool github.com/egoist/mygo/cmd/mygo
 require (
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v0.10.0
-	golang.org/x/image v0.46.0
-	golang.org/x/sys v0.48.0
+	github.com/zkrebbekx/go-mermaid v0.1.6
+	golang.org/x/image v0.47.0
+	golang.org/x/net v0.59.0
+	golang.org/x/sys v0.49.0
 	golang.org/x/text v0.43.0
 )
 
@@ -29,5 +31,6 @@ require (
 	github.com/ulikunitz/xz v0.5.15 // indirect
 	go.digitalxero.dev/rpm v0.3.4 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
-	golang.org/x/net v0.59.0 // indirect
 )
+
+replace github.com/zkrebbekx/go-mermaid => github.com/Licoy/go-mermaid-huncrow v0.0.0-20261203020900-427bb4afac49
