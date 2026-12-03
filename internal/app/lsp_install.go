@@ -7,6 +7,7 @@ import (
 
 	"github.com/Licoy/huncrow/internal/lsp"
 	"github.com/Licoy/huncrow/internal/lspinstall"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/shellenv"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -229,6 +230,11 @@ func (w *Workbench) startLSPInstallAction(name string, action lspInstallAction) 
 	}
 	s.jobGen++
 	gen := s.jobGen
+	var proxy *netproxy.Snapshot
+	if action != lspInstallRemove && w.opts.Proxy != nil {
+		snapshot := w.opts.Proxy.Current()
+		proxy = &snapshot
+	}
 	s.jobs[name] = lspInstallJob{gen: gen, action: action, cancel: cancel}
 	delete(s.failures, name)
 	w.lspInstallChanged(false, false)
@@ -239,12 +245,15 @@ func (w *Workbench) startLSPInstallAction(name string, action lspInstallAction) 
 		if err == nil && action == lspInstallRemove {
 			err = installer.Uninstall(name)
 		} else if err == nil {
-			_, err = installer.Install(ctx, name, func(progress lspinstall.Progress) {
-				w.update(func() {
-					if s.applyProgress(name, gen, progress) {
-						w.lspInstallChanged(false, false)
-					}
-				})
+			_, err = installer.InstallWithOptions(ctx, name, lspinstall.InstallOptions{
+				Proxy: proxy,
+				Progress: func(progress lspinstall.Progress) {
+					w.update(func() {
+						if s.applyProgress(name, gen, progress) {
+							w.lspInstallChanged(false, false)
+						}
+					})
+				},
 			})
 		}
 		w.update(func() {

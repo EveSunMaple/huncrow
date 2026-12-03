@@ -32,13 +32,13 @@ func parseThemeData(data []byte, location, fallbackName string, read vscodeRefer
 	if !isTextMateTheme(data) {
 		var fields map[string]json.RawMessage
 		if err := unmarshalJSONC(data, &fields); err != nil {
-			return Theme{}, fmt.Errorf("parse theme %q: %w", location, err)
+			return Theme{}, fmt.Errorf("parse theme%s: %w", themeLocationSuffix(location, " "), err)
 		}
 		format, _ := jsonString(fields["format"])
 		if format == "huncrow" || fields["light"] != nil || fields["dark"] != nil || fields["palette"] != nil {
 			theme, err := parseCustomTheme(fields, fallbackName)
 			if err != nil {
-				return Theme{}, fmt.Errorf("parse theme %q: %w", location, err)
+				return Theme{}, fmt.Errorf("parse theme%s: %w", themeLocationSuffix(location, " "), err)
 			}
 			return theme, nil
 		}
@@ -48,6 +48,19 @@ func parseThemeData(data []byte, location, fallbackName string, read vscodeRefer
 		theme.ID = "user:" + safeThemeSlug(theme.Name)
 	}
 	return theme, err
+}
+
+func isRemoteThemeLocation(location string) bool {
+	return strings.HasPrefix(location, "https://") || strings.HasPrefix(location, "http://")
+}
+
+// Redirect locations may contain proxy or server diagnostics. Keep URLs for
+// resolution and cycle detection without displaying them in parse errors.
+func themeLocationSuffix(location, prefix string) string {
+	if isRemoteThemeLocation(location) {
+		return ""
+	}
+	return fmt.Sprintf("%s%q", prefix, location)
 }
 
 // LoadFile reads a theme file and resolves VS Code references relative to the
@@ -160,7 +173,13 @@ func readThemeFile(path string, limit int64) (_ []byte, err error) {
 func readThemePayload(reader io.Reader, limit int64) ([]byte, error) {
 	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
 	if err == nil && int64(len(data)) > limit {
-		err = fmt.Errorf("theme payload exceeds %d bytes", limit)
+		err = payloadTooLarge(limit)
 	}
 	return data, err
+}
+
+type payloadTooLarge int64
+
+func (limit payloadTooLarge) Error() string {
+	return fmt.Sprintf("theme payload exceeds %d bytes", limit)
 }

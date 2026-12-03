@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Licoy/huncrow/internal/settings"
 )
 
 const (
@@ -24,6 +26,7 @@ const (
 type testInvocation struct {
 	Runner, Config, GOBIN string
 	Args                  []string
+	Proxy, NPMProxy       string
 }
 
 func TestMain(m *testing.M) {
@@ -47,6 +50,8 @@ func runInstallerTestProcess(mode string) error {
 	case mode == "error":
 		fmt.Fprint(os.Stdout, "discarded output prefix", strings.Repeat("x", 5000), "\nlast stdout")
 		return errors.New("last stderr")
+	case strings.HasPrefix(mode, "managed-proxy-"):
+		return testManagedProxyProcess(mode, args)
 	case len(args) == 2 && args[0] == "install":
 		if call.GOBIN == "" {
 			return errors.New("GOBIN missing")
@@ -57,6 +62,10 @@ func runInstallerTestProcess(mode string) error {
 		return writeInstallerInvocation(filepath.Dir(call.GOBIN), call)
 	case len(args) > 4 && filepath.Base(args[0]) == "npm-cli.js" && args[1] == "install" && args[2] == "--prefix":
 		prefix := args[3]
+		if mode == "record-proxy" {
+			call.Proxy = os.Getenv("https_proxy")
+			call.NPMProxy = os.Getenv("npm_config_https_proxy")
+		}
 		entry := testNPMEntry
 		if strings.HasPrefix(args[len(args)-1], "@agentclientprotocol/codex-acp@") {
 			entry = testCodexNPMEntry
@@ -110,13 +119,20 @@ func TestInstallGoCommandAndErrors(t *testing.T) {
 	}
 	assertInstallContents(t, installed.Command[0], "gopls")
 
+	checkFailure := func(err error) {
+		t.Helper()
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 7 || strings.Contains(err.Error(), "discarded output prefix") ||
+			!strings.Contains(err.Error(), "last stdout") || !strings.Contains(err.Error(), "last stderr") {
+			t.Fatalf("Go process error = %v", err)
+		}
+	}
 	failed := makeInstaller(t.TempDir(), bin, "error")
 	_, err = failed.Install(t.Context(), "gopls", nil)
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) || exit.ExitCode() != 7 || strings.Contains(err.Error(), "discarded output prefix") ||
-		!strings.Contains(err.Error(), "last stdout") || !strings.Contains(err.Error(), "last stderr") {
-		t.Fatalf("Go process error = %v", err)
-	}
+	checkFailure(err)
+	proxy := testInstallerProxySave(t, testInstallerProxyService(t, nil), settings.ProxyModeDirect, 32110)
+	_, err = failed.InstallWithOptions(t.Context(), "gopls", InstallOptions{Proxy: &proxy})
+	checkFailure(err)
 	assertEmptyInstallTemp(t, failed.root)
 }
 

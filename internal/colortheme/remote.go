@@ -5,13 +5,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
+
+// ErrRemoteTransfer reports a failed request or response read without exposing
+// URLs or diagnostics supplied by remote servers and proxies.
+var ErrRemoteTransfer = errors.New("theme download failed")
 
 // FetchOptions overrides the HTTP client and registry endpoints for remote
 // imports. Set fields before use and treat shared options as immutable.
@@ -85,10 +92,7 @@ func (fetch themeDownload) direct(ctx context.Context, source string) ([]Theme, 
 
 func (fetch themeDownload) reference(ctx context.Context, location, reference string) ([]byte, string, error) {
 	ref, err := url.Parse(reference)
-	if err != nil {
-		return nil, "", err
-	}
-	if ref.Scheme != "" || ref.Host != "" || ref.User != nil || strings.HasPrefix(reference, "//") || ref.Path == "" {
+	if err != nil || ref.Scheme != "" || ref.Host != "" || ref.User != nil || strings.HasPrefix(reference, "//") || ref.Path == "" {
 		return nil, "", fmt.Errorf("expected a relative theme URL")
 	}
 	base, err := parseHTTPURL(location)
@@ -146,7 +150,7 @@ func (fetch themeDownload) openVSX(ctx context.Context, source SourceRef, endpoi
 	}
 	target, err := final.Parse(download)
 	if err != nil {
-		return nil, fmt.Errorf("invalid extension download URL: %w", err)
+		return nil, fmt.Errorf("invalid extension download URL")
 	}
 	if final.Scheme == "https" && target.Scheme == "http" {
 		return nil, fmt.Errorf("extension download URL downgrades HTTPS to HTTP")
@@ -182,28 +186,37 @@ func (fetch themeDownload) read(ctx context.Context, target *url.URL, limit int6
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, themeTransferError(ctx, err)
 	}
 	client := *fetch.client
 	final := request.URL
+	var redirectErr error
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		if err := fetch.checkRedirect(req, via); err != nil {
-			return err
+		redirectErr = fetch.checkRedirect(req, via)
+		if redirectErr != nil {
+			return redirectErr
 		}
 		final = req.URL
 		return nil
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, nil, err
+		// The client wraps redirect failures with the remote Location value.
+		if redirectErr != nil && ctx.Err() == nil {
+			return nil, nil, redirectErr
+		}
+		return nil, nil, themeTransferError(ctx, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return nil, nil, fmt.Errorf("GET %s: HTTP %d", final.Path, response.StatusCode)
+		return nil, nil, fmt.Errorf("HTTP %d", response.StatusCode)
 	}
 	data, err := readThemePayload(response.Body, limit)
 	if err != nil {
-		return nil, nil, fmt.Errorf("read %s: %w", final.Path, err)
+		if size, ok := errors.AsType[payloadTooLarge](err); ok {
+			return nil, nil, size
+		}
+		return nil, nil, themeTransferError(ctx, err)
 	}
 	location := *final
 	location.Fragment, location.RawFragment = "", ""
@@ -219,12 +232,41 @@ func (fetch themeDownload) checkRedirect(req *http.Request, via []*http.Request)
 		return fmt.Errorf("theme download redirect downgrades HTTPS to HTTP")
 	}
 	if check := fetch.client.CheckRedirect; check != nil {
-		return check(req, via)
+		err := check(req, via)
+		if err == nil || err == http.ErrUseLastResponse {
+			return err
+		}
+		return themeTransferError(req.Context(), err)
 	}
 	if len(via) >= 10 {
 		return fmt.Errorf("stopped after 10 theme download redirects")
 	}
 	return nil
+}
+
+func themeTransferError(ctx context.Context, err error) error {
+	if canceled := ctx.Err(); canceled != nil {
+		return canceled
+	}
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return context.DeadlineExceeded
+	}
+	if failure, ok := errors.AsType[net.Error](err); ok && failure.Timeout() {
+		return context.DeadlineExceeded
+	}
+	if failure, ok := errors.AsType[*netproxy.Error](err); ok {
+		if failure.StatusCode != 0 {
+			return fmt.Errorf("HTTP %d", failure.StatusCode)
+		}
+		switch failure.Kind {
+		case netproxy.KindAuth, netproxy.KindConfig, netproxy.KindCredentialMissing, netproxy.KindCredentialUnavailable:
+			return &netproxy.Error{Kind: failure.Kind}
+		}
+	}
+	return ErrRemoteTransfer
 }
 
 func (fetch themeDownload) validate(target *url.URL) error {

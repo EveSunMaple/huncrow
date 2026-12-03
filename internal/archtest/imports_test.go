@@ -17,7 +17,7 @@ func TestLogicLayerImports(t *testing.T) {
 	logicPackages := []string{
 		"fsutil", "workspace", "document", "search", "gitx", "gitmulti", "shellenv",
 		"termsvc", "lsp", "lspinstall", "completion", "keymap", "settings", "session", "langpack", "colortheme", "media", "textcol", "minimap",
-		"outline", "markdown", "mermaid", "agents", "acp", "fileassoc", "wsl", "format", "snippets", "netproxy",
+		"outline", "markdown", "mermaid", "agents", "acp", "fileassoc", "wsl", "format", "snippets", "netproxy", "appupdate",
 	}
 	for _, name := range logicPackages {
 		dir := filepath.Join(repoRoot, "internal", name)
@@ -43,8 +43,9 @@ func checkLogicDependencies(t *testing.T, pkg string) {
 		t.Fatalf("go list dependencies for %s: %v\n%s", pkg, err, stderr.String())
 	}
 
-	const ui = "github.com/egoist/mygo/ui"
-	const terminal = "github.com/egoist/mygo/plugins/terminal"
+	const mygo = "github.com/egoist/mygo"
+	const ui = mygo + "/ui"
+	const terminal = mygo + "/plugins/terminal"
 	decoder := json.NewDecoder(bytes.NewReader(output))
 	for {
 		var dep struct{ ImportPath string }
@@ -55,7 +56,8 @@ func checkLogicDependencies(t *testing.T, pkg string) {
 		if err != nil {
 			t.Fatalf("decode go list dependencies for %s: %v", pkg, err)
 		}
-		if dep.ImportPath == ui || strings.HasPrefix(dep.ImportPath, ui+"/") || dep.ImportPath == terminal {
+		if dep.ImportPath == ui || strings.HasPrefix(dep.ImportPath, ui+"/") || dep.ImportPath == terminal ||
+			pkg == "internal/appupdate" && dep.ImportPath == mygo {
 			t.Errorf("%s depends on forbidden package %s", pkg, dep.ImportPath)
 		}
 	}

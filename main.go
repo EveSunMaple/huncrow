@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"github.com/egoist/mygo/plugins/updater/native"
 
 	"github.com/Licoy/huncrow/internal/app"
+	"github.com/Licoy/huncrow/internal/appupdate"
 	"github.com/Licoy/huncrow/internal/cli"
 	"github.com/Licoy/huncrow/internal/fileassoc"
 	"github.com/Licoy/huncrow/internal/fonts"
@@ -199,6 +201,10 @@ func launchOptions(version string) app.Options {
 	if os.Getenv("HUNCROW_DEVTOOLS") != "" {
 		devTools = mygo.DevToolsEnabled
 	}
+	proxy, proxyErr := configureProxy(dataDir)
+	if proxyErr != nil {
+		log.Printf("load proxy settings: %v", proxyErr)
+	}
 	return app.Options{
 		UserData:       dataDir,
 		StateDir:       stateDir(dataDir),
@@ -207,9 +213,9 @@ func launchOptions(version string) app.Options {
 		Trasher:        trasher{},
 		Quarantine:     quarantine,
 		Watcher:        watchFiles,
-		Proxy:          configureProxy(dataDir),
+		Proxy:          proxy,
 		AppVersion:     version,
-		Updates:        configureUpdates(dataDir),
+		Updates:        configureUpdates(dataDir, proxy, proxyErr),
 		FileAssoc:      fileAssocDefaulter(),
 		LangPacks:      packs,
 		LangPackDir:    langPackDir,
@@ -220,11 +226,12 @@ func launchOptions(version string) app.Options {
 	}
 }
 
-func configureProxy(dataDir string) *netproxy.Service {
+func configureProxy(dataDir string) (*netproxy.Service, error) {
 	if dataDir == "" {
-		return nil
+		return nil, errors.New("user data directory is unavailable")
 	}
-	service, err := netproxy.New(netproxy.Options{
+	// Keep an invalid-on-disk service so the editor can repair its settings.
+	return netproxy.New(netproxy.Options{
 		Path:        app.SettingsPath(dataDir),
 		Secrets:     proxySecrets{mygo.Secrets},
 		SystemProxy: mygonetproxy.Proxy,
@@ -232,11 +239,6 @@ func configureProxy(dataDir string) *netproxy.Service {
 			return shellenv.Resolve(ctx, 5*time.Second)
 		},
 	})
-	if err != nil {
-		log.Printf("load proxy settings: %v", err)
-	}
-	// Keep an invalid-on-disk service so the editor can repair its settings.
-	return service
 }
 
 type proxySecrets struct{ mygo.SecretsModule }
@@ -272,7 +274,9 @@ func loadLanguagePacks(dir string) (langpack.Result, error) {
 	return result, nil
 }
 
-func configureUpdates(dataDir string) appUpdates {
+var _ mygo.UpdateSource = (*appupdate.Source)(nil)
+
+func configureUpdates(dataDir string, proxy *netproxy.Service, proxyErr error) appUpdates {
 	s := settings.Defaults()
 	if dataDir != "" {
 		var err error
@@ -281,11 +285,119 @@ func configureUpdates(dataDir string) appUpdates {
 			log.Printf("load update settings: %v", err)
 		}
 	}
+	if stop := configureUpdateSource(proxy, proxyErr, mygo.Updater.SetSource); stop != nil {
+		mygo.App.OnQuit(stop)
+	}
 	mygo.Use(native.New(updater.Options{Interval: s.UpdateInterval()}))
 	// Use registers the updater synchronously. Override its saved switch
 	// before App.Run lets the ready callback start automatic scheduling.
 	updater.SetAutomaticChecks(s.UpdateAutoCheck)
 	return appUpdates{enabled: mygo.Updater.Enabled()}
+}
+
+func configureUpdateSource(proxy *netproxy.Service, proxyErr error, setSource func(mygo.UpdateSource)) func() {
+	if proxy == nil {
+		setSource(failedUpdateSource{err: proxyErr})
+		return nil
+	}
+	target := runtime.GOOS + "-" + runtime.GOARCH
+	return proxy.OnChange(func(snapshot netproxy.Snapshot) {
+		source, err := appupdate.NewSource(appConfig, target, snapshot)
+		if err != nil {
+			log.Printf("configure update source: %v", err)
+			setSource(failedUpdateSource{err: err})
+			return
+		}
+		setSource(localizedUpdateSource{source})
+	})
+}
+
+type failedUpdateSource struct{ err error }
+
+func (s failedUpdateSource) Manifest(context.Context, bool) (io.ReadCloser, error) {
+	return nil, updateMessage{locales.UpdateSourceUnavailable(), s.err}
+}
+
+func (s failedUpdateSource) Open(context.Context, string) (io.ReadCloser, error) {
+	return nil, updateMessage{locales.UpdateSourceUnavailable(), s.err}
+}
+
+type localizedUpdateSource struct{ *appupdate.Source }
+
+func (s localizedUpdateSource) Manifest(ctx context.Context, prereleases bool) (io.ReadCloser, error) {
+	return localizedUpdateResponse(s.Source.Manifest(ctx, prereleases))
+}
+
+func (s localizedUpdateSource) Open(ctx context.Context, url string) (io.ReadCloser, error) {
+	return localizedUpdateResponse(s.Source.Open(ctx, url))
+}
+
+func localizedUpdateResponse(body io.ReadCloser, err error) (io.ReadCloser, error) {
+	if err != nil {
+		return nil, localizeUpdateError(err)
+	}
+	return localizedUpdateBody{body}, nil
+}
+
+type localizedUpdateBody struct{ io.ReadCloser }
+
+func (b localizedUpdateBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	return n, localizeUpdateError(err)
+}
+
+func (b localizedUpdateBody) Close() error { return localizeUpdateError(b.ReadCloser.Close()) }
+
+type updateMessage struct {
+	message string
+	cause   error
+}
+
+func (e updateMessage) Error() string { return e.message }
+func (e updateMessage) Unwrap() error { return e.cause }
+
+func localizeUpdateError(err error) error {
+	if err == nil || err == io.EOF || errors.Is(err, context.Canceled) {
+		return err
+	}
+	return updateMessage{updateErrorText(err), err}
+}
+
+func updateErrorText(err error) string {
+	if status, ok := errors.AsType[appupdate.HTTPStatusError](err); ok {
+		return locales.UpdateHTTPStatus(int(status))
+	}
+	if failure, ok := errors.AsType[*netproxy.Error](err); ok {
+		switch failure.Kind {
+		case netproxy.KindCredentialMissing:
+			return locales.UpdateProxyCredentialMissing()
+		case netproxy.KindCredentialUnavailable:
+			return locales.UpdateProxyCredentialUnavailable()
+		case netproxy.KindAuth:
+			return locales.UpdateProxyAuthenticationFailed()
+		case netproxy.KindConfig:
+			return locales.UpdateProxyConfigurationFailed()
+		}
+		if failure.StatusCode != 0 {
+			return locales.UpdateHTTPStatus(failure.StatusCode)
+		}
+	}
+	switch {
+	case errors.Is(err, appupdate.ErrHTTPS):
+		return locales.UpdateHTTPSRequired()
+	case errors.Is(err, appupdate.ErrRedirects):
+		return locales.UpdateTooManyRedirects()
+	case errors.Is(err, appupdate.ErrPrereleases):
+		return locales.UpdatePrereleasesUnsupported()
+	case errors.Is(err, appupdate.ErrTLS):
+		return locales.UpdateTLSFailed()
+	case errors.Is(err, appupdate.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+		return locales.UpdateRequestTimedOut()
+	case errors.Is(err, appupdate.ErrStalled):
+		return locales.UpdateDownloadStalled()
+	default:
+		return locales.UpdateNetworkFailed()
+	}
 }
 
 type appUpdates struct{ enabled bool }

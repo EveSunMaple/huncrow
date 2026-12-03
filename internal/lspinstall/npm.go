@@ -17,7 +17,7 @@ type nodeRuntime struct {
 	version string // Set for runtimes managed by the installer.
 }
 
-func (in *Installer) installNPM(ctx context.Context, path string, spec packageSpec, report func(Progress)) (nodeRuntime, func(), error) {
+func (in *Installer) installNPM(ctx context.Context, path string, spec packageSpec, opts InstallOptions) (nodeRuntime, func(), error) {
 	node := nodeRuntime{path: in.systemNode(ctx, spec.minNode)}
 	if err := ctx.Err(); err != nil {
 		return nodeRuntime{}, nil, err
@@ -28,7 +28,7 @@ func (in *Installer) installNPM(ctx context.Context, path string, spec packageSp
 	}
 	release := func() {}
 	if cli == "" {
-		portable, unpin, err := in.acquirePortableNode(ctx, report)
+		portable, unpin, err := in.acquirePortableNode(ctx, opts)
 		if err != nil {
 			return nodeRuntime{}, nil, err
 		}
@@ -42,18 +42,24 @@ func (in *Installer) installNPM(ctx context.Context, path string, spec packageSp
 			node = portable
 		}
 	}
-	report(Progress{Stage: StageInstall})
+	opts.Progress(Progress{Stage: StageInstall})
 	args := []string{cli, "install", "--prefix", path, "--no-audit", "--no-fund", "--ignore-scripts", "--omit=dev"}
 	cmd := in.command(ctx, runner, append(args, spec.packages...)...)
 	cmd.Dir = path
-	if _, err := runCommand(ctx, cmd); err != nil {
+	env, err := opts.npmEnv(ctx, cmd.Environ(), path)
+	if err != nil {
+		release()
+		return nodeRuntime{}, nil, err
+	}
+	cmd.Env = env
+	if _, err := runCommand(ctx, cmd, opts.Proxy); err != nil {
 		release()
 		return nodeRuntime{}, nil, err
 	}
 	return node, release, nil
 }
 
-func (in *Installer) acquirePortableNode(ctx context.Context, report func(Progress)) (nodeRuntime, func(), error) {
+func (in *Installer) acquirePortableNode(ctx context.Context, opts InstallOptions) (nodeRuntime, func(), error) {
 	spec, known := in.packages["node"]
 	if !known {
 		return nodeRuntime{}, nil, ErrNeedsNode
@@ -63,7 +69,7 @@ func (in *Installer) acquirePortableNode(ctx context.Context, report func(Progre
 		return nodeRuntime{}, nil, err
 	}
 	defer unlock()
-	installed, err := in.installLocked(ctx, "node", spec, report)
+	installed, err := in.installLocked(ctx, "node", spec, opts)
 	if errors.Is(err, ErrUnsupported) {
 		return nodeRuntime{}, nil, fmt.Errorf("%w: %w", ErrNeedsNode, err)
 	}
@@ -96,7 +102,7 @@ func (in *Installer) systemNode(ctx context.Context, minimum string) string {
 			return ""
 		}
 	}
-	version, err := runCommand(ctx, in.command(ctx, node, "--version"))
+	version, err := runCommand(ctx, in.command(ctx, node, "--version"), nil)
 	if err != nil || !nodeAtLeast(version, minimum) {
 		return ""
 	}

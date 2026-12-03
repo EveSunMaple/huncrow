@@ -3783,6 +3783,14 @@
   "@themeImportEmpty": {
     "description": "Error message shown when a theme package contains no valid color themes."
   },
+  "themeImportDownloadFailed": "Could not download the theme.",
+  "@themeImportDownloadFailed": {
+    "description": "Shown when a network error prevents importing a remote theme."
+  },
+  "themeImportDownloadTimeout": "The theme download timed out.",
+  "@themeImportDownloadTimeout": {
+    "description": "Shown when a remote theme download times out."
+  },
   "themeImportFailed": "Theme import failed: {error}",
   "@themeImportFailed": {
     "description": "Toast and inline error shown when importing a theme fails.",
@@ -3970,6 +3978,61 @@
     "description": "Update availability in Settings and the accessible label on the title bar update button.",
     "placeholders": {
       "version": { "type": "String" }
+    }
+  },
+  "updateSourceUnavailable": "Could not initialize the update source.",
+  "@updateSourceUnavailable": {
+    "description": "Shown in the update dialog when the update source cannot be configured."
+  },
+  "updateProxyCredentialMissing": "The proxy credentials are no longer available. Check for updates again.",
+  "@updateProxyCredentialMissing": {
+    "description": "Asks the user to run a new update check when the current update's saved proxy credentials have been removed."
+  },
+  "updateProxyCredentialUnavailable": "Could not access the proxy credentials for updates.",
+  "@updateProxyCredentialUnavailable": {
+    "description": "Shown when the credential store cannot supply the update proxy credentials."
+  },
+  "updateProxyAuthenticationFailed": "The update proxy rejected authentication.",
+  "@updateProxyAuthenticationFailed": {
+    "description": "Shown when the configured proxy rejects update authentication."
+  },
+  "updateProxyConfigurationFailed": "Could not use the proxy settings for updates.",
+  "@updateProxyConfigurationFailed": {
+    "description": "Shown when the proxy settings cannot be used by the updater."
+  },
+  "updateHTTPSRequired": "Updates require HTTPS URLs without embedded credentials.",
+  "@updateHTTPSRequired": {
+    "description": "Shown when an update download URL or redirect fails the HTTPS policy."
+  },
+  "updateTooManyRedirects": "The update download had too many redirects.",
+  "@updateTooManyRedirects": {
+    "description": "Shown when the update download exceeds the redirect limit."
+  },
+  "updatePrereleasesUnsupported": "This update source does not support prereleases.",
+  "@updatePrereleasesUnsupported": {
+    "description": "Shown when a prerelease is requested from the stable update source."
+  },
+  "updateTLSFailed": "Could not verify the update server’s TLS certificate.",
+  "@updateTLSFailed": {
+    "description": "Shown when TLS certificate verification fails during an update request."
+  },
+  "updateRequestTimedOut": "The update request timed out.",
+  "@updateRequestTimedOut": {
+    "description": "Shown when an update network request times out."
+  },
+  "updateDownloadStalled": "The update download stopped receiving data.",
+  "@updateDownloadStalled": {
+    "description": "Shown when an update download makes no further progress."
+  },
+  "updateNetworkFailed": "Could not download update data.",
+  "@updateNetworkFailed": {
+    "description": "Shown after a network error interrupts fetching or reading update data."
+  },
+  "updateHTTPStatus": "The update request failed with HTTP status {status}.",
+  "@updateHTTPStatus": {
+    "description": "Shown when an update request receives an unsuccessful HTTP response.",
+    "placeholders": {
+      "status": { "type": "int" }
     }
   },
   "settingsUpdateCurrentVersion": "Current version {version}",

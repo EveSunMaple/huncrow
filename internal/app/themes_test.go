@@ -1,8 +1,15 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +18,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Licoy/huncrow/internal/colortheme"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
@@ -273,6 +281,187 @@ func waitThemeUpdate(t *testing.T, ch <-chan func()) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("timed out waiting for theme async update")
 	}
+}
+
+func TestThemeImportProxySnapshot(t *testing.T) {
+	started, resume := make(chan struct{}, 1), make(chan struct{})
+	oldProxy := themeImportTestProxy(t, "old", "#112233", func(ctx context.Context) {
+		select {
+		case started <- struct{}{}:
+		case <-ctx.Done():
+		}
+		select {
+		case <-resume:
+		case <-ctx.Done():
+		}
+	})
+	newProxy := themeImportTestProxy(t, "new", "#445566", nil)
+	dir := t.TempDir()
+	service, err := netproxy.New(netproxy.Options{
+		Path: SettingsPath(dir),
+		Environment: func(context.Context) ([]string, error) {
+			return []string{"http_proxy=" + oldProxy.String()}, nil
+		},
+		SystemProxy: func(*http.Request) (*url.URL, error) {
+			return nil, fmt.Errorf("test system proxy must use the fixture environment")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, firstUpdates := themeImportTestWindow(t, dir, service)
+	second, secondUpdates := themeImportTestWindow(t, dir, service)
+	// The unspecified local address avoids external DNS even if proxy routing fails.
+	const source = "http://0.0.0.0:1/start.json"
+	first.importThemeFromURL(source)
+	select {
+	case <-started:
+	case complete := <-firstUpdates:
+		complete()
+		t.Fatalf("import finished before contacting the old proxy: %s", first.themes.importErr)
+	case <-time.After(5 * time.Second):
+		t.Fatal("import did not reach the old proxy")
+	}
+	current := service.Current()
+	current.Config.Mode = settings.ProxyModeHTTP
+	current.Config.Host = newProxy.Hostname()
+	current.Config.Port, err = strconv.Atoi(newProxy.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Save(t.Context(), netproxy.Draft{Config: current.Config, BaseRevision: current.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	close(resume)
+	checkThemeImport(t, first, firstUpdates, "old", "#112233")
+	second.importThemeFromURL(source)
+	checkThemeImport(t, second, secondUpdates, "new", "#445566")
+}
+
+func TestThemeImportProxyError(t *testing.T) {
+	dir := t.TempDir()
+	proxy := &netproxy.Snapshot{}
+	const invalid = "invalid-source"
+	if _, err := fetchThemeFromURL(t.Context(), invalid, dir, proxy); err == nil || !strings.Contains(err.Error(), "invalid theme extension ID") {
+		t.Fatalf("invalid source error = %v, want an invalid extension ID", err)
+	}
+	_, err := fetchThemeFromURL(t.Context(), "valid.source", dir, proxy)
+	var got *netproxy.Error
+	if !errors.As(err, &got) || got.Kind != netproxy.KindConfig {
+		t.Fatalf("invalid proxy error = %v, want configuration error", err)
+	}
+}
+
+func TestThemeImportWindowCloseCancelsRequest(t *testing.T) {
+	for _, key := range []string{"http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY", "no_proxy", "NO_PROXY"} {
+		t.Setenv(key, "")
+	}
+	dir := t.TempDir()
+	started := make(chan context.Context, 1)
+	service, err := netproxy.New(netproxy.Options{
+		Path: SettingsPath(dir),
+		SystemProxy: func(r *http.Request) (*url.URL, error) {
+			ctx := r.Context()
+			started <- ctx
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-t.Context().Done():
+				return nil, t.Context().Err()
+			}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, updates := themeImportTestWindow(t, dir, service)
+	const source = "https://theme.invalid/window.json"
+	w.importThemeFromURL(source)
+	var requestCtx context.Context
+	select {
+	case requestCtx = <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("theme request did not reach its proxy resolver")
+	}
+	w.shutdown()
+	select {
+	case <-requestCtx.Done():
+		if !errors.Is(requestCtx.Err(), context.Canceled) {
+			t.Fatalf("request error = %v, want window cancellation", requestCtx.Err())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the theme request outlived its window")
+	}
+	waitThemeUpdate(t, updates)
+	if w.themes.importErr != "" || w.activeThemeID() != colortheme.DefaultID {
+		t.Fatalf("closed window received theme import result, error %q", w.themes.importErr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "themes")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("theme import wrote data after window close: %v", err)
+	}
+}
+
+func TestThemeImportLocalizedDownloadErrors(t *testing.T) {
+	err := errors.Join(fmt.Errorf("OpenVSX: %w", colortheme.ErrRemoteTransfer), fmt.Errorf("Marketplace: HTTP 502"))
+	if got := remoteThemeImportError(err); got != "OpenVSX: "+locales.ThemeImportDownloadFailed()+"\nMarketplace: HTTP 502" {
+		t.Fatalf("registry error did not retain both sources: %q", got)
+	}
+	if got := remoteThemeImportError(context.DeadlineExceeded); got != locales.ThemeImportDownloadTimeout() {
+		t.Fatalf("timeout was not localized: %q", got)
+	}
+}
+
+func themeImportTestProxy(t *testing.T, name, color string, onStart func(context.Context)) *url.URL {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Host != "0.0.0.0:1" || r.Method != http.MethodGet {
+			t.Errorf("unexpected proxy request: %s %s", r.Method, r.URL)
+			http.NotFound(w, r)
+			return
+		}
+		switch r.URL.Path {
+		case "/start.json":
+			if onStart != nil {
+				onStart(r.Context())
+			}
+			http.Redirect(w, r, "/"+name+"/theme.json", http.StatusFound)
+		case "/" + name + "/theme.json":
+			_, _ = fmt.Fprintf(w, `{"name":%q,"type":"dark","include":"base.json"}`, name)
+		case "/" + name + "/base.json":
+			_, _ = fmt.Fprintf(w, `{"colors":{"editor.background":%q}}`, color)
+		default:
+			t.Errorf("unexpected request on proxy %s: %s", name, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	proxy, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return proxy
+}
+
+func themeImportTestWindow(t *testing.T, dir string, proxy *netproxy.Service) (*Workbench, <-chan func()) {
+	t.Helper()
+	w := New(Options{UserData: dir, Proxy: proxy})
+	t.Cleanup(w.shutdown)
+	updates := make(chan func(), 4)
+	w.updateFn = func(fn func()) { updates <- fn }
+	return w, updates
+}
+
+func checkThemeImport(t *testing.T, w *Workbench, updates <-chan func(), name, color string) {
+	t.Helper()
+	waitThemeUpdate(t, updates)
+	if w.themes.importing || w.themes.importErr != "" {
+		t.Fatalf("import failed: importing=%v error=%q", w.themes.importing, w.themes.importErr)
+	}
+	got, ok := w.themeRegistry().Lookup(w.activeThemeID())
+	if !ok || got.Name != name || got.Dark == nil || got.Dark.Base.Hex() != color {
+		t.Fatalf("active theme = %+v, want %q with background %s", got, name, color)
+	}
+	waitThemeUpdate(t, updates) // Finish persisting the active theme before cleanup.
 }
 
 func TestThemeCreateCustomAutoDefaultName(t *testing.T) {

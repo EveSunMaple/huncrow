@@ -87,14 +87,14 @@ const maxVSCodeIncludeDepth = 32
 // The reader owns path resolution, source containment and canonical identity.
 func (theme *vscodeThemeData) load(data []byte, location string, parents []string, read vscodeReferenceReader) (vscodeDocument, error) {
 	if slices.Contains(parents, location) {
-		return vscodeDocument{}, fmt.Errorf("theme include cycle at %q", location)
+		return vscodeDocument{}, fmt.Errorf("theme include cycle%s", themeLocationSuffix(location, " at "))
 	}
 	if len(parents) >= maxVSCodeIncludeDepth {
-		return vscodeDocument{}, fmt.Errorf("theme include depth exceeds %d at %q", maxVSCodeIncludeDepth, location)
+		return vscodeDocument{}, fmt.Errorf("theme include depth exceeds %d%s", maxVSCodeIncludeDepth, themeLocationSuffix(location, " at "))
 	}
 	doc, err := decodeVSCodeDocument(data)
 	if err != nil {
-		return vscodeDocument{}, fmt.Errorf("parse theme %q: %w", location, err)
+		return vscodeDocument{}, fmt.Errorf("parse theme%s: %w", themeLocationSuffix(location, " "), err)
 	}
 	if doc.Include != "" {
 		source, resolved, err := readVSCodeReference(read, location, doc.Include)
@@ -157,6 +157,9 @@ func readVSCodeReference(read vscodeReferenceReader, location, reference string)
 	}
 	data, resolved, err := read(location, reference)
 	if err != nil {
+		if isRemoteThemeLocation(location) {
+			return nil, "", err
+		}
 		return nil, "", fmt.Errorf("read theme reference %q from %q: %w", reference, location, err)
 	}
 	return data, resolved, nil
@@ -173,13 +176,13 @@ func readVSCodeTokenColors(raw json.RawMessage, location string, read vscodeRefe
 		}
 		file, err := decodeTextMateTheme(data)
 		if err != nil {
-			return nil, fmt.Errorf("parse tokenColors %q: %w", resolved, err)
+			return nil, fmt.Errorf("parse tokenColors%s: %w", themeLocationSuffix(resolved, " "), err)
 		}
 		return file.Settings, nil
 	}
 	var rules []textMateRule
 	if err := json.Unmarshal(raw, &rules); err != nil {
-		return nil, fmt.Errorf("parse tokenColors in %q: %w", location, err)
+		return nil, fmt.Errorf("parse tokenColors%s: %w", themeLocationSuffix(location, " in "), err)
 	}
 	return rules, nil
 }

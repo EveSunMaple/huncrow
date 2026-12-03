@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/Licoy/huncrow/internal/netproxy"
 )
 
 var (
@@ -27,6 +29,13 @@ type Options struct {
 	Env      []string
 	Client   *http.Client
 	Platform Platform
+}
+
+// InstallOptions applies to one install and its dependencies. Keep Proxy
+// unchanged while passing it to InstallWithOptions.
+type InstallOptions struct {
+	Proxy    *netproxy.Snapshot
+	Progress func(Progress)
 }
 
 // Reason explains why an installation is unavailable. The zero value indicates
@@ -148,18 +157,29 @@ func (in *Installer) portableNodeAvailability(minimum string) (int64, Reason) {
 	return 0, ReasonNeedsNode
 }
 
-// Install installs or updates name and its dependencies. Progress runs on the
-// installing goroutine. It may query status and must not start a conflicting
-// install or uninstall synchronously.
+// Install installs or updates name and its dependencies with the default
+// client and environment. See InstallWithOptions for progress semantics.
 func (in *Installer) Install(ctx context.Context, name string, progress func(Progress)) (Installed, error) {
-	version, err := in.install(ctx, name, limitProgress(progress))
+	return in.InstallWithOptions(ctx, name, InstallOptions{Progress: progress})
+}
+
+// InstallWithOptions installs or updates name and its dependencies. Progress
+// runs on the installing goroutine. It may query status and must not start a
+// conflicting install or uninstall synchronously.
+func (in *Installer) InstallWithOptions(ctx context.Context, name string, opts InstallOptions) (Installed, error) {
+	if opts.Proxy != nil {
+		proxy := *opts.Proxy
+		opts.Proxy = &proxy
+	}
+	opts.Progress = limitProgress(opts.Progress)
+	version, err := in.install(ctx, name, opts)
 	if err != nil {
 		return Installed{}, fmt.Errorf("install %s: %w", name, err)
 	}
 	return version, nil
 }
 
-func (in *Installer) install(ctx context.Context, name string, report func(Progress)) (Installed, error) {
+func (in *Installer) install(ctx context.Context, name string, opts InstallOptions) (Installed, error) {
 	spec, ok := in.packages[name]
 	if !ok {
 		return Installed{}, ErrUnsupported
@@ -172,10 +192,10 @@ func (in *Installer) install(ctx context.Context, name string, report func(Progr
 		return Installed{}, err
 	}
 	defer unlock()
-	return in.installLocked(ctx, name, spec, report)
+	return in.installLocked(ctx, name, spec, opts)
 }
 
-func (in *Installer) installLocked(ctx context.Context, name string, spec packageSpec, report func(Progress)) (_ Installed, err error) {
+func (in *Installer) installLocked(ctx context.Context, name string, spec packageSpec, opts InstallOptions) (_ Installed, err error) {
 	if !validComponent(name) || !validComponent(spec.version) {
 		return Installed{}, fmt.Errorf("invalid package name or version: %q %q", name, spec.version)
 	}
@@ -191,7 +211,7 @@ func (in *Installer) installLocked(ctx context.Context, name string, spec packag
 	if err := os.Mkdir(staging, 0o700); err != nil {
 		return Installed{}, err
 	}
-	staged, release, err := in.populate(ctx, stageInput{name, spec, staging}, report)
+	staged, release, err := in.populate(ctx, stageInput{name, spec, staging}, opts)
 	if err != nil {
 		return Installed{}, err
 	}
@@ -211,7 +231,7 @@ type stageInput struct {
 	path string
 }
 
-func (in *Installer) populate(ctx context.Context, input stageInput, report func(Progress)) (pendingInstall, func(), error) {
+func (in *Installer) populate(ctx context.Context, input stageInput, opts InstallOptions) (pendingInstall, func(), error) {
 	name, spec, path := input.name, input.spec, input.path
 	pending := pendingInstall{name: name, version: spec.version}
 	release := func() {}
@@ -222,17 +242,17 @@ func (in *Installer) populate(ctx context.Context, input stageInput, report func
 			return pendingInstall{}, nil, ErrUnsupported
 		}
 		pending.entry = filepath.FromSlash(entry.executable)
-		if err := in.archive(ctx, in.client, entry, path, report); err != nil {
+		if err := in.installArchive(ctx, entry, path, opts); err != nil {
 			return pendingInstall{}, nil, err
 		}
 	case kindGo:
-		executable, err := in.installGo(ctx, path, spec.version, report)
+		executable, err := in.installGo(ctx, path, spec.version, opts)
 		if err != nil {
 			return pendingInstall{}, nil, err
 		}
 		pending.entry = executable
 	case kindNPM:
-		node, unpin, err := in.installNPM(ctx, path, spec, report)
+		node, unpin, err := in.installNPM(ctx, path, spec, opts)
 		if err != nil {
 			return pendingInstall{}, nil, err
 		}

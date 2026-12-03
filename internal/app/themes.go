@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"github.com/Licoy/huncrow/internal/colortheme"
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/icons"
+	"github.com/Licoy/huncrow/internal/netproxy"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -381,21 +384,26 @@ func (w *Workbench) importThemeFromURL(raw string) {
 	w.themes.importErr = ""
 	w.themes.importGen++
 	gen := w.themes.importGen
+	var proxy *netproxy.Snapshot
+	if w.opts.Proxy != nil {
+		snapshot := w.opts.Proxy.Current()
+		proxy = &snapshot
+	}
+	ctx, cancel := context.WithTimeout(w.ctx, themeImportTimeout)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), themeImportTimeout)
 		defer cancel()
-		imported, err := colortheme.FetchRemote(ctx, raw, dir, nil)
+		imported, err := fetchThemeFromURL(ctx, raw, dir, proxy)
 		var user []colortheme.Theme
 		if err == nil && len(imported) > 0 {
 			user, _ = colortheme.LoadDir(dir)
 		}
-		w.update(func() {
+		w.updateLive(func() {
 			if gen != w.themes.importGen {
 				return
 			}
 			w.themes.importing = false
 			if err != nil {
-				w.themes.importErr = themeStrImportFailed(err.Error())
+				w.themes.importErr = themeStrImportFailed(remoteThemeImportError(err))
 				w.toast(w.themes.importErr)
 				return
 			}
@@ -412,6 +420,34 @@ func (w *Workbench) importThemeFromURL(raw string) {
 			w.toast(themeStrImported(imported[0].Name, len(imported)))
 		})
 	}()
+}
+
+func remoteThemeImportError(err error) string {
+	message := err.Error()
+	// Registry errors can contain both the OpenVSX and Marketplace failures.
+	if errors.Is(err, colortheme.ErrRemoteTransfer) {
+		message = strings.ReplaceAll(message, colortheme.ErrRemoteTransfer.Error(), locales.ThemeImportDownloadFailed())
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		message = strings.ReplaceAll(message, context.DeadlineExceeded.Error(), locales.ThemeImportDownloadTimeout())
+	}
+	return message
+}
+
+func fetchThemeFromURL(ctx context.Context, raw, dir string, proxy *netproxy.Snapshot) ([]colortheme.Theme, error) {
+	if proxy == nil {
+		return colortheme.FetchRemote(ctx, raw, dir, nil)
+	}
+	client, err := proxy.Client(ctx, &http.Client{Timeout: themeImportTimeout})
+	if err != nil {
+		// Preserve FetchRemote's input validation order for a broken proxy configuration.
+		if _, sourceErr := colortheme.ParseSource(raw); sourceErr != nil {
+			return nil, sourceErr
+		}
+		return nil, err
+	}
+	defer client.CloseIdleConnections()
+	return colortheme.FetchRemote(ctx, raw, dir, &colortheme.FetchOptions{Client: client})
 }
 
 // importThemeFromFile opens a native file dialog for .json / .vsix files and

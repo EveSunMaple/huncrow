@@ -12038,6 +12038,34 @@ func (msgs Messages) ThemeImportEmpty() string {
 	return Catalog.Format(msgs.locale, "themeImportEmpty", nil)
 }
 
+// ThemeImportDownloadFailed says "Could not download the theme."
+// in the language the app shows.
+//
+// Shown when a network error prevents importing a remote theme.
+func ThemeImportDownloadFailed() string { return In(i18n.Locale()).ThemeImportDownloadFailed() }
+
+// ThemeImportDownloadFailed says "Could not download the theme."
+// in the language of msgs.
+//
+// Shown when a network error prevents importing a remote theme.
+func (msgs Messages) ThemeImportDownloadFailed() string {
+	return Catalog.Format(msgs.locale, "themeImportDownloadFailed", nil)
+}
+
+// ThemeImportDownloadTimeout says "The theme download timed out."
+// in the language the app shows.
+//
+// Shown when a remote theme download times out.
+func ThemeImportDownloadTimeout() string { return In(i18n.Locale()).ThemeImportDownloadTimeout() }
+
+// ThemeImportDownloadTimeout says "The theme download timed out."
+// in the language of msgs.
+//
+// Shown when a remote theme download times out.
+func (msgs Messages) ThemeImportDownloadTimeout() string {
+	return Catalog.Format(msgs.locale, "themeImportDownloadTimeout", nil)
+}
+
 // ThemeImportFailed says "Theme import failed: {error}"
 // in the language the app shows.
 //
@@ -12496,6 +12524,198 @@ func UpdateVersionAvailable(version string) string {
 // update button.
 func (msgs Messages) UpdateVersionAvailable(version string) string {
 	return Catalog.Format(msgs.locale, "updateVersionAvailable", map[string]any{"version": version})
+}
+
+// UpdateSourceUnavailable says "Could not initialize the update source."
+// in the language the app shows.
+//
+// Shown in the update dialog when the update source cannot be configured.
+func UpdateSourceUnavailable() string { return In(i18n.Locale()).UpdateSourceUnavailable() }
+
+// UpdateSourceUnavailable says "Could not initialize the update source."
+// in the language of msgs.
+//
+// Shown in the update dialog when the update source cannot be configured.
+func (msgs Messages) UpdateSourceUnavailable() string {
+	return Catalog.Format(msgs.locale, "updateSourceUnavailable", nil)
+}
+
+// UpdateProxyCredentialMissing says "The proxy credentials are no longer available. Check for updates again."
+// in the language the app shows.
+//
+// Asks the user to run a new update check when the current update's saved
+// proxy credentials have been removed.
+func UpdateProxyCredentialMissing() string { return In(i18n.Locale()).UpdateProxyCredentialMissing() }
+
+// UpdateProxyCredentialMissing says "The proxy credentials are no longer available. Check for updates again."
+// in the language of msgs.
+//
+// Asks the user to run a new update check when the current update's saved
+// proxy credentials have been removed.
+func (msgs Messages) UpdateProxyCredentialMissing() string {
+	return Catalog.Format(msgs.locale, "updateProxyCredentialMissing", nil)
+}
+
+// UpdateProxyCredentialUnavailable says "Could not access the proxy credentials for updates."
+// in the language the app shows.
+//
+// Shown when the credential store cannot supply the update proxy
+// credentials.
+func UpdateProxyCredentialUnavailable() string {
+	return In(i18n.Locale()).UpdateProxyCredentialUnavailable()
+}
+
+// UpdateProxyCredentialUnavailable says "Could not access the proxy credentials for updates."
+// in the language of msgs.
+//
+// Shown when the credential store cannot supply the update proxy
+// credentials.
+func (msgs Messages) UpdateProxyCredentialUnavailable() string {
+	return Catalog.Format(msgs.locale, "updateProxyCredentialUnavailable", nil)
+}
+
+// UpdateProxyAuthenticationFailed says "The update proxy rejected authentication."
+// in the language the app shows.
+//
+// Shown when the configured proxy rejects update authentication.
+func UpdateProxyAuthenticationFailed() string {
+	return In(i18n.Locale()).UpdateProxyAuthenticationFailed()
+}
+
+// UpdateProxyAuthenticationFailed says "The update proxy rejected authentication."
+// in the language of msgs.
+//
+// Shown when the configured proxy rejects update authentication.
+func (msgs Messages) UpdateProxyAuthenticationFailed() string {
+	return Catalog.Format(msgs.locale, "updateProxyAuthenticationFailed", nil)
+}
+
+// UpdateProxyConfigurationFailed says "Could not use the proxy settings for updates."
+// in the language the app shows.
+//
+// Shown when the proxy settings cannot be used by the updater.
+func UpdateProxyConfigurationFailed() string {
+	return In(i18n.Locale()).UpdateProxyConfigurationFailed()
+}
+
+// UpdateProxyConfigurationFailed says "Could not use the proxy settings for updates."
+// in the language of msgs.
+//
+// Shown when the proxy settings cannot be used by the updater.
+func (msgs Messages) UpdateProxyConfigurationFailed() string {
+	return Catalog.Format(msgs.locale, "updateProxyConfigurationFailed", nil)
+}
+
+// UpdateHTTPSRequired says "Updates require HTTPS URLs without embedded credentials."
+// in the language the app shows.
+//
+// Shown when an update download URL or redirect fails the HTTPS policy.
+func UpdateHTTPSRequired() string { return In(i18n.Locale()).UpdateHTTPSRequired() }
+
+// UpdateHTTPSRequired says "Updates require HTTPS URLs without embedded credentials."
+// in the language of msgs.
+//
+// Shown when an update download URL or redirect fails the HTTPS policy.
+func (msgs Messages) UpdateHTTPSRequired() string {
+	return Catalog.Format(msgs.locale, "updateHTTPSRequired", nil)
+}
+
+// UpdateTooManyRedirects says "The update download had too many redirects."
+// in the language the app shows.
+//
+// Shown when the update download exceeds the redirect limit.
+func UpdateTooManyRedirects() string { return In(i18n.Locale()).UpdateTooManyRedirects() }
+
+// UpdateTooManyRedirects says "The update download had too many redirects."
+// in the language of msgs.
+//
+// Shown when the update download exceeds the redirect limit.
+func (msgs Messages) UpdateTooManyRedirects() string {
+	return Catalog.Format(msgs.locale, "updateTooManyRedirects", nil)
+}
+
+// UpdatePrereleasesUnsupported says "This update source does not support prereleases."
+// in the language the app shows.
+//
+// Shown when a prerelease is requested from the stable update source.
+func UpdatePrereleasesUnsupported() string { return In(i18n.Locale()).UpdatePrereleasesUnsupported() }
+
+// UpdatePrereleasesUnsupported says "This update source does not support prereleases."
+// in the language of msgs.
+//
+// Shown when a prerelease is requested from the stable update source.
+func (msgs Messages) UpdatePrereleasesUnsupported() string {
+	return Catalog.Format(msgs.locale, "updatePrereleasesUnsupported", nil)
+}
+
+// UpdateTLSFailed says "Could not verify the update server’s TLS certificate."
+// in the language the app shows.
+//
+// Shown when TLS certificate verification fails during an update request.
+func UpdateTLSFailed() string { return In(i18n.Locale()).UpdateTLSFailed() }
+
+// UpdateTLSFailed says "Could not verify the update server’s TLS certificate."
+// in the language of msgs.
+//
+// Shown when TLS certificate verification fails during an update request.
+func (msgs Messages) UpdateTLSFailed() string {
+	return Catalog.Format(msgs.locale, "updateTLSFailed", nil)
+}
+
+// UpdateRequestTimedOut says "The update request timed out."
+// in the language the app shows.
+//
+// Shown when an update network request times out.
+func UpdateRequestTimedOut() string { return In(i18n.Locale()).UpdateRequestTimedOut() }
+
+// UpdateRequestTimedOut says "The update request timed out."
+// in the language of msgs.
+//
+// Shown when an update network request times out.
+func (msgs Messages) UpdateRequestTimedOut() string {
+	return Catalog.Format(msgs.locale, "updateRequestTimedOut", nil)
+}
+
+// UpdateDownloadStalled says "The update download stopped receiving data."
+// in the language the app shows.
+//
+// Shown when an update download makes no further progress.
+func UpdateDownloadStalled() string { return In(i18n.Locale()).UpdateDownloadStalled() }
+
+// UpdateDownloadStalled says "The update download stopped receiving data."
+// in the language of msgs.
+//
+// Shown when an update download makes no further progress.
+func (msgs Messages) UpdateDownloadStalled() string {
+	return Catalog.Format(msgs.locale, "updateDownloadStalled", nil)
+}
+
+// UpdateNetworkFailed says "Could not download update data."
+// in the language the app shows.
+//
+// Shown after a network error interrupts fetching or reading update data.
+func UpdateNetworkFailed() string { return In(i18n.Locale()).UpdateNetworkFailed() }
+
+// UpdateNetworkFailed says "Could not download update data."
+// in the language of msgs.
+//
+// Shown after a network error interrupts fetching or reading update data.
+func (msgs Messages) UpdateNetworkFailed() string {
+	return Catalog.Format(msgs.locale, "updateNetworkFailed", nil)
+}
+
+// UpdateHTTPStatus says "The update request failed with HTTP status {status}."
+// in the language the app shows.
+//
+// Shown when an update request receives an unsuccessful HTTP response.
+func UpdateHTTPStatus(status int) string { return In(i18n.Locale()).UpdateHTTPStatus(status) }
+
+// UpdateHTTPStatus says "The update request failed with HTTP status {status}."
+// in the language of msgs.
+//
+// Shown when an update request receives an unsuccessful HTTP response.
+func (msgs Messages) UpdateHTTPStatus(status int) string {
+	return Catalog.Format(msgs.locale, "updateHTTPStatus", map[string]any{"status": status})
 }
 
 // SettingsUpdateCurrentVersion says "Current version {version}"
