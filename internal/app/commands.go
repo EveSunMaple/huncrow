@@ -32,7 +32,7 @@ func (w *Workbench) commands() map[string]func() {
 		actionSaveAs:            w.saveAsActive,
 		"file.saveAll":          w.saveAll,
 		"tab.close":             w.closeActive,
-		"file.new":              func() { w.startCreate(false) },
+		"file.new":              func() { w.newUntitledTab() },
 		actionWindowNew:         w.newWindow,
 		"folder.open":           w.chooseFolder,
 		actionProjectOpenRecent: func() { w.openPicker(pickProject) },

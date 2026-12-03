@@ -101,11 +101,14 @@ func (w *Workbench) markdownTheme(p *theme.Palette) *mygomd.Theme {
 // markdownOptions returns the persistent MyGo markdown.Options for t, keeping
 // the image cache alive across frames while refreshing theme and callbacks.
 func (w *Workbench) markdownOptions(p *theme.Palette, t *docTab) *mygomd.Options {
-	dir := filepath.Dir(t.path)
+	dir := ""
+	if t.path != "" {
+		dir = filepath.Dir(t.path)
+	}
 	if t.mdOpts == nil || t.mdDir != dir || t.mdImageRoot != w.ws {
 		t.mdOpts = &mygomd.Options{}
 		t.mdDir, t.mdImageRoot = dir, w.ws
-		if w.ws != nil && w.wsCtx != nil {
+		if t.path != "" && w.ws != nil && w.wsCtx != nil {
 			images := mdpkg.NewPreviewImages(w.wsCtx, w.ws, t.path, markdownSVGParser(p))
 			t.mdOpts.LoadImage = func(source string) (ui.ImageSource, error) {
 				var bitmap ui.ImageSource
@@ -196,6 +199,9 @@ func (w *Workbench) handleMarkdownLink(t *docTab, rawURL string) {
 			w.services.OpenURL(resolved)
 		}
 	case mdpkg.AssetLocal:
+		if t.path == "" {
+			return
+		}
 		if resolved != "" {
 			if w.ws == nil {
 				w.toast(locales.WorkspacePathOutside())

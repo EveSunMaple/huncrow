@@ -96,7 +96,7 @@ func (w *Workbench) gitRevisionView(c *ui.Context, p *theme.Palette, t *docTab) 
 		w.codeEditorView(c, p, t, "editor-"+strconv.Itoa(t.id))
 		if w.focusGroupPending == t.group+1 {
 			w.focusGroupPending = 0
-			t.editorHandle.Focus(c)
+			w.focusControl(c, &t.editorHandle)
 		}
 	}
 }

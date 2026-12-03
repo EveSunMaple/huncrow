@@ -234,9 +234,10 @@ func (w *Workbench) statusEncodingMenuEntries(t *docTab) []menuEntry {
 	}
 	return []menuEntry{
 		{
-			Icon:  icons.Refresh,
-			Label: locales.StatusEncodingReopen(),
-			Sub:   reopenSub,
+			Icon:     icons.Refresh,
+			Label:    locales.StatusEncodingReopen(),
+			Disabled: t.path == "",
+			Sub:      reopenSub,
 		},
 		{
 			Icon:     icons.Save,
@@ -401,11 +402,16 @@ func (w *Workbench) setTabLanguage(t *docTab, lang *editor.Language) {
 	if t == nil || t.kind != kindText || t.st == nil {
 		return
 	}
-	t.langOverride = true
-	t.customLang = lang
 	t.st.Buffer.SetLanguage(lang)
-	if !isMarkdownTab(t) {
-		t.mdMode = mdModeEdit
+	for _, tab := range append(w.peerTabs(t), t) {
+		if tab.st == nil || tab.st.Buffer != t.st.Buffer {
+			continue
+		}
+		tab.langOverride = true
+		tab.customLang = lang
+		if !isMarkdownTab(tab) {
+			tab.mdMode = mdModeEdit
+		}
 	}
 }
 

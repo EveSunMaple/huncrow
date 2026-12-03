@@ -81,6 +81,9 @@ func (h *navHistory) Moved(old, new string) {
 // movedPath returns where path is once old moved to new: new itself, or a
 // path inside it when path was inside old.
 func movedPath(path, old, new string) (string, bool) {
+	if path == "" || old == "" {
+		return path, false
+	}
 	if path == old {
 		return new, true
 	}
@@ -92,5 +95,8 @@ func movedPath(path, old, new string) (string, bool) {
 
 // inside reports whether path is dir or inside it.
 func inside(path, dir string) bool {
+	if path == "" || dir == "" {
+		return false
+	}
 	return path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))
 }

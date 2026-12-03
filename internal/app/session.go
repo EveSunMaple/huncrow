@@ -264,6 +264,8 @@ func (w *Workbench) shutdown() {
 		slog.Error(locales.DraftWriteFailed(err.Error()))
 	}
 	w.pendingClose().cancelClose()
+	w.saveAsCurrent = nil
+	w.saveAsQueue = nil
 	w.cancelFolderLoad(true)
 	w.cancelFollowRepoTimer()
 	w.stopAutoSaveTimers()

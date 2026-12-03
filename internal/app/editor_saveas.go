@@ -9,13 +9,101 @@ import (
 
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/fsutil"
+	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
 )
 
 const actionSaveAs = "file.saveAs"
 
+type saveAsJob struct {
+	tab          *docTab
+	done         func(bool)
+	forClose     bool
+	onlyUntitled bool
+	title        string
+}
+
 func (t *docTab) canSaveAs() bool {
 	return t != nil && t.kind == kindText && t.st != nil
+}
+
+func (w *Workbench) hasSaveDialog() bool {
+	return w.saveDialogFn != nil || w.win != nil
+}
+
+func sameSaveAsTab(a, b *docTab) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	if a == b {
+		return true
+	}
+	return a.st != nil && b.st != nil && a.st.Buffer != nil && a.st.Buffer == b.st.Buffer
+}
+
+func chainSaveDone(first, second func(bool)) func(bool) {
+	if first == nil {
+		return second
+	}
+	if second == nil {
+		return first
+	}
+	return func(ok bool) {
+		first(ok)
+		second(ok)
+	}
+}
+
+func (w *Workbench) isQueuedForSaveAs(t *docTab) bool {
+	if t == nil {
+		return false
+	}
+	for _, job := range w.saveAsQueue {
+		if sameSaveAsTab(job.tab, t) {
+			return true
+		}
+	}
+	return false
+}
+
+func untitledSaveExt(t *docTab) string {
+	if t == nil {
+		return ".txt"
+	}
+	lang := t.customLang
+	if lang == nil && t.st != nil {
+		lang = t.st.Buffer.Language()
+	}
+	if lang != nil {
+		for _, ext := range lang.Extensions {
+			ext = strings.TrimSpace(ext)
+			if ext == "" {
+				continue
+			}
+			if !strings.HasPrefix(ext, ".") {
+				ext = "." + ext
+			}
+			return ext
+		}
+	}
+	return ".txt"
+}
+
+func (w *Workbench) saveAsDefaultPath(t *docTab) string {
+	if t.isUntitled() || t.path == "" {
+		name := t.name() + untitledSaveExt(t)
+		if w.ws != nil {
+			dir := w.ws.Root()
+			if sel := w.selectedPath(); sel != "" && w.isDir(sel) {
+				dir = sel
+			}
+			return filepath.Join(dir, name)
+		}
+		return name
+	}
+	ext := filepath.Ext(t.name())
+	copyName := locales.SaveAsCopyName(strings.TrimSuffix(t.name(), ext)) + ext
+	return filepath.Join(filepath.Dir(t.path), copyName)
 }
 
 func (w *Workbench) saveAsActive() {
@@ -23,63 +111,212 @@ func (w *Workbench) saveAsActive() {
 }
 
 func (w *Workbench) saveAs(t *docTab) {
-	if !t.canSaveAs() || w.savingTab(t) != nil || w.win == nil {
+	if !t.canSaveAs() || !w.hasSaveDialog() {
 		return
 	}
+	w.startOrQueueSaveAs(saveAsJob{tab: t, title: locales.ActionFileSaveAs()})
+}
+
+func (w *Workbench) saveUntitled(t *docTab, forClose bool, done func(bool)) {
+	if !t.canSaveAs() || !w.hasSaveDialog() {
+		if forClose {
+			w.abortClose(t)
+		}
+		if done != nil {
+			done(false)
+		}
+		return
+	}
+	w.startOrQueueSaveAs(saveAsJob{
+		tab:          t,
+		done:         done,
+		forClose:     forClose,
+		onlyUntitled: true,
+		title:        locales.ActionFileSave(),
+	})
+}
+
+func (w *Workbench) startOrQueueSaveAs(job saveAsJob) {
+	if w.savingTab(job.tab) != nil {
+		if w.saveAsCurrent != nil && sameSaveAsTab(w.saveAsCurrent.tab, job.tab) {
+			w.saveAsCurrent.forClose = w.saveAsCurrent.forClose || job.forClose
+			w.saveAsCurrent.done = chainSaveDone(w.saveAsCurrent.done, job.done)
+		} else if job.done != nil {
+			job.done(false)
+		}
+		return
+	}
+	for i := range w.saveAsQueue {
+		if sameSaveAsTab(w.saveAsQueue[i].tab, job.tab) {
+			w.saveAsQueue[i].forClose = w.saveAsQueue[i].forClose || job.forClose
+			w.saveAsQueue[i].done = chainSaveDone(w.saveAsQueue[i].done, job.done)
+			return
+		}
+	}
+	if w.saveAsCurrent != nil {
+		w.saveAsQueue = append(w.saveAsQueue, job)
+		return
+	}
+	w.runSaveAs(job)
+}
+
+func (w *Workbench) runSaveAs(job saveAsJob) {
+	t := job.tab
+	dialogFn := w.saveDialogFn
+	if dialogFn == nil {
+		if w.win == nil {
+			if job.forClose {
+				w.abortClose(t)
+			}
+			if job.done != nil {
+				job.done(false)
+			}
+			return
+		}
+		dialogFn = mygo.Dialog.Save
+	}
 	t.saving = true
+	w.saveAsCurrent = &job
 	win, source := w.win, snapshotReload(t)
-	ext := filepath.Ext(t.name())
-	copyName := locales.SaveAsCopyName(strings.TrimSuffix(t.name(), ext)) + ext
+	title := job.title
+	if title == "" {
+		title = locales.ActionFileSaveAs()
+	}
 	opts := mygo.SaveDialogOptions{
-		Parent: win, Title: locales.ActionFileSaveAs(), ButtonLabel: locales.ActionSave(),
-		DefaultPath: filepath.Join(filepath.Dir(source.path), copyName), CreateDirectories: true,
+		Parent: win, Title: title, ButtonLabel: locales.ActionSave(),
+		DefaultPath: w.saveAsDefaultPath(t), CreateDirectories: true,
 	}
 	go func() {
-		path, err := mygo.Dialog.Save(opts)
+		path, err := dialogFn(opts)
 		w.update(func() { w.saveAsPicked(t, source, path, err) })
 	}()
 }
 
 func (w *Workbench) saveAsPicked(t *docTab, source reloadSnapshot, path string, err error) {
+	if w.shutDown {
+		t.saving = false
+		if w.saveAsCurrent != nil && w.saveAsCurrent.tab == t {
+			w.saveAsCurrent = nil
+		}
+		return
+	}
 	if err != nil || path == "" || !w.isSameDocument(t, source) {
-		w.endSaveAs(t)
+		w.abortClose(t)
+		w.endSaveAs(t, false, false)
 		if err != nil {
 			w.reportSaveAsFailure(t.name(), err)
 		}
 		return
 	}
 	path = filepath.Clean(path)
-	if fsutil.EqualPath(path, source.path) || w.tabForPath(path) != nil {
-		w.endSaveAs(t)
+	if (source.path != "" && fsutil.EqualPath(path, source.path)) || w.tabForPath(path) != nil {
+		w.abortClose(t)
+		w.endSaveAs(t, false, false)
 		w.reportSaveAsFailure(filepath.Base(path), document.ErrConflict)
 		return
 	}
 	finish := w.beginFileChange([]string{path})
 	if finish == nil {
-		w.endSaveAs(t)
+		w.abortClose(t)
+		w.endSaveAs(t, false, false)
 		return
 	}
+	ws, wsGen, wasUntitled := w.ws, w.wsGen, t.isUntitled()
 	before := snapshotReload(t)
 	result := w.prepareSave(t, before)
 	opts := document.SaveOptions{TrimTrailingSpace: w.set.FilesTrimTrailing, FinalNewline: w.set.FilesFinalNewline}
 	go func() {
-		result = result.write(path, document.Stamp{}, opts)
+		destPath := path
+		var destWS *workspace.Workspace
+		if wasUntitled && ws != nil {
+			if wsPath := cliWorkspacePath(ws.Root(), path); wsPath != "" && wsPath != ws.Root() {
+				if root, _, err := ws.FileRoot(wsPath); err == nil {
+					_ = root.Close()
+					destPath = wsPath
+					destWS = ws
+				}
+			}
+		}
+		if destWS != nil {
+			result = result.writeFile(document.File{Path: destPath, Workspace: destWS}, document.Stamp{}, opts)
+			result.destWS = destWS
+			result.destWSGen = wsGen
+		} else {
+			result = result.write(destPath, document.Stamp{}, opts)
+		}
 		w.update(func() {
 			defer finish()
-			w.savedAs(t, path, result)
+			w.savedAs(t, destPath, result)
 		})
 	}()
 }
 
-func (w *Workbench) endSaveAs(t *docTab) {
+func (w *Workbench) endSaveAs(t *docTab, succeeded, clean bool) {
 	recheck := t.recheck
 	done := t.finishSave()
-	if recheck && w.hasTab(t) {
+	var job *saveAsJob
+	if w.saveAsCurrent != nil && w.saveAsCurrent.tab == t {
+		job = w.saveAsCurrent
+		w.saveAsCurrent = nil
+	}
+	if recheck && w.hasTab(t) && t.path != "" {
 		w.check(t)
 	}
+	if !succeeded && job != nil && job.forClose {
+		w.cancelQueuedCloseSaveAs()
+	}
+	if job != nil && job.done != nil {
+		job.done(clean)
+	}
+	w.pumpSaveAsQueue()
 	w.continueClose()
 	if done != nil {
 		done(false)
+	}
+}
+
+func (w *Workbench) cancelQueuedCloseSaveAs() {
+	kept := w.saveAsQueue[:0]
+	var canceled []func(bool)
+	for _, q := range w.saveAsQueue {
+		if q.forClose {
+			if q.done != nil {
+				canceled = append(canceled, q.done)
+			}
+			continue
+		}
+		kept = append(kept, q)
+	}
+	w.saveAsQueue = kept
+	for _, fn := range canceled {
+		fn(false)
+	}
+}
+
+func (w *Workbench) pumpSaveAsQueue() {
+	for w.saveAsCurrent == nil && len(w.saveAsQueue) > 0 {
+		next := w.saveAsQueue[0]
+		w.saveAsQueue = w.saveAsQueue[1:]
+		if w.shutDown {
+			if next.done != nil {
+				next.done(false)
+			}
+			continue
+		}
+		if !w.hasTab(next.tab) || !next.tab.canSaveAs() || w.savingTab(next.tab) != nil {
+			if next.done != nil {
+				next.done(false)
+			}
+			continue
+		}
+		if next.onlyUntitled && !next.tab.isUntitled() {
+			if next.done != nil {
+				next.done(!next.tab.dirty())
+			}
+			continue
+		}
+		w.runSaveAs(next)
+		return
 	}
 }
 
@@ -94,7 +331,8 @@ func (w *Workbench) reportSaveAsFailure(name string, err error) {
 }
 
 func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
-	defer w.endSaveAs(t)
+	succeeded, clean := false, false
+	defer func() { w.endSaveAs(t, succeeded, clean) }()
 	if result.err != nil {
 		w.abortClose(t)
 		w.reportSaveAsFailure(filepath.Base(path), result.err)
@@ -114,8 +352,14 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 		return
 	}
 	if w.tabForPath(path) != nil {
+		w.abortClose(t)
 		w.toast(locales.SaveAsCopyStillOpen(filepath.Base(path)))
 		return
+	}
+	wasUntitled := t.isUntitled()
+	inWorkspace := wasUntitled && result.destWS != nil && w.ws == result.destWS && w.wsGen == result.destWSGen
+	if !inWorkspace {
+		result.stamp.WorkspaceTarget = ""
 	}
 	views := []*docTab{t}
 	for _, peer := range w.peerTabs(t) {
@@ -129,10 +373,23 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 	for _, tab := range views {
 		releaseMedia(tab)
 		w.lspCloseTab(tab)
+		w.invalidateTabStructure(tab)
+		tab.untitled = 0
 		tab.path, tab.lossy, tab.preview = path, false, false
-		tab.scope = nil
-		if tab.access == workspaceDocument {
-			tab.access = externalDocument
+		if inWorkspace {
+			tab.scope = w.ws
+			tab.access = workspaceDocument
+		} else {
+			tab.scope = nil
+			if wasUntitled {
+				if w.ws == nil {
+					tab.access = standaloneDocument
+				} else {
+					tab.access = externalDocument
+				}
+			} else if tab.access == workspaceDocument {
+				tab.access = externalDocument
+			}
 		}
 		tab.pathGen++
 		tab.st.Label = tab.name()
@@ -143,10 +400,38 @@ func (w *Workbench) savedAs(t *docTab, path string, result saveResult) {
 	}
 	result.before.path = path
 	w.applySavedDocument(t, result)
+	if inWorkspace {
+		if lspEligible(t) {
+			w.lspOpenTab(t)
+			for _, tab := range views[1:] {
+				tab.lspOpen = t.lspOpen
+				tab.lspLang = t.lspLang
+				tab.lspVer = t.lspVer
+				tab.lspText = t.lspText
+				tab.wordsReady = t.wordsReady
+				tab.wordsVer = t.wordsVer
+			}
+		}
+		if w.tree.tokens != nil {
+			for d := filepath.Dir(path); inside(d, w.ws.Root()); d = filepath.Dir(d) {
+				if w.tree.loaded(d) || d == w.ws.Root() {
+					w.listDir(d)
+				}
+				if d == w.ws.Root() {
+					break
+				}
+			}
+		}
+		ch := []workspace.Change{{Op: workspace.Created, Path: path}}
+		w.indexChanges(ch)
+		w.gitWorkspaceChanged(ch)
+	}
 	for _, tab := range views {
 		w.loadBase(tab)
 	}
 	w.noteActiveEditorChanged()
 	w.syncOpenDocuments()
 	w.noteRecent(path)
+	succeeded = true
+	clean = !t.dirty()
 }

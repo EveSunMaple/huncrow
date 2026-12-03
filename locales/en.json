@@ -1,4 +1,6 @@
 {
+  "untitledTitle": "Untitled-{n}",
+  "@untitledTitle": {"description": "Default title of a new unsaved file tab.", "placeholders": {"n": {"type": "int", "example": "1"}}},
   "bannerRecoveredDraft": "Recovered unsaved draft.",
   "draftRestoreFailed": "Could not restore editor drafts: {error}",
   "draftWriteFailed": "Could not save editor drafts: {error}",

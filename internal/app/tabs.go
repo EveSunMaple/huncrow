@@ -76,11 +76,13 @@ func storedDocumentAccess(external bool) documentAccess {
 
 // docTab is a tab of the editor: a file and what shows it.
 type docTab struct {
-	id     int
-	group  int // 0 = left/primary, 1 = right/secondary
-	path   string
-	scope  *workspace.Workspace
-	access documentAccess
+	id    int
+	group int // 0 = left/primary, 1 = right/secondary
+	path  string
+	// untitled is a positive index (Untitled-N) for an unsaved new file tab.
+	untitled int
+	scope    *workspace.Workspace
+	access   documentAccess
 	// preview is the tab a single click opens, which the next one
 	// replaces, until it is edited or double-clicked.
 	preview          bool
@@ -201,12 +203,19 @@ type docTab struct {
 	multiBlock multiBlockDrag
 }
 
+func (t *docTab) isUntitled() bool {
+	return t != nil && t.untitled > 0
+}
+
 func (t *docTab) dirty() bool {
 	if t.merge != nil {
 		return t.merge.model.changed || t.merge.buffer().Modified()
 	}
 	if t.recovered {
 		return true
+	}
+	if t.isUntitled() {
+		return t.st != nil && t.st.Buffer.Len() > 0
 	}
 	if t.metaDirty || t.st == nil {
 		return t.metaDirty
@@ -282,6 +291,9 @@ func (t *docTab) name() string {
 	case kindMerge:
 		return mergeTabName(t)
 	}
+	if t.isUntitled() {
+		return locales.UntitledTitle(t.untitled)
+	}
 	return filepath.Base(t.path)
 }
 
@@ -312,6 +324,9 @@ func (w *Workbench) hasTab(t *docTab) bool { return slices.Contains(w.tabs, t) }
 func (w *Workbench) activeTab() *docTab { return w.tab(w.active) }
 
 func (w *Workbench) tabFor(path string) *docTab {
+	if path == "" {
+		return nil
+	}
 	if t := w.tabForInGroup(path, w.activeGroup); t != nil {
 		return t
 	}
@@ -402,12 +417,76 @@ func (t *docTab) documentFile() document.File {
 }
 
 func (w *Workbench) scopedTab(path string, group int, access documentAccess) *docTab {
+	if path == "" {
+		return nil
+	}
 	for _, t := range w.tabs {
 		if (group < 0 || t.group == group) && t.path == path && t.access == access {
 			return t
 		}
 	}
 	return nil
+}
+
+// nextUntitledNumber returns the smallest positive integer not currently used
+// by any open untitled tab.
+func (w *Workbench) nextUntitledNumber() int {
+	used := make(map[int]bool)
+	for _, t := range w.tabs {
+		if t.untitled > 0 {
+			used[t.untitled] = true
+		}
+	}
+	for n := 1; ; n++ {
+		if !used[n] {
+			return n
+		}
+	}
+}
+
+// newUntitledTab creates a fresh unsaved text tab (Untitled-N) in the active
+// editor group without touching disk, activates it, and focuses its editor.
+func (w *Workbench) newUntitledTab() *docTab {
+	gi := w.activeGroup
+	if gi < 0 || gi > 1 || (gi == 1 && !w.splitOpen) {
+		gi = 0
+	}
+	access := externalDocument
+	if w.ws == nil {
+		access = standaloneDocument
+	}
+	eol := w.newEOL()
+	n := w.nextUntitledNumber()
+	w.bottomMax = false
+	w.nav.Visit(w.place())
+	t := &docTab{
+		id:          w.nextID,
+		group:       gi,
+		untitled:    n,
+		access:      access,
+		kind:        kindText,
+		enc:         document.UTF8,
+		eol:         eol,
+		savedEnc:    document.UTF8,
+		savedEOL:    eol,
+		focusEditor: true,
+	}
+	w.nextID++
+	buf := editor.NewBuffer("")
+	t.st = &editor.State{
+		Buffer:  buf,
+		OnInput: func(ev ui.InputEvent) bool { return w.editorInputFor(t, ev) },
+		Label:   t.name(),
+	}
+	w.attachEditorLSP(t)
+	at := w.insertIndexForGroup(gi)
+	w.tabs = slices.Insert(w.tabs, at, t)
+	w.activeGroup = gi
+	w.groupActive[gi] = t.id
+	w.active = t.id
+	w.tabGroup[gi].tabRevealID = t.id
+	w.noteActiveEditorChanged()
+	return t
 }
 
 // openFileInGroup opens path in editor group gi, reusing an existing tab in gi
@@ -417,6 +496,9 @@ func (w *Workbench) openFileInGroup(path string, preview bool, gi int) *docTab {
 }
 
 func (w *Workbench) openDocument(path string, preview bool, gi int, access documentAccess) *docTab {
+	if path == "" {
+		return nil
+	}
 	scope := w.ws
 	if access != workspaceDocument {
 		scope = nil
@@ -525,6 +607,9 @@ func (w *Workbench) goForward() {
 // goPlace shows a place of the history, opening its file again when its
 // tab closed.
 func (w *Workbench) goPlace(e navEntry) {
+	if e.Path == "" {
+		return
+	}
 	if e.Path == settingsPagePath {
 		w.openSettingsPage()
 		return
@@ -797,7 +882,11 @@ func (w *Workbench) tabOverflowMenuEntriesFor(gi int) []menuEntry {
 		case kindDiff, kindMerge:
 			entry.Icon = icons.Diff
 		default:
-			entry.Image = fileicons.Lookup(name, false, false)
+			iconName := name
+			if t.isUntitled() {
+				iconName = ""
+			}
+			entry.Image = fileicons.Lookup(iconName, false, false)
 		}
 		if file := t.file(); file != "" {
 			if dir := path.Dir(w.relPath(file)); dir != "." && dir != "/" {
@@ -1123,7 +1212,11 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 			b.Tooltip(w.relPath(t.diff.file))
 		}
 	default:
-		b.Tooltip(w.relPath(t.path))
+		if t.path == "" {
+			b.Tooltip(name)
+		} else {
+			b.Tooltip(w.relPath(t.path))
+		}
 	}
 	b.Selected(on).Background(ui.Transparent)
 	if on {
@@ -1155,7 +1248,11 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		case kindDiff, kindMerge:
 			ui.Icon(c, icons.Diff).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		default:
-			ui.Image(c, fileicons.Lookup(name, false, false)).Size(theme.TabIconSize, theme.TabIconSize).Shrink(0)
+			iconName := name
+			if t.isUntitled() {
+				iconName = ""
+			}
+			ui.Image(c, fileicons.Lookup(iconName, false, false)).Size(theme.TabIconSize, theme.TabIconSize).Shrink(0)
 		}
 		title := ui.Text(c, name).FontSize(theme.FontUI).TextColor(p.Text2).SingleLine().
 			MaxWidth(theme.TabTitleMax)

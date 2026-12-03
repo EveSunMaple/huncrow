@@ -1,4 +1,5 @@
 {
+  "untitledTitle": "未命名-{n}",
   "bannerRecoveredDraft": "已恢复未保存的草稿。",
   "draftRestoreFailed": "无法恢复编辑草稿：{error}",
   "draftWriteFailed": "无法写入编辑草稿：{error}",

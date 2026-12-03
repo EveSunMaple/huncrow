@@ -752,6 +752,9 @@ func (w *Workbench) startRename(path string) {
 }
 
 func (t *fileTree) changingPath(path string) bool {
+	if path == "" {
+		return false
+	}
 	for dir := range t.changing {
 		if inside(path, dir) {
 			return true

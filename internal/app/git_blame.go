@@ -339,7 +339,7 @@ func (w *Workbench) codeEditorView(c *ui.Context, p *theme.Palette, t *docTab, k
 		t.editorBounds = t.editorHandle.Bounds(c)
 		if t.focusEditor {
 			t.focusEditor = false
-			t.editorHandle.Focus(c)
+			w.focusControl(c, &t.editorHandle)
 		}
 	}
 	ui.Row(c.Key("annotated-editor")).Grow(1).MinHeight(0).MinWidth(0).AlignItems(ui.Stretch).Children(func() {

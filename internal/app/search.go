@@ -237,7 +237,7 @@ func (w *Workbench) runSearch() {
 func (w *Workbench) unsavedTexts() map[string]string {
 	var texts map[string]string
 	for _, t := range w.tabs {
-		if t.kind != kindText || t.st == nil || t.access != workspaceDocument || !t.dirty() {
+		if t.kind != kindText || t.st == nil || t.path == "" || t.access != workspaceDocument || !t.dirty() {
 			continue
 		}
 		if texts == nil {

@@ -116,7 +116,7 @@ func (w *Workbench) syncDoubleShiftMods(c *ui.Context) {
 		w.doubleShift.lastMods = mods
 		return
 	}
-	if w.rootHandle.FocusWithin(c) {
+	if w.rootFocusWithin(c) {
 		w.doubleShift.lastMods = mods
 		return
 	}

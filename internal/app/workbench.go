@@ -96,17 +96,18 @@ type Workbench struct {
 	// set is the user's settings; keys the keymap, keyIdx its key
 	// presses, cmds the actions they run, pending the first key of a chord
 	// waiting for its second.
-	set         settings.Settings
-	keys        *keymap.Keymap
-	keyIdx      keyIndex
-	keymapGen   uint64
-	cmds        map[string]func()
-	pending     keymap.Chord
-	pendingAt   time.Time
-	rootHandle  ui.Handle
-	doubleShift doubleShiftState
-	onboarding  onboardingState
-	vscode      vsCodeImportState
+	set          settings.Settings
+	keys         *keymap.Keymap
+	keyIdx       keyIndex
+	keymapGen    uint64
+	cmds         map[string]func()
+	pending      keymap.Chord
+	pendingAt    time.Time
+	rootHandle   ui.Handle
+	pendingFocus ui.Handle
+	doubleShift  doubleShiftState
+	onboarding   onboardingState
+	vscode       vsCodeImportState
 
 	modifierChord    modifierChordState
 	modifierChordTab *docTab
@@ -266,6 +267,12 @@ type Workbench struct {
 	confirm    *closeRequest
 	closing    *closeRequest
 	allowClose bool
+
+	// saveDialogFn overrides mygo.Dialog.Save in tests; saveAsCurrent and
+	// saveAsQueue serialize Save / Save As dialogs so only one opens at a time.
+	saveDialogFn  func(mygo.SaveDialogOptions) (string, error)
+	saveAsCurrent *saveAsJob
+	saveAsQueue   []saveAsJob
 
 	// search is the search panel's state, omni the omnibar's.
 	search            searchState
@@ -436,6 +443,33 @@ func (w *Workbench) stopWindowCallbacks() {
 	}
 }
 
+// focusControl requests focus for a control inside rootHandle and tracks its
+// handle until the frame commits. On any rebuild pass before commit, a newly
+// built element's state.parent is still 0, so rootHandle.FocusWithin(c) returns
+// false even after applyFocusRequests focuses it.
+func (w *Workbench) focusControl(c *ui.Context, h *ui.Handle) {
+	if h == nil {
+		return
+	}
+	h.Focus(c)
+	w.pendingFocus = *h
+}
+
+// rootFocusWithin reports whether focus is inside rootHandle, including a
+// newly built child focused by focusControl earlier in the same uncommitted
+// frame.
+func (w *Workbench) rootFocusWithin(c *ui.Context) bool {
+	if w.rootHandle.FocusWithin(c) {
+		w.pendingFocus = ui.Handle{}
+		return true
+	}
+	if w.pendingFocus.FocusWithin(c) {
+		return true
+	}
+	w.pendingFocus = ui.Handle{}
+	return false
+}
+
 // View builds the window's content.
 func (w *Workbench) View(c *ui.Context) {
 	p := w.applyTheme(c)
@@ -457,7 +491,7 @@ func (w *Workbench) View(c *ui.Context) {
 		Bind(&w.rootHandle).Focusable().FocusRing(false).ObserveInput(w.observeWindowInput)
 	wasModalOrOverlay := w.hadModalOrOverlay
 	w.hadModalOrOverlay = w.hasModalOrOverlay()
-	if !w.hadModalOrOverlay && !wasModalOrOverlay && !w.rootHandle.FocusWithin(c) {
+	if !w.hadModalOrOverlay && !wasModalOrOverlay && !w.rootFocusWithin(c) {
 		root.Focus(ui.FocusOptions{PreventScroll: true})
 	}
 	if wasModalOrOverlay && !w.hadModalOrOverlay {

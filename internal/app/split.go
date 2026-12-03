@@ -93,6 +93,9 @@ func (w *Workbench) groupTabIDs(gi int) []int {
 
 // tabForInGroup returns the tab showing path in editor group gi, or nil.
 func (w *Workbench) tabForInGroup(path string, gi int) *docTab {
+	if path == "" {
+		return nil
+	}
 	for _, t := range w.tabs {
 		if t.group == gi && t.path == path {
 			return t
@@ -309,11 +312,30 @@ func canSharePeer(t *docTab) bool {
 		t.kind == kindImage && !t.animated)
 }
 
+// peerTabInGroup returns an existing peer of src in editor group gi (matching
+// by scoped path when src has a path, or by shared buffer when src is untitled).
+func (w *Workbench) peerTabInGroup(src *docTab, gi int) *docTab {
+	if src == nil {
+		return nil
+	}
+	if src.path != "" {
+		return w.scopedTab(src.path, gi, src.access)
+	}
+	if src.st != nil && src.st.Buffer != nil {
+		for _, t := range w.tabs {
+			if t != src && t.group == gi && t.st != nil && t.st.Buffer == src.st.Buffer {
+				return t
+			}
+		}
+	}
+	return nil
+}
+
 // populatePeerTab copies the document into a separate editor view with its own
 // caret, selection and scroll position.
 func (w *Workbench) populatePeerTab(dst, src *docTab) {
 	releaseMedia(dst)
-	dst.path, dst.scope, dst.access = src.path, src.scope, src.access
+	dst.path, dst.untitled, dst.scope, dst.access = src.path, src.untitled, src.scope, src.access
 	dst.copyFileState(src)
 	dst.indentOverride = src.indentOverride
 	dst.langOverride = src.langOverride
@@ -445,8 +467,8 @@ func (w *Workbench) insertIndexForGroup(gi int) int {
 
 // splitActiveEditor splits the active tab of the active group into the other group.
 func (w *Workbench) splitActiveEditor() {
-	if tab := w.activeTabIn(w.activeGroup); tab != nil && tab.merge == nil {
-		w.openFileToSide(tab.path, false)
+	if tab := w.activeTabIn(w.activeGroup); tab != nil && tab.canSplit() {
+		w.splitTab(tab.id)
 	}
 }
 
@@ -467,7 +489,7 @@ func (w *Workbench) splitTab(id int) {
 	w.nav.Visit(w.place())
 	w.splitOpen = true
 
-	if existing := w.scopedTab(src.path, dst, src.access); existing != nil {
+	if existing := w.peerTabInGroup(src, dst); existing != nil {
 		w.activeGroup = dst
 		w.groupActive[dst] = existing.id
 		w.active = existing.id
@@ -495,6 +517,9 @@ func (w *Workbench) splitTab(id int) {
 // closed, and activates that group. When no tabs are open yet, it opens in
 // group 0 to avoid leaving an empty primary pane.
 func (w *Workbench) openFileToSide(path string, preview bool) {
+	if path == "" {
+		return
+	}
 	tab := w.activeTabIn(w.activeGroup)
 	if tab == nil || tab.path != path {
 		tab = w.tabFor(path)
@@ -543,7 +568,7 @@ func (w *Workbench) moveTabToOtherGroup(id int) {
 	dstGroup := 1 - srcGroup
 	w.bottomMax = false
 
-	if existing := w.scopedTab(t.path, dstGroup, t.access); existing != nil {
+	if existing := w.peerTabInGroup(t, dstGroup); existing != nil {
 		if !t.preview {
 			existing.preview = false
 		}
@@ -656,7 +681,7 @@ func (w *Workbench) editorSplitArea(c *ui.Context, p *theme.Palette) {
 	// tabbing into an inactive pane activates that group automatically.
 	for gi := range 2 {
 		focused := w.paneHandles[gi].FocusWithin(c)
-		if focused && !w.paneFocused[gi] && w.activeGroup != gi {
+		if w.focusGroupPending == 0 && focused && !w.paneFocused[gi] && w.activeGroup != gi {
 			w.setActiveGroup(gi)
 		}
 		w.paneFocused[gi] = focused

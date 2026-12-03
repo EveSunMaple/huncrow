@@ -240,7 +240,6 @@ func (w *Workbench) nativeFileMenuItems() []*mygo.MenuItem {
 		{
 			Label:       locales.ActionFileNew(),
 			Accelerator: w.nativeMenuAccel("file.new"),
-			Disabled:    w.ws == nil,
 			Click:       w.menuClick(func() { w.run("file.new") }),
 		},
 		{
@@ -698,7 +697,6 @@ func (w *Workbench) appFileMenuEntries(allowRecentSubmenu bool) []menuEntry {
 		{
 			Label:    locales.ActionFileNew(),
 			Shortcut: w.shortcut("file.new").Text,
-			Disabled: w.ws == nil,
 			Do:       func() { w.run("file.new") },
 		},
 		{

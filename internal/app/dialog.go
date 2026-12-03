@@ -128,8 +128,15 @@ func (w *Workbench) finalizeClose(req *closeRequest) {
 func (w *Workbench) saveAndClose(req *closeRequest) {
 	w.confirm, w.closing = nil, req
 	for _, id := range req.dirty {
+		if w.closing != req {
+			return
+		}
 		if t := w.tab(id); t != nil {
-			w.save(t)
+			if t.isUntitled() {
+				w.saveUntitled(t, true, nil)
+			} else {
+				w.save(t)
+			}
 		}
 	}
 	w.continueClose()
@@ -159,7 +166,7 @@ func (w *Workbench) continueClose() {
 
 func (w *Workbench) closeBlockedByIO(ids []int) bool {
 	for _, id := range ids {
-		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || t.merge != nil && t.merge.saving || w.tree.changingPath(t.path)) {
+		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || w.isQueuedForSaveAs(t) || t.merge != nil && t.merge.saving || w.tree.changingPath(t.path)) {
 			return true
 		}
 	}

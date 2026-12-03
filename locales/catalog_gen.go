@@ -36,6 +36,20 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// UntitledTitle says "Untitled-{n}"
+// in the language the app shows.
+//
+// Default title of a new unsaved file tab.
+func UntitledTitle(n int) string { return In(i18n.Locale()).UntitledTitle(n) }
+
+// UntitledTitle says "Untitled-{n}"
+// in the language of msgs.
+//
+// Default title of a new unsaved file tab.
+func (msgs Messages) UntitledTitle(n int) string {
+	return Catalog.Format(msgs.locale, "untitledTitle", map[string]any{"n": n})
+}
+
 // BannerRecoveredDraft says "Recovered unsaved draft."
 // in the language the app shows.
 //

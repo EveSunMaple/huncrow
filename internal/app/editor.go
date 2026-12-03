@@ -399,7 +399,7 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 // it changed: one changed loads again unless t has unsaved changes, which
 // the banner asks about, and one deleted strikes the tab through.
 func (w *Workbench) check(t *docTab) {
-	if t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory {
+	if t.path == "" || t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory {
 		return
 	}
 	if saving := w.savingTab(t); saving != nil {
@@ -526,6 +526,10 @@ func (w *Workbench) saveTabFrom(t *docTab, source saveSource, done func(bool)) {
 			done(false)
 		}
 	}
+	if t.isUntitled() {
+		w.saveUntitled(t, false, done)
+		return
+	}
 	if t.lossy {
 		w.toast(locales.BannerLossyDecode())
 		fail()
@@ -612,6 +616,8 @@ type saveResult struct {
 	diskState     document.State
 	err           error
 	verifyErr     error
+	destWS        *workspace.Workspace
+	destWSGen     uint64
 }
 
 func (result saveResult) write(path string, expect document.Stamp, opts document.SaveOptions) saveResult {
@@ -823,6 +829,9 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 	gs := strconv.Itoa(gi)
 	t := w.activeTabIn(gi)
 	if t == nil {
+		if w.focusGroupPending == gi+1 {
+			w.focusGroupPending = 0
+		}
 		w.welcome(c, p)
 		return
 	}
@@ -864,7 +873,7 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 			w.markdownSplitView(c, p, t)
 			if w.focusGroupPending == gi+1 {
 				w.focusGroupPending = 0
-				t.editorHandle.Focus(c)
+				w.focusControl(c, &t.editorHandle)
 			}
 		case mdModePreview:
 			w.markdownPreviewPane(c, p, t, true)
@@ -872,7 +881,7 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 			w.codeEditorView(c, p, t, "editor-"+strconv.Itoa(t.id))
 			if w.focusGroupPending == gi+1 {
 				w.focusGroupPending = 0
-				t.editorHandle.Focus(c)
+				w.focusControl(c, &t.editorHandle)
 			}
 		}
 		w.syncTabDocument(t)
@@ -902,6 +911,9 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 		w.diffArea(c, p, t)
 	case kindMerge:
 		w.gitMergeView(c, p, t)
+	}
+	if w.focusGroupPending == gi+1 && t.kind != kindLoading && !(t.kind == kindRevision && t.st == nil && t.err == nil && t.info == infoNone) {
+		w.focusGroupPending = 0
 	}
 }
 
