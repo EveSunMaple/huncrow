@@ -27,7 +27,7 @@ type standaloneOpen struct {
 	open, failed func()
 }
 
-// ensureStandaloneDrafts queues an open until recovery and ownership are ready.
+// ensureStandaloneDrafts starts recovery and ownership, optionally queuing an open until ready.
 func (w *Workbench) ensureStandaloneDrafts(open, failed func()) bool {
 	if w.shutDown {
 		return false
@@ -76,6 +76,7 @@ func (w *Workbench) loadStandaloneDrafts(recoverOnly bool) {
 }
 
 func (w *Workbench) finishStandaloneDraftLoad(drafts loadedDrafts, recoverOnly bool) {
+	defer w.continueClose()
 	w.standaloneLoad = nil
 	switch {
 	case errors.Is(drafts.err, session.ErrDraftsInUse):
@@ -90,6 +91,7 @@ func (w *Workbench) finishStandaloneDraftLoad(drafts loadedDrafts, recoverOnly b
 	case drafts.owner != nil:
 		w.installDrafts(drafts, true)
 		w.resumeStandaloneOpens(false)
+		w.syncDrafts()
 	case len(w.standalonePending) != 0:
 		w.loadStandaloneDrafts(false)
 	}
@@ -102,9 +104,10 @@ func (w *Workbench) resumeStandaloneOpens(failed bool) {
 	pending := w.standalonePending
 	w.standalonePending = nil
 	for _, req := range pending {
-		if !failed {
+		switch {
+		case !failed && req.open != nil:
 			req.open()
-		} else if req.failed != nil {
+		case failed && req.failed != nil:
 			req.failed()
 		}
 	}

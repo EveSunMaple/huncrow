@@ -108,13 +108,16 @@ func TestUntitledNewWithWorkspaceVsTreeNewFile(t *testing.T) {
 		t.Fatalf("file.new must not enter tree inline edit, got %+v", w.tree.edit)
 	}
 
-	// Untitled tabs stay out of session, drafts, workspace search, LSP, and autosave.
+	// Untitled text belongs to workspace drafts, independently of layout and file tools.
 	u.st.Buffer.Set("scratch")
 	if len(w.sessionState().Tabs) != 0 {
 		t.Fatalf("sessionState should skip untitled tab: %+v", w.sessionState().Tabs)
 	}
-	if len(w.draftViews(nil, false)) != 0 || len(w.draftViews(nil, true)) != 0 {
-		t.Fatal("draftViews should skip untitled tab")
+	if views := w.draftViews(nil, false); len(views) != 1 || views[0].data.Untitled != 1 || views[0].buffer != u.st.Buffer {
+		t.Fatalf("workspace draft views = %+v; want Untitled-1", views)
+	}
+	if len(w.draftViews(nil, true)) != 0 {
+		t.Fatal("standalone draft views must skip workspace untitled tabs")
 	}
 	if len(w.unsavedTexts()) != 0 {
 		t.Fatal("unsavedTexts should skip untitled tab")

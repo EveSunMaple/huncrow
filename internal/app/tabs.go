@@ -74,6 +74,13 @@ func storedDocumentAccess(external bool) documentAccess {
 	return workspaceDocument
 }
 
+func untitledDocumentAccess(standalone bool) documentAccess {
+	if standalone {
+		return standaloneDocument
+	}
+	return externalDocument
+}
+
 // docTab is a tab of the editor: a file and what shows it.
 type docTab struct {
 	id    int
@@ -429,34 +436,38 @@ func (w *Workbench) scopedTab(path string, group int, access documentAccess) *do
 }
 
 // nextUntitledNumber returns the smallest positive integer not currently used
-// by any open untitled tab.
-func (w *Workbench) nextUntitledNumber() int {
+// by any open or retained untitled draft, skipping reserved recovery numbers.
+func (w *Workbench) nextUntitledNumber(reserved map[int]bool) int {
 	used := make(map[int]bool)
 	for _, t := range w.tabs {
 		if t.untitled > 0 {
 			used[t.untitled] = true
 		}
 	}
+	for _, s := range w.draftStates() {
+		if s != nil {
+			for _, view := range s.retained {
+				used[view.data.Untitled] = true
+			}
+		}
+	}
 	for n := 1; ; n++ {
-		if !used[n] {
+		if !used[n] && !reserved[n] {
 			return n
 		}
 	}
 }
 
-// newUntitledTab creates a fresh unsaved text tab (Untitled-N) in the active
-// editor group without touching disk, activates it, and focuses its editor.
+// newUntitledTab opens and focuses a fresh unsaved text tab while standalone
+// draft ownership is acquired in the background.
 func (w *Workbench) newUntitledTab() *docTab {
 	gi := w.activeGroup
 	if gi < 0 || gi > 1 || (gi == 1 && !w.splitOpen) {
 		gi = 0
 	}
-	access := externalDocument
-	if w.ws == nil {
-		access = standaloneDocument
-	}
+	access := untitledDocumentAccess(w.ws == nil)
 	eol := w.newEOL()
-	n := w.nextUntitledNumber()
+	n := w.nextUntitledNumber(nil)
 	w.bottomMax = false
 	w.nav.Visit(w.place())
 	t := &docTab{
@@ -486,6 +497,9 @@ func (w *Workbench) newUntitledTab() *docTab {
 	w.active = t.id
 	w.tabGroup[gi].tabRevealID = t.id
 	w.noteActiveEditorChanged()
+	if access == standaloneDocument {
+		w.ensureStandaloneDrafts(nil, nil)
+	}
 	return t
 }
 

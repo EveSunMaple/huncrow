@@ -38,7 +38,7 @@ func (w *Workbench) askClose(ids []int, then func()) {
 // would lose unsaved changes if all tabs in ids were closed. When another view
 // of the same shared *editor.Buffer remains open outside ids, closing this tab
 // does not prompt.
-func (w *Workbench) dirtyTabsForClose(ids []int) []int {
+func (w *Workbench) dirtyTabsForClose(ids []int, saveSession bool) []int {
 	closing := make(map[int]bool, len(ids))
 	for _, id := range ids {
 		closing[id] = true
@@ -57,7 +57,7 @@ func (w *Workbench) dirtyTabsForClose(ids []int) []int {
 	var dirty []int
 	for _, id := range ids {
 		t := w.tab(id)
-		if t == nil || !t.needsClosePrompt() {
+		if t == nil || !t.needsClosePrompt() || saveSession && w.untitledDraftStore(t) != nil {
 			continue
 		}
 		if t.st != nil && t.st.Buffer != nil {
@@ -100,22 +100,15 @@ func (w *Workbench) requestClose(req *closeRequest) {
 	w.continueClose()
 }
 
-func (w *Workbench) finishClose(req *closeRequest) {
-	if req.approve != nil {
-		w.approveQuit(req)
-		return
-	}
-	if w.drafts != nil || w.standaloneDrafts != nil {
-		w.closeAfterDrafts(req)
-		return
-	}
-	w.finalizeClose(req)
-}
-
-func (w *Workbench) finalizeClose(req *closeRequest) {
+func (w *Workbench) finalizeClose(req *draftClose) {
 	if req.saveSession {
 		w.flushSession()
 		w.sessionReady = false
+		for _, s := range w.draftStates() {
+			if s != nil {
+				s.retain(req.keep)
+			}
+		}
 	}
 	w.dropTabs(req.ids)
 	if req.then != nil {
@@ -152,16 +145,26 @@ func (w *Workbench) continueClose() {
 	if req.saveSession {
 		req.ids = w.tabIDs()
 	}
-	if w.closeBlockedByIO(req.ids) {
+	if w.closeBlocked(req) {
 		return
 	}
 	w.closing = nil
-	if req.dirty = w.dirtyTabsForClose(req.ids); len(req.dirty) != 0 {
+	if req.dirty = w.dirtyTabsForClose(req.ids, req.saveSession); len(req.dirty) != 0 {
 		req.open = true
 		w.confirm = req
 		return
 	}
-	w.finishClose(req)
+	w.closeAfterDrafts(req)
+}
+
+func (w *Workbench) closeBlocked(req *closeRequest) bool {
+	if w.closeBlockedByIO(req.ids) {
+		return true
+	}
+	return req.saveSession && w.standaloneLoad != nil && !w.standaloneBusy && w.draftStore(true) == nil &&
+		slices.ContainsFunc(w.tabs, func(t *docTab) bool {
+			return t.access == standaloneDocument && t.isUntitled() && t.dirty()
+		})
 }
 
 func (w *Workbench) closeBlockedByIO(ids []int) bool {
@@ -175,23 +178,22 @@ func (w *Workbench) closeBlockedByIO(ids []int) bool {
 
 func (w *Workbench) canCloseImmediately() bool {
 	ids := w.tabIDs()
-	return len(w.dirtyTabsForClose(ids)) == 0 && !w.closeBlockedByIO(ids) && !w.draftsNeedClose()
+	return w.pendingClose() == nil && len(w.dirtyTabsForClose(ids, false)) == 0 &&
+		!w.closeBlockedByIO(ids) && !w.draftsNeedClose()
 }
 
 func (w *Workbench) discardClose(req *closeRequest) {
 	if req.saveSession {
-		ids := w.tabIDs()
-		for _, id := range w.dirtyTabsForClose(ids) {
-			if !slices.Contains(req.dirty, id) {
-				w.confirm = nil
-				w.requestClose(req)
-				return
-			}
+		req.ids = w.tabIDs()
+		dirty := w.dirtyTabsForClose(req.ids, true)
+		if w.closeBlocked(req) || slices.ContainsFunc(dirty, func(id int) bool { return !slices.Contains(req.dirty, id) }) {
+			w.confirm = nil
+			w.requestClose(req)
+			return
 		}
-		req.ids = ids
 	}
 	w.confirm = nil
-	w.finishClose(req)
+	w.closeAfterDrafts(req)
 }
 
 // abortClose gives up the request waiting for t's save, which failed.

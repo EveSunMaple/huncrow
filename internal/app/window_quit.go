@@ -104,35 +104,14 @@ func (w *Workbench) askQuitApproval(approved func(quitApproval), canceled func()
 	})
 }
 
-func (w *Workbench) approveQuit(req *closeRequest) {
-	ids := slices.Clone(req.ids)
-	dirty := w.dirtyTabsForClose(ids)
-	revisions := make([]reloadSnapshot, len(dirty))
-	for i, id := range dirty {
-		revisions[i] = snapshotReload(w.tab(id))
-	}
+func (w *Workbench) approveQuit(req *draftClose) {
 	req.approve(quitApproval{
-		valid: func() bool { return w.quitApprovalValid(ids, dirty, revisions) },
+		valid: func() bool { return w.pendingClose() == nil && !w.draftCloseChanged(req) },
 		commit: func() {
-			// Native OnClose calls shutdown, which flushes the now empty
-			// draft snapshots and closes the owners synchronously.
+			// Native OnClose flushes the kept drafts and clears discarded
+			// file drafts before releasing the owners.
 			w.finalizeClose(req)
 			w.allowClose = true
 		},
 	})
-}
-
-func (w *Workbench) quitApprovalValid(ids, dirty []int, revisions []reloadSnapshot) bool {
-	if w.pendingClose() != nil || !slices.Equal(ids, w.tabIDs()) || w.closeBlockedByIO(ids) ||
-		!slices.Equal(dirty, w.dirtyTabsForClose(ids)) {
-		return false
-	}
-	for i, id := range dirty {
-		before, now := revisions[i], snapshotReload(w.tab(id))
-		if !sameAutoSaveRevision(before, now) || before.deleted != now.deleted ||
-			before.conflict != now.conflict || before.force != now.force {
-			return false
-		}
-	}
-	return true
 }
