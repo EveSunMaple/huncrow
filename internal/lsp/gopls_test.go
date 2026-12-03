@@ -78,6 +78,45 @@ const marker = "中😀"; func Target() int { return 1 }
 	}
 }
 
+func TestGoplsFormatting(t *testing.T) {
+	const source = `package smoke
+func use( ){
+  println("中😀" ,1)
+}
+`
+	const want = "package smoke\n\nfunc use() {\n\tprintln(\"中😀\", 1)\n}\n"
+	m, root := newGoplsSmoke(t, want, "package smoke\n")
+	path := filepath.Join(root, "source.go")
+	m.Open(path, "go", 1, source)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	result, err := m.Format(ctx, path, FormattingOptions{TabSize: 8})
+	if err != nil {
+		t.Fatalf("gopls formatting: %v (status %+v)", err, m.Status())
+	}
+	if support := m.FormatSupport(path); !support.Server || !support.Ready || !support.Document {
+		t.Fatalf("gopls formatting support: %+v, want a ready server that supports document formatting", support)
+	}
+	if result.Text != source {
+		t.Fatalf("gopls formatting snapshot = %q, want %q", result.Text, source)
+	}
+	var formatted strings.Builder
+	cursor := 0
+	for _, edit := range result.Edits {
+		if edit.Start < cursor || edit.End < edit.Start || edit.End > len(result.Text) {
+			t.Fatalf("invalid gopls formatting edit: %+v at cursor %d", edit, cursor)
+		}
+		formatted.WriteString(result.Text[cursor:edit.Start])
+		formatted.WriteString(edit.NewText)
+		cursor = edit.End
+	}
+	formatted.WriteString(result.Text[cursor:])
+	if got := formatted.String(); got != want {
+		t.Fatalf("gopls formatted text = %q, want %q", got, want)
+	}
+}
+
 func newGoplsSmoke(t *testing.T, source, target string) (*Manager, string) {
 	t.Helper()
 	env := os.Environ()

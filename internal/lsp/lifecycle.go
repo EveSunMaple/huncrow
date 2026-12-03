@@ -24,11 +24,13 @@ type serverRun struct {
 }
 
 type serverSession struct {
-	rpc             *rpcClient
-	enc             PosEncoding
-	sync            textSync
-	documentSymbols bool
-	wslDistro       string
+	rpc                *rpcClient
+	enc                PosEncoding
+	sync               textSync
+	documentSymbols    bool
+	documentFormatting bool
+	rangeFormatting    bool
+	wslDistro          string
 
 	progress      []workProgress
 	progressTimer *time.Timer

@@ -48,11 +48,21 @@ func OffsetToPosition(text string, offset int, enc PosEncoding) Position {
 // PositionToOffset converts an LSP position to a byte offset, rounding down
 // within a rune and clamping the character to the line bounds.
 func PositionToOffset(text string, p Position, enc PosEncoding) int {
+	offset, _ := positionToOffset(text, p, enc)
+	return offset
+}
+
+// positionToOffset also reports whether the position is usable: it is not
+// negative and does not split a character. As the LSP specification asks, a
+// character past the end of its line means the line end, and a line past
+// the last one means the end of the text; both are clamped and still valid.
+func positionToOffset(text string, p Position, enc PosEncoding) (int, bool) {
+	valid := p.Line >= 0 && p.Character >= 0
 	start := 0
 	for line := 0; line < p.Line; line++ {
 		index := strings.IndexAny(text[start:], "\r\n")
 		if index < 0 {
-			return len(text)
+			return len(text), valid
 		}
 		start = lineBreakEnd(text, start+index)
 	}
@@ -65,7 +75,7 @@ func PositionToOffset(text string, p Position, enc PosEncoding) int {
 		}
 		start += size
 	}
-	return start
+	return start, valid && remaining >= 0
 }
 
 func lineBreakEnd(text string, start int) int {

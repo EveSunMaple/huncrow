@@ -30,6 +30,8 @@ type fakeConfig struct {
 	Capabilities                  json.RawMessage `json:",omitempty"`
 	DocumentSymbols               json.RawMessage `json:",omitempty"`
 	DocumentSymbolsGate           string          `json:",omitempty"`
+	Formatting                    json.RawMessage `json:",omitempty"`
+	FormattingGate                string          `json:",omitempty"`
 	InitializeEvents              []rpcMessage    `json:",omitempty"`
 	QueryEvents                   [][]rpcMessage  `json:",omitempty"`
 	ProbeMode                     string          `json:",omitempty"`
@@ -224,7 +226,9 @@ func (s *fakeServer) handle(method string, id, raw json.RawMessage) error {
 	const hover = "textDocument/hover"
 	const definition = "textDocument/definition"
 	const documentSymbols = "textDocument/documentSymbol"
-	if slices.Contains([]string{completion, hover, definition, documentSymbols}, method) {
+	const formatting = "textDocument/formatting"
+	const rangeFormatting = "textDocument/rangeFormatting"
+	if slices.Contains([]string{completion, hover, definition, documentSymbols, formatting, rangeFormatting}, method) {
 		s.queries++
 		if s.queries == s.crashAt {
 			return errors.New("intentional request crash")
@@ -258,6 +262,11 @@ func (s *fakeServer) handle(method string, id, raw json.RawMessage) error {
 			return err
 		}
 		return s.respond(id, s.config.DocumentSymbols)
+	case formatting, rangeFormatting:
+		if err := waitFakeGate(s.config.FormattingGate); err != nil {
+			return err
+		}
+		return s.respond(id, s.config.Formatting)
 	case "shutdown":
 		if !s.config.IgnoreShutdown {
 			return s.respond(id, nil)

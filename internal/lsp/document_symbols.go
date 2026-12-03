@@ -19,7 +19,7 @@ func (m *Manager) DocumentSymbols(ctx context.Context, path string) (symbols []D
 		return nil, "", err
 	}
 	path = m.documentPath(path)
-	raw, text, enc, err := m.documentRequest(ctx, path, documentSymbolMethod, nil)
+	raw, text, enc, err := m.documentRequest(ctx, path, documentSymbolMethod, documentRequestOptions{})
 	if err := ctx.Err(); err != nil {
 		return nil, "", err
 	}

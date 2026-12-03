@@ -18,9 +18,11 @@ const workspaceFolderPlaceholder = "${workspaceFolder}"
 
 type initializeResult struct {
 	Capabilities struct {
-		PositionEncoding       PosEncoding     `json:"positionEncoding"`
-		TextDocumentSync       json.RawMessage `json:"textDocumentSync"`
-		DocumentSymbolProvider json.RawMessage `json:"documentSymbolProvider"`
+		PositionEncoding                PosEncoding     `json:"positionEncoding"`
+		TextDocumentSync                json.RawMessage `json:"textDocumentSync"`
+		DocumentSymbolProvider          json.RawMessage `json:"documentSymbolProvider"`
+		DocumentFormattingProvider      json.RawMessage `json:"documentFormattingProvider"`
+		DocumentRangeFormattingProvider json.RawMessage `json:"documentRangeFormattingProvider"`
 	} `json:"capabilities"`
 	ServerInfo serverInfo `json:"serverInfo"`
 }
@@ -78,8 +80,10 @@ func initializeParamsFor(wslDistro, root string, options json.RawMessage) (map[s
 					"snippetSupport": true, "insertReplaceSupport": true,
 					"documentationFormat": []string{"markdown", "plaintext"},
 				}},
-				"hover":      map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
-				"definition": map[string]any{"linkSupport": true},
+				"hover":           map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
+				"definition":      map[string]any{"linkSupport": true},
+				"formatting":      map[string]any{"dynamicRegistration": false},
+				"rangeFormatting": map[string]any{"dynamicRegistration": false},
 				"documentSymbol": map[string]any{
 					"hierarchicalDocumentSymbolSupport": true,
 					"symbolKind":                        map[string]any{"valueSet": symbolKinds},
@@ -158,8 +162,9 @@ func (m *Manager) activate(ctx context.Context, s *server, session *serverSessio
 	if err != nil {
 		return err
 	}
-	provider := bytes.TrimSpace(result.Capabilities.DocumentSymbolProvider)
-	session.documentSymbols = len(provider) > 0 && (provider[0] == '{' || bytes.Equal(provider, []byte("true")))
+	session.documentSymbols = providerEnabled(result.Capabilities.DocumentSymbolProvider)
+	session.documentFormatting = providerEnabled(result.Capabilities.DocumentFormattingProvider)
+	session.rangeFormatting = providerEnabled(result.Capabilities.DocumentRangeFormattingProvider)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -186,6 +191,11 @@ func (m *Manager) activate(ctx context.Context, s *server, session *serverSessio
 	s.session, s.pending = session, nil
 	m.setStatus(s, Ready, result.ServerInfo.displayVersion(), nil)
 	return nil
+}
+
+func providerEnabled(raw json.RawMessage) bool {
+	provider := bytes.TrimSpace(raw)
+	return len(provider) > 0 && (provider[0] == '{' || bytes.Equal(provider, []byte("true")))
 }
 
 type textSync struct {

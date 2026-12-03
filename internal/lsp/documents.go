@@ -241,11 +241,48 @@ func replaceDocument(previous, full string, encoding PosEncoding) []contentChang
 }
 
 func (m *Manager) query(ctx context.Context, path string, offset int, method string) (json.RawMessage, string, PosEncoding, error) {
-	return m.documentRequest(ctx, m.documentPath(path), method, &offset)
+	return m.documentRequest(ctx, m.documentPath(path), method, documentRequestOptions{position: &offset})
 }
 
-// documentRequest takes a normalized path and omits position when offset is nil.
-func (m *Manager) documentRequest(ctx context.Context, path, method string, offset *int) (json.RawMessage, string, PosEncoding, error) {
+type documentRequestOptions struct {
+	position   *int
+	formatting *FormattingOptions
+	selection  *Range
+}
+
+func (opts documentRequestOptions) params(uri, text string, enc PosEncoding) (map[string]any, error) {
+	params := map[string]any{"textDocument": map[string]string{"uri": uri}}
+	if opts.position != nil {
+		params["position"] = OffsetToPosition(text, *opts.position, enc)
+	}
+	if opts.formatting != nil {
+		params["options"] = *opts.formatting
+	}
+	if opts.selection != nil {
+		wire, err := formattingRange(text, *opts.selection, enc)
+		if err != nil {
+			return nil, err
+		}
+		params["range"] = wire
+	}
+	return params, nil
+}
+
+func (s *serverSession) supportsDocumentRequest(method string) bool {
+	switch method {
+	case documentSymbolMethod:
+		return s.documentSymbols
+	case documentFormattingMethod:
+		return s.documentFormatting
+	case rangeFormattingMethod:
+		return s.rangeFormatting
+	default:
+		return true
+	}
+}
+
+// documentRequest takes a normalized path and builds params against the request's snapshot.
+func (m *Manager) documentRequest(ctx context.Context, path, method string, opts documentRequestOptions) (json.RawMessage, string, PosEncoding, error) {
 	m.mu.Lock()
 	doc := m.docs[path]
 	if doc != nil && doc.server == nil {
@@ -271,16 +308,15 @@ func (m *Manager) documentRequest(ctx context.Context, path, method string, offs
 		m.mu.Unlock()
 		return nil, "", "", errors.New("lsp: server is not ready")
 	}
-	if method == documentSymbolMethod && !session.documentSymbols {
+	if !session.supportsDocumentRequest(method) {
 		m.mu.Unlock()
 		return nil, "", "", ErrUnsupported
 	}
 	text, enc := doc.text, session.enc
-	params := map[string]any{
-		"textDocument": map[string]string{"uri": fileURIForWSL(session.wslDistro, path)},
-	}
-	if offset != nil {
-		params["position"] = OffsetToPosition(text, *offset, enc)
+	params, err := opts.params(fileURIForWSL(session.wslDistro, path), text, enc)
+	if err != nil {
+		m.mu.Unlock()
+		return nil, "", "", err
 	}
 	// Queue under the same lock as didChange so this snapshot matches the
 	// document the server sees.
