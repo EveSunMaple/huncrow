@@ -11,11 +11,9 @@ func TestMergeSourcePriority(t *testing.T) {
 		{Label: "open", Detail: "server second", SortText: "a"},
 	}
 	builtin := []Item{
-		{Label: "open", Source: FromSnippet},
+		{Label: "open", Source: FromKeyword},
 		{Label: "while", Source: FromWord},
 		{Label: "while", Source: FromKeyword},
-		{Label: "while", Source: FromSnippet, Detail: "snippet first", Snippet: true},
-		{Label: "while", Source: FromSnippet, Detail: "snippet second"},
 		{Label: "return", Source: FromWord},
 		{Label: "return", Source: FromKeyword, Detail: "keyword first"},
 		{Label: "return", Source: FromKeyword, Detail: "keyword second"},
@@ -23,7 +21,7 @@ func TestMergeSourcePriority(t *testing.T) {
 		{Label: "token", Source: FromWord, Detail: "word second"},
 	}
 	originalLSP, originalBuiltin := slices.Clone(lsp), slices.Clone(builtin)
-	want := []Item{lsp[0], builtin[8], builtin[3], builtin[6]}
+	want := []Item{lsp[0], builtin[6], builtin[2], builtin[4]}
 	want[0].Source = FromLSP
 	got := Merge("", lsp, builtin, 10)
 	if !slices.Equal(got, want) {
@@ -54,10 +52,12 @@ func TestMergeRanking(t *testing.T) {
 		{Label: "Go", Source: FromKeyword},
 		{Label: "gallop", Source: FromWord},
 		{Label: "go", Source: FromKeyword},
+		{Label: "goUser", Source: FromUserSnippet},
+		{Label: "GoCustom", Source: FromUserSnippet},
 	}
 	want := []string{
-		"goStableB", "goStableA", "goDefault", "goLast", "go", "goa", "goé", "go漢", "goal",
-		"GoFold", "Go", "GiantOak", "gallop",
+		"goStableB", "goStableA", "goDefault", "goLast", "goUser", "go漢", "go", "goa", "goé", "goal",
+		"GoFold", "GoCustom", "Go", "GiantOak", "gallop",
 	}
 	for _, n := range []int{len(want) + 10, 5, 0, -1} {
 		got := itemLabels(Merge("go", lsp, builtin, n))
@@ -71,25 +71,37 @@ func TestMergeRanking(t *testing.T) {
 	}
 }
 
-func TestMergeUserSnippetPriority(t *testing.T) {
-	lsp := []Item{{Label: "fserver"}, {Label: "fshared", Detail: "server"}}
-	items := []Item{
-		{Label: "f", Source: FromKeyword},
-		{Label: "fa", Source: FromSnippet},
-		{Label: "ff", Source: FromWord},
-		{Label: "fcustom", Source: FromSnippet},
-		{Label: "fcustom", Source: FromUserSnippet, Detail: "project"},
-		{Label: "fcustom", Source: FromUserSnippet, Detail: "user"},
-		{Label: "fshared", Source: FromUserSnippet},
-		{Label: "Ffolded", Source: FromUserSnippet},
-	}
-	got := Merge("f", lsp, items, 20)
-	want := []string{"fserver", "fshared", "fcustom", "f", "fa", "ff", "Ffolded"}
-	if !slices.Equal(itemLabels(got), want) {
-		t.Fatalf("Merge = %v, want %v", itemLabels(got), want)
-	}
-	if got[1].Detail != "server" || got[2].Detail != "project" {
-		t.Errorf("same-label winners = %v, %v", got[1], got[2])
+func TestMergeSnippetDeduplication(t *testing.T) {
+	user := Item{Label: "func", Detail: "User function", Insert: "user $0", Source: FromUserSnippet, Snippet: true}
+	builtin := Item{Label: "func", Detail: "Built-in function", Insert: "builtin $0", Source: FromSnippet, Snippet: true}
+	project := Item{Label: "func", Detail: "Workspace function", Insert: "project $0", Source: FromUserSnippet, Snippet: true}
+	otherUser := Item{Label: "func", Detail: "Another function", Insert: "another $0", Source: FromUserSnippet, Snippet: true}
+	sameNameProject := project
+	sameNameProject.Detail = user.Detail
+	sameNameBuiltin := builtin
+	sameNameBuiltin.Detail = user.Detail
+	server := Item{Label: "func", Detail: user.Detail, Source: FromLSP, Kind: KindKeyword}
+	keyword := Item{Label: "func", Source: FromKeyword}
+	emptyDetail := Item{Label: "func", Source: FromSnippet, Snippet: true}
+	for _, tt := range []struct {
+		name  string
+		lsp   []Item
+		items []Item
+		want  []Item
+	}{
+		{"user and built-in", nil, []Item{builtin, user}, []Item{user, builtin}},
+		{"project and user", nil, []Item{project, user}, []Item{project, user}},
+		{"different names at the same level", nil, []Item{user, otherUser}, []Item{user, otherUser}},
+		{"same-label LSP keyword", []Item{server}, []Item{user}, []Item{server, user}},
+		{"same-label local keyword and word", nil, []Item{{Label: "func", Source: FromWord}, keyword, emptyDetail}, []Item{emptyDetail, keyword}},
+		{"identical project and user key", nil, []Item{sameNameProject, user}, []Item{sameNameProject}},
+		{"identical built-in and user key", nil, []Item{sameNameBuiltin, user}, []Item{user}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Merge("f", tt.lsp, tt.items, 10); !slices.Equal(got, tt.want) {
+				t.Fatalf("Merge = %+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 

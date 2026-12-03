@@ -36,7 +36,16 @@ func openSnippetDir(d Dirs, level Level, create bool) (*os.Root, error) {
 	if level == LevelUser {
 		return openUserSnippetDir(dir, create)
 	}
-	workspace := filepath.Dir(filepath.Dir(dir))
+	parent, err := openProjectSnippetParent(filepath.Dir(dir), create)
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close()
+	return openProjectSnippetComponent(parent, filepath.Base(dir), create)
+}
+
+func openProjectSnippetParent(dir string, create bool) (*os.Root, error) {
+	workspace := filepath.Dir(dir)
 	if create {
 		if err := os.MkdirAll(workspace, 0o755); err != nil {
 			return nil, err
@@ -47,12 +56,7 @@ func openSnippetDir(d Dirs, level Level, create bool) (*os.Root, error) {
 		return nil, err
 	}
 	defer root.Close()
-	parent, err := openProjectSnippetComponent(root, filepath.Base(filepath.Dir(dir)), create)
-	if err != nil {
-		return nil, err
-	}
-	defer parent.Close()
-	return openProjectSnippetComponent(parent, filepath.Base(dir), create)
+	return openProjectSnippetComponent(root, filepath.Base(dir), create)
 }
 
 func openUserSnippetDir(path string, create bool) (*os.Root, error) {

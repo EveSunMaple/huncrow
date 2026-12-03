@@ -254,6 +254,12 @@ func UsesSelection(body string) bool {
 	return usesVariable(body, "TM_SELECTED_TEXT", "SELECTION")
 }
 
+// BodyUsesVariable reports whether body contains a snippet reference to name.
+// Plain text, escaped references, and text inside choices are ignored.
+func BodyUsesVariable(body, name string) bool {
+	return usesVariable(body, name)
+}
+
 func usesVariable(body string, names ...string) bool {
 	for _, part := range parseSnippet(body).parts {
 		if part.name == "" {

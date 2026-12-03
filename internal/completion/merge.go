@@ -20,8 +20,15 @@ type rankedItem struct {
 	length  int
 }
 
-// Merge returns up to n matching items. Duplicate labels keep the item from
-// the highest-priority source, or the first item when sources have equal priority.
+type itemKey struct {
+	label   string
+	detail  string
+	snippet bool
+}
+
+// Merge returns up to n matching items. Snippets deduplicate by label and detail
+// among themselves. Other items deduplicate by label. Duplicates keep the item
+// from the highest-priority source, or the first item when sources have equal priority.
 // Matching tiers are case-sensitive prefix, case-insensitive prefix, and subsequence.
 // Items from lsp are returned with Source set to FromLSP. Both inputs are read-only.
 func Merge(prefix string, lsp, builtin []Item, n int) []Item {
@@ -29,7 +36,7 @@ func Merge(prefix string, lsp, builtin []Item, n int) []Item {
 		return nil
 	}
 	capacity := len(lsp) + len(builtin)
-	byLabel := make(map[string]int, capacity)
+	indices := make(map[itemKey]int, capacity)
 	matches := make([]rankedItem, 0, capacity)
 	add := func(item Item) {
 		quality := MatchQuality(cmp.Or(item.FilterText, item.Label), prefix)
@@ -40,13 +47,18 @@ func Merge(prefix string, lsp, builtin []Item, n int) []Item {
 		if item.Source != FromLSP {
 			candidate.length = utf8.RuneCountInString(item.Label)
 		}
-		if i, ok := byLabel[item.Label]; ok {
+		key := itemKey{label: item.Label}
+		if item.Source == FromSnippet || item.Source == FromUserSnippet {
+			key.detail = item.Detail
+			key.snippet = true
+		}
+		if i, ok := indices[key]; ok {
 			if sourcePriority(item.Source) > sourcePriority(matches[i].Source) {
 				matches[i] = candidate
 			}
 			return
 		}
-		byLabel[item.Label] = len(matches)
+		indices[key] = len(matches)
 		matches = append(matches, candidate)
 	}
 	for _, item := range lsp {
@@ -88,19 +100,11 @@ func compareItems(a, b rankedItem) int {
 	if a.Source == FromLSP && b.Source == FromLSP {
 		return strings.Compare(cmp.Or(a.SortText, a.Label), cmp.Or(b.SortText, b.Label))
 	}
-	if a.Source == FromLSP {
-		return -1
-	}
-	if b.Source == FromLSP {
-		return 1
-	}
-	if a.Source != b.Source {
-		if a.Source == FromUserSnippet {
-			return -1
-		}
-		if b.Source == FromUserSnippet {
-			return 1
-		}
+	// Keywords, words, and other sources share a ranking tier.
+	aPriority := max(sourcePriority(a.Source), sourcePriority(FromKeyword))
+	bPriority := max(sourcePriority(b.Source), sourcePriority(FromKeyword))
+	if bySource := cmp.Compare(bPriority, aPriority); bySource != 0 {
+		return bySource
 	}
 	if byLength := cmp.Compare(a.length, b.length); byLength != 0 {
 		return byLength

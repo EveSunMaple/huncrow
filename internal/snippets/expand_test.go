@@ -162,8 +162,30 @@ func TestValidateAndUsesVariables(t *testing.T) {
 			t.Errorf("UsesSelection(%q) = true", body)
 		}
 	}
-	if !usesVariable(`${CLIPBOARD/(.*)/${1:/upcase}/}`, "CLIPBOARD") || usesVariable(`\$CLIPBOARD ${CLIPBOARD2}`, "CLIPBOARD") {
-		t.Fatal("clipboard variable detection disagrees with actual references")
+}
+
+func TestBodyUsesVariable(t *testing.T) {
+	tests := []struct {
+		body string
+		want bool
+	}{
+		{`$CLIPBOARD`, true},
+		{`${CLIPBOARD}`, true},
+		{`${CLIPBOARD:default}`, true},
+		{`${1:${2:${CLIPBOARD}}}`, true},
+		{`${CLIPBOARD/(.*)/${1:/upcase}/}`, true},
+		{`\\$CLIPBOARD`, true},
+		{`CLIPBOARD`, false},
+		{`\$CLIPBOARD ${CLIPBOARD2}`, false},
+		{`\${CLIPBOARD}`, false},
+		{`${1|$CLIPBOARD,${CLIPBOARD}|}`, false},
+		{`${SELECTION/(.*)/$CLIPBOARD/}`, false},
+		{`${1:${CLIPBOARD}`, false},
+	}
+	for _, tt := range tests {
+		if got := BodyUsesVariable(tt.body, "CLIPBOARD"); got != tt.want {
+			t.Errorf("BodyUsesVariable(%q, CLIPBOARD) = %t, want %t", tt.body, got, tt.want)
+		}
 	}
 }
 
