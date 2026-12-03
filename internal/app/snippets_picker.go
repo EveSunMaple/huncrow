@@ -227,62 +227,81 @@ func (w *Workbench) snippetPickerView(c *ui.Context, p *theme.Palette) {
 				}
 				ui.Text(c, emptyMsg).FontSize(theme.FontUI).TextColor(p.Text3).
 					Padding(theme.Space16, theme.Space12)
-				return
-			}
-			picker.list.Key = func(i int) any { return rows[i].key }
-			ui.List(c.Key("snippet-picker-list"), &picker.list, len(rows)).MaxHeight(theme.OmniListMax).
-				Padding(theme.Space4, theme.ScrollbarGutter, theme.Space4, theme.Space4).
-				KeepFocus().Label(title).Rows(func(row ui.ListRow) {
-				rc := row.Context
-				idx := row.Index
-				it := rows[idx]
-				selected := idx == picker.sel
-				hovered := row.Hovered()
+			} else {
+				picker.list.Key = func(i int) any { return rows[i].key }
+				ui.List(c.Key("snippet-picker-list"), &picker.list, len(rows)).MaxHeight(theme.OmniListMax).
+					Padding(theme.Space4, theme.ScrollbarGutter, theme.Space4, theme.Space4).
+					KeepFocus().Label(title).Rows(func(row ui.ListRow) {
+					rc := row.Context
+					idx := row.Index
+					it := rows[idx]
+					selected := idx == picker.sel
+					hovered := row.Hovered()
 
-				rowBox := ui.Row(rc.Key(it.key + "-row")).FillWidth().Height(theme.OmniRowHeight).
-					AlignItems(ui.Center).Radius(theme.RadiusM)
-				if selected && hovered {
-					rowBox.Background(p.Hover.Over(p.Select))
-				} else if selected {
-					rowBox.Background(p.Select)
-				} else if hovered {
-					rowBox.Background(p.Hover)
-				}
-
-				titleColor, iconColor, nameColor, badgeColor := p.Text, p.Text3, p.Text2, p.Text3
-				if selected {
-					titleColor, iconColor, nameColor, badgeColor = p.AccentText, p.AccentText, p.AccentText, p.AccentText
-				}
-
-				label := it.trigger
-				if it.name != "" && it.name != it.trigger {
-					label = it.trigger + " " + it.name
-				}
-				rowBox.Children(func() {
-					btn := ui.ButtonBase(rc.Key(it.key)).FillWidth().Height(theme.OmniRowHeight).
-						Justify(ui.Start).AlignItems(ui.Center).
-						Padding(0, theme.Space10).Gap(theme.Space8).Radius(theme.RadiusM).
-						FontSize(theme.FontUI).TextColor(p.Text).FocusRing(false).KeepFocus().
-						Cursor(ui.CursorPointer).Label(label)
-					if it.snippet.Description != "" {
-						btn.Tooltip(it.snippet.Description)
+					rowBox := ui.Row(rc.Key(it.key + "-row")).FillWidth().Height(theme.OmniRowHeight).
+						AlignItems(ui.Center).Radius(theme.RadiusM)
+					if selected && hovered {
+						rowBox.Background(p.Hover.Over(p.Select))
+					} else if selected {
+						rowBox.Background(p.Select)
+					} else if hovered {
+						rowBox.Background(p.Hover)
 					}
-					btn.Children(func() {
-						ui.Icon(rc, icons.KindSnippet).FontSize(theme.IconSmall).TextColor(iconColor).Shrink(0)
-						ui.Text(rc, it.trigger).Font(theme.CodeFont).FontWeight(theme.WeightMedium).
-							TextColor(titleColor).SingleLine().Shrink(0)
-						if it.name != "" {
-							ui.Text(rc, it.name).FontSize(theme.FontSmall).TextColor(nameColor).
-								SingleLine().MinWidth(0).Shrink(1)
+
+					titleColor, iconColor, nameColor, badgeColor := p.Text, p.Text3, p.Text2, p.Text3
+					if selected {
+						titleColor, iconColor, nameColor, badgeColor = p.AccentText, p.AccentText, p.AccentText, p.AccentText
+					}
+
+					label := it.trigger
+					if it.name != "" && it.name != it.trigger {
+						label = it.trigger + " " + it.name
+					}
+					rowBox.Children(func() {
+						btn := ui.ButtonBase(rc.Key(it.key)).FillWidth().Height(theme.OmniRowHeight).
+							Justify(ui.Start).AlignItems(ui.Center).
+							Padding(0, theme.Space10).Gap(theme.Space8).Radius(theme.RadiusM).
+							FontSize(theme.FontUI).TextColor(p.Text).FocusRing(false).KeepFocus().
+							Cursor(ui.CursorPointer).Label(label)
+						if it.snippet.Description != "" {
+							btn.Tooltip(it.snippet.Description)
 						}
-						ui.Spacer(rc)
-						ui.Text(rc, it.level).FontSize(theme.FontSmall).TextColor(badgeColor).
-							SingleLine().Shrink(0)
+						btn.Children(func() {
+							ui.Icon(rc, icons.KindSnippet).FontSize(theme.IconSmall).TextColor(iconColor).Shrink(0)
+							ui.Text(rc, it.trigger).Font(theme.CodeFont).FontWeight(theme.WeightMedium).
+								TextColor(titleColor).SingleLine().Shrink(0)
+							if it.name != "" {
+								ui.Text(rc, it.name).FontSize(theme.FontSmall).TextColor(nameColor).
+									SingleLine().MinWidth(0).Shrink(1)
+							}
+							ui.Spacer(rc)
+							ui.Text(rc, it.level).FontSize(theme.FontSmall).TextColor(badgeColor).
+								SingleLine().Shrink(0)
+						})
+						if btn.Clicked() {
+							w.confirmPickedSnippet(it.snippet)
+						}
 					})
-					if btn.Clicked() {
-						w.confirmPickedSnippet(it.snippet)
-					}
 				})
+			}
+			ui.Box(c).Height(theme.Hairline).Background(p.Line)
+			ui.Row(c).Padding(theme.Space4).AlignItems(ui.Stretch).Children(func() {
+				manageBtn := ui.ButtonBase(c.Key("snippet-picker-manage")).Grow(1).Height(theme.OmniRowHeight).
+					Justify(ui.Start).AlignItems(ui.Center).
+					Padding(0, theme.Space10).Gap(theme.Space8).Radius(theme.RadiusM).
+					FontSize(theme.FontUI).TextColor(p.Text2).FocusRing(false).KeepFocus().
+					Cursor(ui.CursorPointer).Label(locales.SnippetsPickerManage())
+				if manageBtn.Hovered() || manageBtn.Pressed() {
+					manageBtn.Background(p.Hover)
+				}
+				manageBtn.Children(func() {
+					ui.Icon(c, icons.Settings).FontSize(theme.IconSmall).TextColor(p.Text3).Shrink(0)
+					ui.Text(c, locales.SnippetsPickerManage()).FontSize(theme.FontUI).TextColor(p.Text2).SingleLine()
+				})
+				if manageBtn.Clicked() {
+					w.closeSnippetPicker()
+					w.openSnippetsPage()
+				}
 			})
 		})
 	})

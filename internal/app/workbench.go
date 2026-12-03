@@ -394,6 +394,7 @@ func (w *Workbench) Attach(win *mygo.Window) {
 			w.autoSaveBlurred = false
 			w.gitFocused()
 			w.defaultAppFocused()
+			w.snippetsPageFocused()
 		})
 	})
 	win.OnBlur(func() {
@@ -554,6 +555,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.lspPresetPickerView(c, p)
 	w.formatPresetPickerView(c, p)
 	w.snippetPickerView(c, p)
+	w.snippetsPageDialogsView(c, p)
 	w.formView(c, p)
 	w.gitConflictDialogView(c, p)
 	w.confirmDialog(c, p)

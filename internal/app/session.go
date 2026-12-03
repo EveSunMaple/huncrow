@@ -93,7 +93,7 @@ func (w *Workbench) sessionState() session.State {
 	active := [2]int{-1, -1}
 	activeIDs := [2]int{w.activeTabIDIn(0), w.activeTabIDIn(1)}
 	for _, t := range w.tabs {
-		if t.kind == kindSettings || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory || t.path == "" || t.access == standaloneDocument {
+		if t.kind == kindSettings || t.kind == kindSnippets || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory || t.path == "" || t.access == standaloneDocument {
 			continue
 		}
 		g := t.group

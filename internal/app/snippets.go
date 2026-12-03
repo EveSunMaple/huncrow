@@ -85,6 +85,7 @@ type snippetState struct {
 	clipboardUseLib *snippets.Library
 	clipboardUse    map[clipboardUseKey]bool
 	picker          *snippetPickerState
+	page            snippetsPageState
 }
 
 // snippetsDir returns the user snippet directory inside UserData, or "".
@@ -224,6 +225,7 @@ func (w *Workbench) stopSnippets() {
 	w.stopDirWatch(&w.snippets.userWatch)
 	w.stopProjectSnippetWatches()
 	w.closeSnippetPicker()
+	w.stopSnippetsPage()
 	w.snippets.jobs.Wait()
 	w.snippets.watchJobs.Wait()
 }
@@ -257,6 +259,7 @@ func (w *Workbench) applyLoadedSnippets(dirs snippets.Dirs, lib *snippets.Librar
 		}
 	}
 	w.snippets.loggedProb = nextLogged
+	w.onSnippetsLibraryReloaded()
 }
 
 func snippetLibraryHash(lib *snippets.Library) [32]byte {

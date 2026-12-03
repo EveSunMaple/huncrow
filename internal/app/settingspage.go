@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -286,10 +287,29 @@ type settingsPage struct {
 	cat        settingsCategory
 	filter     string
 	fontSearch string
+	menuScope  string
 	// nums are the values of the inputs of numbers, seen the settings'
 	// values as last synchronized.
 	nums map[string]*float64
 	seen map[string]float64
+}
+
+func (w *Workbench) settingsMenuID(base string) string {
+	if w.page.menuScope == "" {
+		return base
+	}
+	return base + "-" + w.page.menuScope
+}
+
+func (w *Workbench) settingsViewFor(c *ui.Context, p *theme.Palette, t *docTab) {
+	prev := w.page.menuScope
+	if t != nil {
+		w.page.menuScope = strconv.Itoa(t.id)
+	} else {
+		w.page.menuScope = ""
+	}
+	defer func() { w.page.menuScope = prev }()
+	w.settingsView(c, p)
 }
 
 // openSettingsPage shows the settings page in its tab.
@@ -459,7 +479,8 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 			w.ensureKeymapProfilesLoaded()
 		}
 		defaultApp := cat == catFiles && w.opts.FileAssoc != nil && matches(w.defaultAppSearchTexts(cat)...)
-		if !about && !defaultApp && len(keys) == 0 && len(actions) == 0 && len(guides) == 0 {
+		manageSnippets := cat == catEditor && matches(snippetsSettingsSearchTexts(cat)...)
+		if !about && !defaultApp && !manageSnippets && len(keys) == 0 && len(actions) == 0 && len(guides) == 0 {
 			continue
 		}
 		found = true
@@ -485,6 +506,7 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 		if len(guides) > 0 {
 			guideSettingsSection(c.Key("guide-import"), p, guides)
 		}
+		snippetsRowRendered := false
 		for _, k := range keys {
 			if k.Key == "workbench.keymap" {
 				w.keymapProfilesSection(c.Key("keymap-profiles"), p)
@@ -498,6 +520,13 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 			if k.Key == "workbench.locale" {
 				w.languagePacksSection(c.Key("language-packs"), p)
 			}
+			if k.Key == "editor.builtinSnippets" && manageSnippets {
+				w.snippetsSettingsRow(c.Key("editor-snippets-manage"), p)
+				snippetsRowRendered = true
+			}
+		}
+		if manageSnippets && !snippetsRowRendered {
+			w.snippetsSettingsRow(c.Key("editor-snippets-manage"), p)
 		}
 		if cat == catKeys && (filter == "" || len(actions) > 0) {
 			w.keybindingsSection(c, p, actions)
@@ -758,7 +787,7 @@ func (w *Workbench) fontFamilySelect(c *ui.Context, p *theme.Palette, k settings
 		ui.Icon(c, icons.ChevronDown).FontSize(theme.IconSmall).TextColor(p.Text3).Shrink(0)
 	})
 	w.popupMenu(c, p, b, popupMenuOptions{
-		ID:        "settings-font-family",
+		ID:        w.settingsMenuID("settings-font-family"),
 		At:        ui.AnchorBottomEnd,
 		Self:      ui.AnchorTopEnd,
 		MarginTop: theme.Space4,

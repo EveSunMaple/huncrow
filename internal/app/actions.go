@@ -58,6 +58,7 @@ var actionNames = map[string]func() string{
 	actionFormatWith:            locales.ActionEditorFormatWith,
 	actionSnippetsInsert:        locales.ActionSnippetsInsert,
 	actionSnippetsSurround:      locales.ActionSnippetsSurround,
+	actionSnippetsManage:        locales.ActionSnippetsManage,
 	"editor.toggleBlockComment": locales.ActionEditorToggleBlockComment,
 	"editor.deleteLine":         locales.ActionEditorDeleteLine,
 	"editor.duplicateLinesDown": locales.MenuActionDuplicateLineDown,

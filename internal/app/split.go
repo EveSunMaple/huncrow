@@ -388,6 +388,10 @@ func (w *Workbench) populatePeerTab(dst, src *docTab) {
 		dst.err = src.err
 	case kindSettings:
 		dst.kind = kindSettings
+	case kindSnippets:
+		dst.kind = kindSnippets
+		dst.snippetsPage = &w.snippets.page
+		dst.snippetsView = &snippetsViewState{}
 	case kindDiff:
 		dst.kind = kindDiff
 		if src.diff != nil {

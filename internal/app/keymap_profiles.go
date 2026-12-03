@@ -599,7 +599,7 @@ func (w *Workbench) keymapProfilesSection(c *ui.Context, p *theme.Palette) {
 					ui.Icon(c, icons.ChevronDown).FontSize(theme.IconSmall).TextColor(p.Text3).Shrink(0)
 				})
 				w.popupMenu(c, p, trigger, popupMenuOptions{
-					ID:        keymapPresetMenuID,
+					ID:        w.settingsMenuID(keymapPresetMenuID),
 					At:        ui.AnchorBottomEnd,
 					Self:      ui.AnchorTopEnd,
 					MarginTop: theme.Space4,

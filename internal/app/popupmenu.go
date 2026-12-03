@@ -65,6 +65,8 @@ const menuVirtualListThreshold = 32
 type popupMenuState struct {
 	id              string
 	ctx             bool
+	openGen         uint64
+	passActivated   bool
 	x, y            float32
 	entries         []menuEntry
 	onClose         func()
@@ -85,12 +87,28 @@ type popupMenuState struct {
 	searchHandle    ui.Handle
 }
 
+type popupMenuSession struct {
+	gen uint64
+	id  string
+	ctx bool
+}
+
+func (w *Workbench) popupMenuSession() popupMenuSession {
+	return popupMenuSession{gen: w.menu.openGen, id: w.menu.id, ctx: w.menu.ctx}
+}
+
+func (w *Workbench) popupMenuSessionOpen(s popupMenuSession) bool {
+	return w.menu.openGen == s.gen && w.menu.ctx == s.ctx && (s.ctx || (s.id != "" && w.menu.id == s.id))
+}
+
 func (w *Workbench) openAnchoredMenu(id string, onClose func()) {
 	if w.menu.onClose != nil && (w.menu.id != id || w.menu.ctx) {
 		prev := w.menu.onClose
 		w.menu.onClose = nil
 		prev()
 	}
+	w.menu.openGen++
+	w.menu.passActivated = false
 	w.menu.id = id
 	w.menu.ctx = false
 	w.menu.entries = nil
@@ -119,6 +137,8 @@ func (w *Workbench) openContextMenu(x, y float32, entries []menuEntry) {
 		w.menu.onClose = nil
 		prev()
 	}
+	w.menu.openGen++
+	w.menu.passActivated = false
 	w.menu.id = ""
 	w.menu.ctx = true
 	w.menu.x, w.menu.y = x, y
@@ -141,6 +161,8 @@ func (w *Workbench) openContextMenu(x, y float32, entries []menuEntry) {
 
 func (w *Workbench) closePopupMenu() {
 	onClose := w.menu.onClose
+	w.menu.openGen++
+	w.menu.passActivated = false
 	w.menu.id = ""
 	w.menu.ctx = false
 	w.menu.entries = nil
@@ -186,8 +208,13 @@ func (w *Workbench) popupMenu(c *ui.Context, p *theme.Palette, trigger ui.Elemen
 	if !open {
 		return
 	}
+	if c.Resolve(w.menu.panelHandle).Valid() {
+		c.Invalidate()
+		return
+	}
 	entries := build()
 	if len(entries) == 0 {
+		trigger.Expanded(false)
 		w.closePopupMenu()
 		return
 	}
@@ -237,6 +264,10 @@ func (w *Workbench) openKeyboardContextMenu(bounds ui.Rect, entries []menuEntry)
 // contextMenuView renders the active window-level context menu overlay, if any.
 func (w *Workbench) contextMenuView(c *ui.Context, p *theme.Palette) {
 	if !w.menu.ctx || len(w.menu.entries) == 0 {
+		return
+	}
+	if c.Resolve(w.menu.panelHandle).Valid() {
+		c.Invalidate()
 		return
 	}
 	opts := popupMenuOptions{
@@ -303,6 +334,8 @@ func menuItemsLayoutSig(items []menuEntry) string {
 
 func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui.Element, opts popupMenuOptions, raw []menuEntry) {
 	m := &w.menu
+	m.passActivated = false
+	session := w.popupMenuSession()
 	justOpened := m.justOpened
 	m.justOpened = false
 
@@ -375,7 +408,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 
 	panel.Children(func() {
 		if searchPtr != nil {
-			w.menuSearchBar(c, p, searchPtr, searchPlaceholder, items, useVirtualList, scrollable)
+			w.menuSearchBar(c, p, session, searchPtr, searchPlaceholder, items, useVirtualList, scrollable)
 			div := ui.Box(c).Height(theme.Hairline).Background(p.Line).Shrink(0)
 			if scrollable {
 				div.Margin(theme.Space2, theme.Space8, theme.Space2, theme.Space4)
@@ -402,7 +435,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 					if items[idx].Key != "" {
 						rc = rc.Key(items[idx].Key)
 					}
-					r := w.menuItemRow(rc, p, items[idx], idx, false, hasIcons, row.Hovered(), &curPtrHover)
+					r := w.menuItemRow(rc, p, session, items[idx], idx, false, hasIcons, row.Hovered(), &curPtrHover)
 					if idx == m.hi && !items[idx].Disabled && !m.inSub {
 						panel.ActiveDescendant(r)
 					}
@@ -416,7 +449,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 				if e.Key != "" {
 					rc = c.Key(e.Key)
 				}
-				r := w.menuItemRow(rc, p, e, i, false, hasIcons, false, &curPtrHover)
+				r := w.menuItemRow(rc, p, session, e, i, false, hasIcons, false, &curPtrHover)
 				if i == m.hi && !e.Disabled && !m.inSub {
 					panel.ActiveDescendant(r)
 					if m.scrollReveal {
@@ -447,7 +480,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 
 	// Render level-1 submenu if still active after building all main rows.
 	if m.subIdx == subTriggerIdx && subAnchor.Valid() && len(subEntries) > 0 {
-		w.renderSubmenuPanel(c, p, subAnchor, subTriggerIdx, subEntries, scrollable, &curSubPtrHover)
+		w.renderSubmenuPanel(c, p, session, subAnchor, subTriggerIdx, subEntries, scrollable, &curSubPtrHover)
 	} else {
 		subEntries = nil
 	}
@@ -470,7 +503,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 	}
 }
 
-func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, query *string, placeholder string, items []menuEntry, useVirtualList, scrollable bool) {
+func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, session popupMenuSession, query *string, placeholder string, items []menuEntry, useVirtualList, scrollable bool) {
 	m := &w.menu
 	box := ui.Row(c).Height(theme.MenuSearchHeight).Padding(0, theme.Space8).Gap(theme.Space6).
 		Radius(theme.RadiusS).Background(p.Base).Border(theme.Hairline, p.Line).Shrink(0)
@@ -489,6 +522,9 @@ func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, query *string
 			clearBtn := IconButton{Icon: icons.Close, Label: locales.ActionClearResults(), Size: Compact, Quiet: true}.
 				Build(c.Key("menu-search-clear"))
 			clearBtn.OnClick(func() {
+				if !w.popupMenuSessionOpen(session) {
+					return
+				}
 				*query = ""
 				m.searchHandle.Focus(c)
 			})
@@ -506,6 +542,7 @@ func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, query *string
 			c.Invalidate()
 		case in.Submitted():
 			if m.hi >= 0 && m.hi < len(items) && menuEntrySelectable(items[m.hi]) {
+				m.passActivated = true
 				item := items[m.hi]
 				do := item.Do
 				if !item.KeepOpen {
@@ -521,7 +558,7 @@ func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, query *string
 	})
 }
 
-func (w *Workbench) renderSubmenuPanel(c *ui.Context, p *theme.Palette, anchor ui.Element, parentIdx int, entries []menuEntry, parentScrollable bool, ptrHover *int) {
+func (w *Workbench) renderSubmenuPanel(c *ui.Context, p *theme.Palette, session popupMenuSession, anchor ui.Element, parentIdx int, entries []menuEntry, parentScrollable bool, ptrHover *int) {
 	hasIcons := menuHasIcons(entries)
 	subPanel := ui.Column(c.Key("popup-submenu-"+strconv.Itoa(parentIdx))).
 		AttachTo(anchor, ui.AnchorTopEnd, ui.AnchorTopStart).
@@ -536,12 +573,12 @@ func (w *Workbench) renderSubmenuPanel(c *ui.Context, p *theme.Palette, anchor u
 	theme.ShadowPopover.On(subPanel, p)
 	subPanel.Children(func() {
 		for i, e := range entries {
-			w.menuItemRow(c.Key(i), p, e, i, true, hasIcons, false, ptrHover)
+			w.menuItemRow(c.Key(i), p, session, e, i, true, hasIcons, false, ptrHover)
 		}
 	})
 }
 
-func (w *Workbench) menuItemRow(c *ui.Context, p *theme.Palette, e menuEntry, idx int, isSub bool, reserveIcon bool, rowHovered bool, ptrHover *int) ui.Element {
+func (w *Workbench) menuItemRow(c *ui.Context, p *theme.Palette, session popupMenuSession, e menuEntry, idx int, isSub bool, reserveIcon bool, rowHovered bool, ptrHover *int) ui.Element {
 	if e.Sep {
 		return ui.Box(c).Height(theme.Hairline).Margin(theme.Space3, theme.Space6).Background(p.Line).Shrink(0)
 	}
@@ -645,6 +682,8 @@ func (w *Workbench) menuItemRow(c *ui.Context, p *theme.Palette, e menuEntry, id
 			row.Background(p.Select)
 		case active:
 			row.Background(p.Hover)
+		case e.Selected:
+			row.Background(ui.Transparent)
 		}
 
 		hasTrailing := e.Note != "" || e.Shortcut != "" || hasSub || e.Checked
@@ -688,21 +727,26 @@ func (w *Workbench) menuItemRow(c *ui.Context, p *theme.Palette, e menuEntry, id
 			}
 		})
 
-		if !e.Disabled && row.Clicked() {
-			if hasSub && !isSub {
-				m.subIdx = idx
-				m.hi = idx
-				m.inSub = true
-				m.subHi = firstMenuHighlight(e.Sub)
-			} else {
-				do := e.Do
-				if !e.KeepOpen {
-					w.closePopupMenu()
+		if !e.Disabled {
+			row.OnClick(func() {
+				if m.passActivated || !w.popupMenuSessionOpen(session) {
+					return
 				}
-				if do != nil {
-					do()
+				if hasSub && !isSub {
+					m.subIdx = idx
+					m.hi = idx
+					m.inSub = true
+					m.subHi = firstMenuHighlight(e.Sub)
+				} else {
+					do := e.Do
+					if !e.KeepOpen {
+						w.closePopupMenu()
+					}
+					if do != nil {
+						do()
+					}
 				}
-			}
+			})
 		}
 		return row
 	}
@@ -757,31 +801,39 @@ func (w *Workbench) handleMenuKeys(c *ui.Context, panel ui.Element, items, subIt
 			c.Invalidate()
 		}
 	case panel.Shortcut(0, ui.KeyEnter), panel.Shortcut(0, ui.KeySpace):
-		if m.inSub && m.subHi >= 0 && m.subHi < len(subItems) && menuEntrySelectable(subItems[m.subHi]) {
-			item := subItems[m.subHi]
+		w.activateHighlightedMenuItem(c, items, subItems)
+	}
+}
+
+func (w *Workbench) activateHighlightedMenuItem(c *ui.Context, items, subItems []menuEntry) {
+	m := &w.menu
+	if m.inSub && m.subHi >= 0 && m.subHi < len(subItems) && menuEntrySelectable(subItems[m.subHi]) {
+		m.passActivated = true
+		item := subItems[m.subHi]
+		do := item.Do
+		if !item.KeepOpen {
+			w.closePopupMenu()
+		}
+		if do != nil {
+			do()
+		}
+	} else if m.hi >= 0 && m.hi < len(items) && menuEntrySelectable(items[m.hi]) {
+		if len(items[m.hi].Sub) > 0 {
+			m.passActivated = true
+			m.kbNav = true
+			m.subIdx = m.hi
+			m.inSub = true
+			m.subHi = firstMenuHighlight(items[m.hi].Sub)
+			c.Invalidate()
+		} else {
+			m.passActivated = true
+			item := items[m.hi]
 			do := item.Do
 			if !item.KeepOpen {
 				w.closePopupMenu()
 			}
 			if do != nil {
 				do()
-			}
-		} else if m.hi >= 0 && m.hi < len(items) && menuEntrySelectable(items[m.hi]) {
-			if len(items[m.hi].Sub) > 0 {
-				m.kbNav = true
-				m.subIdx = m.hi
-				m.inSub = true
-				m.subHi = firstMenuHighlight(items[m.hi].Sub)
-				c.Invalidate()
-			} else {
-				item := items[m.hi]
-				do := item.Do
-				if !item.KeepOpen {
-					w.closePopupMenu()
-				}
-				if do != nil {
-					do()
-				}
 			}
 		}
 	}

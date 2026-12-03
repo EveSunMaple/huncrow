@@ -126,7 +126,7 @@ func (w *Workbench) lspServerRow(c *ui.Context, p *theme.Palette, spec lsp.Serve
 			actionBtn = w.lspServerPrimaryAction(c, spec, server, job, actions, key)
 			moreBtn = IconButton{Icon: icons.More, Label: locales.ActionMore()}.Build(c.Key(key + "-more"))
 			w.popupMenu(c, p, moreBtn, popupMenuOptions{
-				ID:        "lsp-server:" + spec.Name,
+				ID:        w.settingsMenuID("lsp-server:" + spec.Name),
 				At:        ui.AnchorBottomEnd,
 				Self:      ui.AnchorTopEnd,
 				MarginTop: theme.Space4,

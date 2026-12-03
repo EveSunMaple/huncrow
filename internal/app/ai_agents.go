@@ -629,7 +629,7 @@ func (w *Workbench) aiAgentRow(c *ui.Context, p *theme.Palette, agent agents.Age
 			actionBtn = w.aiAgentPrimaryAction(c, agent, adapterInfo, job, test, key)
 			moreBtn = IconButton{Icon: icons.More, Label: locales.ActionMore()}.Build(c.Key(key + "-more"))
 			w.popupMenu(c, p, moreBtn, popupMenuOptions{
-				ID:        "ai-agent:" + agent.ID,
+				ID:        w.settingsMenuID("ai-agent:" + agent.ID),
 				At:        ui.AnchorBottomEnd,
 				Self:      ui.AnchorTopEnd,
 				MarginTop: theme.Space4,

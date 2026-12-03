@@ -21,7 +21,7 @@ func TestPresetDefaults(t *testing.T) {
 		"editor.unfoldAll", "editor.findNext", "editor.findPrevious", "editor.showHover",
 		"editor.moveToBracket", "editor.toggleSoftWrap", "editor.toggleColumnSelection",
 		"editor.format", "editor.formatSelection", "editor.formatWith",
-		"snippets.insert", "snippets.surround",
+		"snippets.insert", "snippets.surround", "snippets.manage",
 	}
 	actions := Actions()
 	seen := make(map[string]bool)
@@ -48,6 +48,7 @@ func TestPresetDefaults(t *testing.T) {
 	for _, action := range newActions[2:] {
 		newScopes[action] = "editorFocus"
 	}
+	newScopes["snippets.manage"] = ""
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		vscode := PresetDefaults(PresetVSCode, goos)
 		if got := Defaults(goos); !slices.Equal(got, vscode) {

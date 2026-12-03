@@ -88,7 +88,7 @@ func (w *Workbench) localeSelect(c *ui.Context, p *theme.Palette) {
 		ui.Icon(c, icons.ChevronDown).FontSize(theme.IconSmall).TextColor(p.Text3).Shrink(0)
 	})
 	w.popupMenu(c, p, b, popupMenuOptions{
-		ID:        "settings-locale",
+		ID:        w.settingsMenuID("settings-locale"),
 		At:        ui.AnchorBottomEnd,
 		Self:      ui.AnchorTopEnd,
 		MarginTop: theme.Space4,

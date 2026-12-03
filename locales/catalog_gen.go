@@ -31955,3 +31955,1047 @@ func SettingsProxyCredentialCleanupFailed() string {
 func (msgs Messages) SettingsProxyCredentialCleanupFailed() string {
 	return Catalog.Format(msgs.locale, "settingsProxyCredentialCleanupFailed", nil)
 }
+
+// ActionSnippetsManage says "Manage Snippets"
+// in the language the app shows.
+//
+// Command palette, settings button, and action table name for opening the
+// visual snippets manager tab.
+func ActionSnippetsManage() string { return In(i18n.Locale()).ActionSnippetsManage() }
+
+// ActionSnippetsManage says "Manage Snippets"
+// in the language of msgs.
+//
+// Command palette, settings button, and action table name for opening the
+// visual snippets manager tab.
+func (msgs Messages) ActionSnippetsManage() string {
+	return Catalog.Format(msgs.locale, "actionSnippetsManage", nil)
+}
+
+// SnippetsPickerManage says "Manage Snippets…"
+// in the language the app shows.
+//
+// Footer action in the snippet insert/surround picker that opens the
+// snippets manager.
+func SnippetsPickerManage() string { return In(i18n.Locale()).SnippetsPickerManage() }
+
+// SnippetsPickerManage says "Manage Snippets…"
+// in the language of msgs.
+//
+// Footer action in the snippet insert/surround picker that opens the
+// snippets manager.
+func (msgs Messages) SnippetsPickerManage() string {
+	return Catalog.Format(msgs.locale, "snippetsPickerManage", nil)
+}
+
+// SnippetsPageTitle says "Snippets"
+// in the language the app shows.
+//
+// Tab title and settings row heading for the snippets management page.
+func SnippetsPageTitle() string { return In(i18n.Locale()).SnippetsPageTitle() }
+
+// SnippetsPageTitle says "Snippets"
+// in the language of msgs.
+//
+// Tab title and settings row heading for the snippets management page.
+func (msgs Messages) SnippetsPageTitle() string {
+	return Catalog.Format(msgs.locale, "snippetsPageTitle", nil)
+}
+
+// SettingEditorSnippetsHint says "Create, edit, and organize custom user and project code snippets."
+// in the language the app shows.
+//
+// Description of the Snippets management row in Editor settings.
+func SettingEditorSnippetsHint() string { return In(i18n.Locale()).SettingEditorSnippetsHint() }
+
+// SettingEditorSnippetsHint says "Create, edit, and organize custom user and project code snippets."
+// in the language of msgs.
+//
+// Description of the Snippets management row in Editor settings.
+func (msgs Messages) SettingEditorSnippetsHint() string {
+	return Catalog.Format(msgs.locale, "settingEditorSnippetsHint", nil)
+}
+
+// SnippetsPageSearchPlaceholder says "Search snippets…"
+// in the language the app shows.
+//
+// Placeholder and accessible label for the snippet list search box.
+func SnippetsPageSearchPlaceholder() string { return In(i18n.Locale()).SnippetsPageSearchPlaceholder() }
+
+// SnippetsPageSearchPlaceholder says "Search snippets…"
+// in the language of msgs.
+//
+// Placeholder and accessible label for the snippet list search box.
+func (msgs Messages) SnippetsPageSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsPageSearchPlaceholder", nil)
+}
+
+// SnippetsPageNew says "New Snippet"
+// in the language the app shows.
+//
+// Button label and tooltip for creating a new custom snippet.
+func SnippetsPageNew() string { return In(i18n.Locale()).SnippetsPageNew() }
+
+// SnippetsPageNew says "New Snippet"
+// in the language of msgs.
+//
+// Button label and tooltip for creating a new custom snippet.
+func (msgs Messages) SnippetsPageNew() string {
+	return Catalog.Format(msgs.locale, "snippetsPageNew", nil)
+}
+
+// SnippetsLevelFilterLabel says "Filter by scope"
+// in the language the app shows.
+//
+// Accessible label for the snippet scope segmented filter.
+func SnippetsLevelFilterLabel() string { return In(i18n.Locale()).SnippetsLevelFilterLabel() }
+
+// SnippetsLevelFilterLabel says "Filter by scope"
+// in the language of msgs.
+//
+// Accessible label for the snippet scope segmented filter.
+func (msgs Messages) SnippetsLevelFilterLabel() string {
+	return Catalog.Format(msgs.locale, "snippetsLevelFilterLabel", nil)
+}
+
+// SnippetsLevelAll says "All"
+// in the language the app shows.
+//
+// Segmented filter option showing snippets from all scopes.
+func SnippetsLevelAll() string { return In(i18n.Locale()).SnippetsLevelAll() }
+
+// SnippetsLevelAll says "All"
+// in the language of msgs.
+//
+// Segmented filter option showing snippets from all scopes.
+func (msgs Messages) SnippetsLevelAll() string {
+	return Catalog.Format(msgs.locale, "snippetsLevelAll", nil)
+}
+
+// SnippetsProjectNeedWorkspace says "Open a folder to view or save project snippets."
+// in the language the app shows.
+//
+// Tooltip and validation hint explaining why the project snippet scope is
+// disabled without a workspace.
+func SnippetsProjectNeedWorkspace() string { return In(i18n.Locale()).SnippetsProjectNeedWorkspace() }
+
+// SnippetsProjectNeedWorkspace says "Open a folder to view or save project snippets."
+// in the language of msgs.
+//
+// Tooltip and validation hint explaining why the project snippet scope is
+// disabled without a workspace.
+func (msgs Messages) SnippetsProjectNeedWorkspace() string {
+	return Catalog.Format(msgs.locale, "snippetsProjectNeedWorkspace", nil)
+}
+
+// SnippetsLangFilterLabel says "Language: {lang}"
+// in the language the app shows.
+//
+// Trigger label for the language filter dropdown showing the active
+// language.
+func SnippetsLangFilterLabel(lang string) string {
+	return In(i18n.Locale()).SnippetsLangFilterLabel(lang)
+}
+
+// SnippetsLangFilterLabel says "Language: {lang}"
+// in the language of msgs.
+//
+// Trigger label for the language filter dropdown showing the active
+// language.
+func (msgs Messages) SnippetsLangFilterLabel(lang string) string {
+	return Catalog.Format(msgs.locale, "snippetsLangFilterLabel", map[string]any{"lang": lang})
+}
+
+// SnippetsLangFilterAccessible says "Filter by language"
+// in the language the app shows.
+//
+// Accessible label for the language filter dropdown.
+func SnippetsLangFilterAccessible() string { return In(i18n.Locale()).SnippetsLangFilterAccessible() }
+
+// SnippetsLangFilterAccessible says "Filter by language"
+// in the language of msgs.
+//
+// Accessible label for the language filter dropdown.
+func (msgs Messages) SnippetsLangFilterAccessible() string {
+	return Catalog.Format(msgs.locale, "snippetsLangFilterAccessible", nil)
+}
+
+// SnippetsAllLanguages says "All Languages"
+// in the language the app shows.
+//
+// Language filter option showing snippets for all languages.
+func SnippetsAllLanguages() string { return In(i18n.Locale()).SnippetsAllLanguages() }
+
+// SnippetsAllLanguages says "All Languages"
+// in the language of msgs.
+//
+// Language filter option showing snippets for all languages.
+func (msgs Messages) SnippetsAllLanguages() string {
+	return Catalog.Format(msgs.locale, "snippetsAllLanguages", nil)
+}
+
+// SnippetsAllLanguagesPlaceholder says "All languages"
+// in the language the app shows.
+//
+// Placeholder text shown when no specific languages are chosen for a
+// snippet.
+func SnippetsAllLanguagesPlaceholder() string {
+	return In(i18n.Locale()).SnippetsAllLanguagesPlaceholder()
+}
+
+// SnippetsAllLanguagesPlaceholder says "All languages"
+// in the language of msgs.
+//
+// Placeholder text shown when no specific languages are chosen for a
+// snippet.
+func (msgs Messages) SnippetsAllLanguagesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsAllLanguagesPlaceholder", nil)
+}
+
+// SnippetsAllLanguagesHint says "Leave empty to apply to all languages."
+// in the language the app shows.
+//
+// Helper hint below the languages chip picker in the snippet editor.
+func SnippetsAllLanguagesHint() string { return In(i18n.Locale()).SnippetsAllLanguagesHint() }
+
+// SnippetsAllLanguagesHint says "Leave empty to apply to all languages."
+// in the language of msgs.
+//
+// Helper hint below the languages chip picker in the snippet editor.
+func (msgs Messages) SnippetsAllLanguagesHint() string {
+	return Catalog.Format(msgs.locale, "snippetsAllLanguagesHint", nil)
+}
+
+// SnippetsLangSearchPlaceholder says "Search languages…"
+// in the language the app shows.
+//
+// Search box placeholder inside the language filter and picker dropdowns.
+func SnippetsLangSearchPlaceholder() string { return In(i18n.Locale()).SnippetsLangSearchPlaceholder() }
+
+// SnippetsLangSearchPlaceholder says "Search languages…"
+// in the language of msgs.
+//
+// Search box placeholder inside the language filter and picker dropdowns.
+func (msgs Messages) SnippetsLangSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsLangSearchPlaceholder", nil)
+}
+
+// SnippetsProblemsSummary says "{count, plural, one {# snippet file has errors} other {# snippet files have errors}}"
+// in the language the app shows.
+//
+// Collapsible warning banner label in the snippets manager when snippet
+// files failed to load.
+func SnippetsProblemsSummary(count int) string {
+	return In(i18n.Locale()).SnippetsProblemsSummary(count)
+}
+
+// SnippetsProblemsSummary says "{count, plural, one {# snippet file has errors} other {# snippet files have errors}}"
+// in the language of msgs.
+//
+// Collapsible warning banner label in the snippets manager when snippet
+// files failed to load.
+func (msgs Messages) SnippetsProblemsSummary(count int) string {
+	return Catalog.Format(msgs.locale, "snippetsProblemsSummary", map[string]any{"count": count})
+}
+
+// SnippetsProblemsListLabel says "Snippet file errors"
+// in the language the app shows.
+//
+// Accessible label for the expanded snippet load problems list.
+func SnippetsProblemsListLabel() string { return In(i18n.Locale()).SnippetsProblemsListLabel() }
+
+// SnippetsProblemsListLabel says "Snippet file errors"
+// in the language of msgs.
+//
+// Accessible label for the expanded snippet load problems list.
+func (msgs Messages) SnippetsProblemsListLabel() string {
+	return Catalog.Format(msgs.locale, "snippetsProblemsListLabel", nil)
+}
+
+// SnippetsOpenFile says "Open File"
+// in the language the app shows.
+//
+// Action label and tooltip for opening a snippet file from the problems
+// list.
+func SnippetsOpenFile() string { return In(i18n.Locale()).SnippetsOpenFile() }
+
+// SnippetsOpenFile says "Open File"
+// in the language of msgs.
+//
+// Action label and tooltip for opening a snippet file from the problems
+// list.
+func (msgs Messages) SnippetsOpenFile() string {
+	return Catalog.Format(msgs.locale, "snippetsOpenFile", nil)
+}
+
+// SnippetsListLabel says "Snippets"
+// in the language the app shows.
+//
+// Accessible label for the snippets list in the manager.
+func SnippetsListLabel() string { return In(i18n.Locale()).SnippetsListLabel() }
+
+// SnippetsListLabel says "Snippets"
+// in the language of msgs.
+//
+// Accessible label for the snippets list in the manager.
+func (msgs Messages) SnippetsListLabel() string {
+	return Catalog.Format(msgs.locale, "snippetsListLabel", nil)
+}
+
+// SnippetsEmptyCustomHint says "No custom snippets yet. Create one to reuse code templates across files."
+// in the language the app shows.
+//
+// Empty state description when there are no user or project snippets.
+func SnippetsEmptyCustomHint() string { return In(i18n.Locale()).SnippetsEmptyCustomHint() }
+
+// SnippetsEmptyCustomHint says "No custom snippets yet. Create one to reuse code templates across files."
+// in the language of msgs.
+//
+// Empty state description when there are no user or project snippets.
+func (msgs Messages) SnippetsEmptyCustomHint() string {
+	return Catalog.Format(msgs.locale, "snippetsEmptyCustomHint", nil)
+}
+
+// SnippetsEmptySelectHint says "Select a snippet to view or edit, or create a new one."
+// in the language the app shows.
+//
+// Right-pane empty state prompt when no snippet is selected.
+func SnippetsEmptySelectHint() string { return In(i18n.Locale()).SnippetsEmptySelectHint() }
+
+// SnippetsEmptySelectHint says "Select a snippet to view or edit, or create a new one."
+// in the language of msgs.
+//
+// Right-pane empty state prompt when no snippet is selected.
+func (msgs Messages) SnippetsEmptySelectHint() string {
+	return Catalog.Format(msgs.locale, "snippetsEmptySelectHint", nil)
+}
+
+// SnippetsFieldName says "Name"
+// in the language the app shows.
+//
+// Form label for the snippet name field.
+func SnippetsFieldName() string { return In(i18n.Locale()).SnippetsFieldName() }
+
+// SnippetsFieldName says "Name"
+// in the language of msgs.
+//
+// Form label for the snippet name field.
+func (msgs Messages) SnippetsFieldName() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldName", nil)
+}
+
+// SnippetsNamePlaceholder says "Print to console"
+// in the language the app shows.
+//
+// Placeholder example for the snippet name input.
+func SnippetsNamePlaceholder() string { return In(i18n.Locale()).SnippetsNamePlaceholder() }
+
+// SnippetsNamePlaceholder says "Print to console"
+// in the language of msgs.
+//
+// Placeholder example for the snippet name input.
+func (msgs Messages) SnippetsNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsNamePlaceholder", nil)
+}
+
+// SnippetsFieldTriggers says "Triggers"
+// in the language the app shows.
+//
+// Form label for the snippet trigger prefixes chip input.
+func SnippetsFieldTriggers() string { return In(i18n.Locale()).SnippetsFieldTriggers() }
+
+// SnippetsFieldTriggers says "Triggers"
+// in the language of msgs.
+//
+// Form label for the snippet trigger prefixes chip input.
+func (msgs Messages) SnippetsFieldTriggers() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldTriggers", nil)
+}
+
+// SnippetsTriggerPlaceholder says "Type trigger, Enter or comma to add"
+// in the language the app shows.
+//
+// Placeholder for the trigger prefix chip input.
+func SnippetsTriggerPlaceholder() string { return In(i18n.Locale()).SnippetsTriggerPlaceholder() }
+
+// SnippetsTriggerPlaceholder says "Type trigger, Enter or comma to add"
+// in the language of msgs.
+//
+// Placeholder for the trigger prefix chip input.
+func (msgs Messages) SnippetsTriggerPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsTriggerPlaceholder", nil)
+}
+
+// SnippetsAddTrigger says "Add Trigger"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the button that adds the typed trigger
+// prefix.
+func SnippetsAddTrigger() string { return In(i18n.Locale()).SnippetsAddTrigger() }
+
+// SnippetsAddTrigger says "Add Trigger"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the button that adds the typed trigger
+// prefix.
+func (msgs Messages) SnippetsAddTrigger() string {
+	return Catalog.Format(msgs.locale, "snippetsAddTrigger", nil)
+}
+
+// SnippetsRemoveTrigger says "Remove trigger {trigger}"
+// in the language the app shows.
+//
+// Accessible label for the remove button on a trigger prefix chip.
+func SnippetsRemoveTrigger(trigger string) string {
+	return In(i18n.Locale()).SnippetsRemoveTrigger(trigger)
+}
+
+// SnippetsRemoveTrigger says "Remove trigger {trigger}"
+// in the language of msgs.
+//
+// Accessible label for the remove button on a trigger prefix chip.
+func (msgs Messages) SnippetsRemoveTrigger(trigger string) string {
+	return Catalog.Format(msgs.locale, "snippetsRemoveTrigger", map[string]any{"trigger": trigger})
+}
+
+// SnippetsFieldLocation says "Save Location"
+// in the language the app shows.
+//
+// Form label for choosing between user and project snippet storage.
+func SnippetsFieldLocation() string { return In(i18n.Locale()).SnippetsFieldLocation() }
+
+// SnippetsFieldLocation says "Save Location"
+// in the language of msgs.
+//
+// Form label for choosing between user and project snippet storage.
+func (msgs Messages) SnippetsFieldLocation() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldLocation", nil)
+}
+
+// SnippetsFieldLanguages says "Languages"
+// in the language the app shows.
+//
+// Form label for the applicable languages chip selector.
+func SnippetsFieldLanguages() string { return In(i18n.Locale()).SnippetsFieldLanguages() }
+
+// SnippetsFieldLanguages says "Languages"
+// in the language of msgs.
+//
+// Form label for the applicable languages chip selector.
+func (msgs Messages) SnippetsFieldLanguages() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldLanguages", nil)
+}
+
+// SnippetsAddLanguage says "Add Language"
+// in the language the app shows.
+//
+// Tooltip and accessible label for opening the language multi-select
+// dropdown.
+func SnippetsAddLanguage() string { return In(i18n.Locale()).SnippetsAddLanguage() }
+
+// SnippetsAddLanguage says "Add Language"
+// in the language of msgs.
+//
+// Tooltip and accessible label for opening the language multi-select
+// dropdown.
+func (msgs Messages) SnippetsAddLanguage() string {
+	return Catalog.Format(msgs.locale, "snippetsAddLanguage", nil)
+}
+
+// SnippetsRemoveLanguage says "Remove language {language}"
+// in the language the app shows.
+//
+// Accessible label for the remove button on an applicable language chip.
+func SnippetsRemoveLanguage(language string) string {
+	return In(i18n.Locale()).SnippetsRemoveLanguage(language)
+}
+
+// SnippetsRemoveLanguage says "Remove language {language}"
+// in the language of msgs.
+//
+// Accessible label for the remove button on an applicable language chip.
+func (msgs Messages) SnippetsRemoveLanguage(language string) string {
+	return Catalog.Format(msgs.locale, "snippetsRemoveLanguage", map[string]any{"language": language})
+}
+
+// SnippetsFieldDescription says "Description"
+// in the language the app shows.
+//
+// Form label for the optional snippet description field.
+func SnippetsFieldDescription() string { return In(i18n.Locale()).SnippetsFieldDescription() }
+
+// SnippetsFieldDescription says "Description"
+// in the language of msgs.
+//
+// Form label for the optional snippet description field.
+func (msgs Messages) SnippetsFieldDescription() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldDescription", nil)
+}
+
+// SnippetsDescriptionPlaceholder says "Optional description shown in completions"
+// in the language the app shows.
+//
+// Placeholder for the optional snippet description input.
+func SnippetsDescriptionPlaceholder() string {
+	return In(i18n.Locale()).SnippetsDescriptionPlaceholder()
+}
+
+// SnippetsDescriptionPlaceholder says "Optional description shown in completions"
+// in the language of msgs.
+//
+// Placeholder for the optional snippet description input.
+func (msgs Messages) SnippetsDescriptionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsDescriptionPlaceholder", nil)
+}
+
+// SnippetsFieldBody says "Body"
+// in the language the app shows.
+//
+// Form label for the snippet body code editor.
+func SnippetsFieldBody() string { return In(i18n.Locale()).SnippetsFieldBody() }
+
+// SnippetsFieldBody says "Body"
+// in the language of msgs.
+//
+// Form label for the snippet body code editor.
+func (msgs Messages) SnippetsFieldBody() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldBody", nil)
+}
+
+// SnippetsBodyPlaceholder says "Enter snippet body (e.g. console.log($1);$0)"
+// in the language the app shows.
+//
+// Placeholder example shown inside an empty snippet body editor.
+func SnippetsBodyPlaceholder() string { return In(i18n.Locale()).SnippetsBodyPlaceholder() }
+
+// SnippetsBodyPlaceholder says "Enter snippet body (e.g. console.log($1);$0)"
+// in the language of msgs.
+//
+// Placeholder example shown inside an empty snippet body editor.
+func (msgs Messages) SnippetsBodyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsBodyPlaceholder", nil)
+}
+
+// SnippetsInsertPlaceholder says "Insert Placeholder"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the toolbar button that inserts the next
+// numbered placeholder.
+func SnippetsInsertPlaceholder() string { return In(i18n.Locale()).SnippetsInsertPlaceholder() }
+
+// SnippetsInsertPlaceholder says "Insert Placeholder"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the toolbar button that inserts the next
+// numbered placeholder.
+func (msgs Messages) SnippetsInsertPlaceholder() string {
+	return Catalog.Format(msgs.locale, "snippetsInsertPlaceholder", nil)
+}
+
+// SnippetsInsertVariable says "Insert Variable"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the toolbar dropdown that inserts a
+// snippet variable.
+func SnippetsInsertVariable() string { return In(i18n.Locale()).SnippetsInsertVariable() }
+
+// SnippetsInsertVariable says "Insert Variable"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the toolbar dropdown that inserts a
+// snippet variable.
+func (msgs Messages) SnippetsInsertVariable() string {
+	return Catalog.Format(msgs.locale, "snippetsInsertVariable", nil)
+}
+
+// SnippetsSearchVariables says "Search variables…"
+// in the language the app shows.
+//
+// Search input placeholder inside the insert-variable dropdown.
+func SnippetsSearchVariables() string { return In(i18n.Locale()).SnippetsSearchVariables() }
+
+// SnippetsSearchVariables says "Search variables…"
+// in the language of msgs.
+//
+// Search input placeholder inside the insert-variable dropdown.
+func (msgs Messages) SnippetsSearchVariables() string {
+	return Catalog.Format(msgs.locale, "snippetsSearchVariables", nil)
+}
+
+// SnippetsInsertFinalCursor says "Insert Final Cursor ($0)"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the toolbar button that inserts $0.
+func SnippetsInsertFinalCursor() string { return In(i18n.Locale()).SnippetsInsertFinalCursor() }
+
+// SnippetsInsertFinalCursor says "Insert Final Cursor ($0)"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the toolbar button that inserts $0.
+func (msgs Messages) SnippetsInsertFinalCursor() string {
+	return Catalog.Format(msgs.locale, "snippetsInsertFinalCursor", nil)
+}
+
+// SnippetsFinalCursorExists says "Final cursor ($0) is already present"
+// in the language the app shows.
+//
+// Tooltip shown when the insert-final-cursor button is disabled because $0
+// already exists in the body.
+func SnippetsFinalCursorExists() string { return In(i18n.Locale()).SnippetsFinalCursorExists() }
+
+// SnippetsFinalCursorExists says "Final cursor ($0) is already present"
+// in the language of msgs.
+//
+// Tooltip shown when the insert-final-cursor button is disabled because $0
+// already exists in the body.
+func (msgs Messages) SnippetsFinalCursorExists() string {
+	return Catalog.Format(msgs.locale, "snippetsFinalCursorExists", nil)
+}
+
+// SnippetsFieldPreview says "Preview"
+// in the language the app shows.
+//
+// Section heading for the expanded snippet preview.
+func SnippetsFieldPreview() string { return In(i18n.Locale()).SnippetsFieldPreview() }
+
+// SnippetsFieldPreview says "Preview"
+// in the language of msgs.
+//
+// Section heading for the expanded snippet preview.
+func (msgs Messages) SnippetsFieldPreview() string {
+	return Catalog.Format(msgs.locale, "snippetsFieldPreview", nil)
+}
+
+// SnippetsPreviewEmpty says "Preview will appear here."
+// in the language the app shows.
+//
+// Placeholder text shown when the snippet preview is empty.
+func SnippetsPreviewEmpty() string { return In(i18n.Locale()).SnippetsPreviewEmpty() }
+
+// SnippetsPreviewEmpty says "Preview will appear here."
+// in the language of msgs.
+//
+// Placeholder text shown when the snippet preview is empty.
+func (msgs Messages) SnippetsPreviewEmpty() string {
+	return Catalog.Format(msgs.locale, "snippetsPreviewEmpty", nil)
+}
+
+// SnippetsSyntaxError says "Snippet syntax error: {error}"
+// in the language the app shows.
+//
+// Validation warning displayed above the preview when snippets.Validate
+// reports an error.
+func SnippetsSyntaxError(error string) string { return In(i18n.Locale()).SnippetsSyntaxError(error) }
+
+// SnippetsSyntaxError says "Snippet syntax error: {error}"
+// in the language of msgs.
+//
+// Validation warning displayed above the preview when snippets.Validate
+// reports an error.
+func (msgs Messages) SnippetsSyntaxError(error string) string {
+	return Catalog.Format(msgs.locale, "snippetsSyntaxError", map[string]any{"error": error})
+}
+
+// SnippetsActionDelete says "Delete Snippet"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the delete snippet icon button.
+func SnippetsActionDelete() string { return In(i18n.Locale()).SnippetsActionDelete() }
+
+// SnippetsActionDelete says "Delete Snippet"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the delete snippet icon button.
+func (msgs Messages) SnippetsActionDelete() string {
+	return Catalog.Format(msgs.locale, "snippetsActionDelete", nil)
+}
+
+// SnippetsActionDuplicate says "Duplicate Snippet"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the duplicate snippet icon button.
+func SnippetsActionDuplicate() string { return In(i18n.Locale()).SnippetsActionDuplicate() }
+
+// SnippetsActionDuplicate says "Duplicate Snippet"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the duplicate snippet icon button.
+func (msgs Messages) SnippetsActionDuplicate() string {
+	return Catalog.Format(msgs.locale, "snippetsActionDuplicate", nil)
+}
+
+// SnippetsActionOpenInFile says "Open in File"
+// in the language the app shows.
+//
+// Tooltip and accessible label for opening the snippet's source file in an
+// editor tab.
+func SnippetsActionOpenInFile() string { return In(i18n.Locale()).SnippetsActionOpenInFile() }
+
+// SnippetsActionOpenInFile says "Open in File"
+// in the language of msgs.
+//
+// Tooltip and accessible label for opening the snippet's source file in an
+// editor tab.
+func (msgs Messages) SnippetsActionOpenInFile() string {
+	return Catalog.Format(msgs.locale, "snippetsActionOpenInFile", nil)
+}
+
+// SnippetsActionRevert says "Revert"
+// in the language the app shows.
+//
+// Button label for reverting unsaved edits in the snippet form.
+func SnippetsActionRevert() string { return In(i18n.Locale()).SnippetsActionRevert() }
+
+// SnippetsActionRevert says "Revert"
+// in the language of msgs.
+//
+// Button label for reverting unsaved edits in the snippet form.
+func (msgs Messages) SnippetsActionRevert() string {
+	return Catalog.Format(msgs.locale, "snippetsActionRevert", nil)
+}
+
+// SnippetsCopyAsUser says "Copy as User Snippet"
+// in the language the app shows.
+//
+// Primary button label for copying a read-only built-in snippet into a new
+// user snippet.
+func SnippetsCopyAsUser() string { return In(i18n.Locale()).SnippetsCopyAsUser() }
+
+// SnippetsCopyAsUser says "Copy as User Snippet"
+// in the language of msgs.
+//
+// Primary button label for copying a read-only built-in snippet into a new
+// user snippet.
+func (msgs Messages) SnippetsCopyAsUser() string {
+	return Catalog.Format(msgs.locale, "snippetsCopyAsUser", nil)
+}
+
+// SnippetsCopySuffix says "Copy"
+// in the language the app shows.
+//
+// Suffix appended to a duplicated snippet's name.
+func SnippetsCopySuffix() string { return In(i18n.Locale()).SnippetsCopySuffix() }
+
+// SnippetsCopySuffix says "Copy"
+// in the language of msgs.
+//
+// Suffix appended to a duplicated snippet's name.
+func (msgs Messages) SnippetsCopySuffix() string {
+	return Catalog.Format(msgs.locale, "snippetsCopySuffix", nil)
+}
+
+// SnippetsReadOnlyHint says "Built-in snippet (read-only). Copy it as a user snippet to customize."
+// in the language the app shows.
+//
+// Hint shown when viewing a read-only built-in snippet.
+func SnippetsReadOnlyHint() string { return In(i18n.Locale()).SnippetsReadOnlyHint() }
+
+// SnippetsReadOnlyHint says "Built-in snippet (read-only). Copy it as a user snippet to customize."
+// in the language of msgs.
+//
+// Hint shown when viewing a read-only built-in snippet.
+func (msgs Messages) SnippetsReadOnlyHint() string {
+	return Catalog.Format(msgs.locale, "snippetsReadOnlyHint", nil)
+}
+
+// SnippetsErrNameRequired says "Name is required."
+// in the language the app shows.
+//
+// Validation error when the snippet name field is empty.
+func SnippetsErrNameRequired() string { return In(i18n.Locale()).SnippetsErrNameRequired() }
+
+// SnippetsErrNameRequired says "Name is required."
+// in the language of msgs.
+//
+// Validation error when the snippet name field is empty.
+func (msgs Messages) SnippetsErrNameRequired() string {
+	return Catalog.Format(msgs.locale, "snippetsErrNameRequired", nil)
+}
+
+// SnippetsErrNameExists says "A snippet with this name already exists in the target file."
+// in the language the app shows.
+//
+// Inline error under the name field when saving returns ErrNameExists.
+func SnippetsErrNameExists() string { return In(i18n.Locale()).SnippetsErrNameExists() }
+
+// SnippetsErrNameExists says "A snippet with this name already exists in the target file."
+// in the language of msgs.
+//
+// Inline error under the name field when saving returns ErrNameExists.
+func (msgs Messages) SnippetsErrNameExists() string {
+	return Catalog.Format(msgs.locale, "snippetsErrNameExists", nil)
+}
+
+// SnippetsErrPrefixRequired says "Add at least one trigger."
+// in the language the app shows.
+//
+// Validation error when no trigger prefixes have been added.
+func SnippetsErrPrefixRequired() string { return In(i18n.Locale()).SnippetsErrPrefixRequired() }
+
+// SnippetsErrPrefixRequired says "Add at least one trigger."
+// in the language of msgs.
+//
+// Validation error when no trigger prefixes have been added.
+func (msgs Messages) SnippetsErrPrefixRequired() string {
+	return Catalog.Format(msgs.locale, "snippetsErrPrefixRequired", nil)
+}
+
+// SnippetsErrPrefixWhitespace says "Triggers cannot contain whitespace."
+// in the language the app shows.
+//
+// Inline validation error when a trigger prefix contains whitespace.
+func SnippetsErrPrefixWhitespace() string { return In(i18n.Locale()).SnippetsErrPrefixWhitespace() }
+
+// SnippetsErrPrefixWhitespace says "Triggers cannot contain whitespace."
+// in the language of msgs.
+//
+// Inline validation error when a trigger prefix contains whitespace.
+func (msgs Messages) SnippetsErrPrefixWhitespace() string {
+	return Catalog.Format(msgs.locale, "snippetsErrPrefixWhitespace", nil)
+}
+
+// SnippetsErrUserDirUnavailable says "User snippet directory is unavailable."
+// in the language the app shows.
+//
+// Validation error when UserData is not configured and saving to User level
+// is attempted.
+func SnippetsErrUserDirUnavailable() string { return In(i18n.Locale()).SnippetsErrUserDirUnavailable() }
+
+// SnippetsErrUserDirUnavailable says "User snippet directory is unavailable."
+// in the language of msgs.
+//
+// Validation error when UserData is not configured and saving to User level
+// is attempted.
+func (msgs Messages) SnippetsErrUserDirUnavailable() string {
+	return Catalog.Format(msgs.locale, "snippetsErrUserDirUnavailable", nil)
+}
+
+// SnippetsSaveFailed says "Failed to save snippet: {error}"
+// in the language the app shows.
+//
+// Toast and log message when saving a snippet fails.
+func SnippetsSaveFailed(error string) string { return In(i18n.Locale()).SnippetsSaveFailed(error) }
+
+// SnippetsSaveFailed says "Failed to save snippet: {error}"
+// in the language of msgs.
+//
+// Toast and log message when saving a snippet fails.
+func (msgs Messages) SnippetsSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "snippetsSaveFailed", map[string]any{"error": error})
+}
+
+// SnippetsDeleteFailed says "Failed to delete snippet: {error}"
+// in the language the app shows.
+//
+// Toast and log message when deleting a snippet fails.
+func SnippetsDeleteFailed(error string) string { return In(i18n.Locale()).SnippetsDeleteFailed(error) }
+
+// SnippetsDeleteFailed says "Failed to delete snippet: {error}"
+// in the language of msgs.
+//
+// Toast and log message when deleting a snippet fails.
+func (msgs Messages) SnippetsDeleteFailed(error string) string {
+	return Catalog.Format(msgs.locale, "snippetsDeleteFailed", map[string]any{"error": error})
+}
+
+// SnippetsReloadFailed says "Failed to reload snippet: {error}"
+// in the language the app shows.
+//
+// Toast and log message when reloading a snippet from disk fails due to a
+// read or parse error.
+func SnippetsReloadFailed(error string) string { return In(i18n.Locale()).SnippetsReloadFailed(error) }
+
+// SnippetsReloadFailed says "Failed to reload snippet: {error}"
+// in the language of msgs.
+//
+// Toast and log message when reloading a snippet from disk fails due to a
+// read or parse error.
+func (msgs Messages) SnippetsReloadFailed(error string) string {
+	return Catalog.Format(msgs.locale, "snippetsReloadFailed", map[string]any{"error": error})
+}
+
+// SnippetsConfirmDeleteTitle says "Delete “{name}”?"
+// in the language the app shows.
+//
+// Confirmation dialog title before deleting a snippet.
+func SnippetsConfirmDeleteTitle(name string) string {
+	return In(i18n.Locale()).SnippetsConfirmDeleteTitle(name)
+}
+
+// SnippetsConfirmDeleteTitle says "Delete “{name}”?"
+// in the language of msgs.
+//
+// Confirmation dialog title before deleting a snippet.
+func (msgs Messages) SnippetsConfirmDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "snippetsConfirmDeleteTitle", map[string]any{"name": name})
+}
+
+// SnippetsConfirmDeleteBody says "This removes the snippet from its source file and cannot be undone."
+// in the language the app shows.
+//
+// Confirmation dialog body before deleting a snippet.
+func SnippetsConfirmDeleteBody() string { return In(i18n.Locale()).SnippetsConfirmDeleteBody() }
+
+// SnippetsConfirmDeleteBody says "This removes the snippet from its source file and cannot be undone."
+// in the language of msgs.
+//
+// Confirmation dialog body before deleting a snippet.
+func (msgs Messages) SnippetsConfirmDeleteBody() string {
+	return Catalog.Format(msgs.locale, "snippetsConfirmDeleteBody", nil)
+}
+
+// SnippetsUnsavedTitle says "Save changes to this snippet?"
+// in the language the app shows.
+//
+// Confirmation dialog title when switching away from or discarding an
+// edited snippet.
+func SnippetsUnsavedTitle() string { return In(i18n.Locale()).SnippetsUnsavedTitle() }
+
+// SnippetsUnsavedTitle says "Save changes to this snippet?"
+// in the language of msgs.
+//
+// Confirmation dialog title when switching away from or discarding an
+// edited snippet.
+func (msgs Messages) SnippetsUnsavedTitle() string {
+	return Catalog.Format(msgs.locale, "snippetsUnsavedTitle", nil)
+}
+
+// SnippetsUnsavedBody says "Your unsaved changes will be lost if you don't save them."
+// in the language the app shows.
+//
+// Confirmation dialog body when switching away from or discarding an edited
+// snippet.
+func SnippetsUnsavedBody() string { return In(i18n.Locale()).SnippetsUnsavedBody() }
+
+// SnippetsUnsavedBody says "Your unsaved changes will be lost if you don't save them."
+// in the language of msgs.
+//
+// Confirmation dialog body when switching away from or discarding an edited
+// snippet.
+func (msgs Messages) SnippetsUnsavedBody() string {
+	return Catalog.Format(msgs.locale, "snippetsUnsavedBody", nil)
+}
+
+// SnippetsConflictTitle says "Snippet file modified elsewhere"
+// in the language the app shows.
+//
+// Conflict dialog title when Save or Delete returns ErrConflict.
+func SnippetsConflictTitle() string { return In(i18n.Locale()).SnippetsConflictTitle() }
+
+// SnippetsConflictTitle says "Snippet file modified elsewhere"
+// in the language of msgs.
+//
+// Conflict dialog title when Save or Delete returns ErrConflict.
+func (msgs Messages) SnippetsConflictTitle() string {
+	return Catalog.Format(msgs.locale, "snippetsConflictTitle", nil)
+}
+
+// SnippetsConflictBody says "The snippet file on disk was modified since it was loaded."
+// in the language the app shows.
+//
+// Conflict dialog body explaining that the source file changed on disk.
+func SnippetsConflictBody() string { return In(i18n.Locale()).SnippetsConflictBody() }
+
+// SnippetsConflictBody says "The snippet file on disk was modified since it was loaded."
+// in the language of msgs.
+//
+// Conflict dialog body explaining that the source file changed on disk.
+func (msgs Messages) SnippetsConflictBody() string {
+	return Catalog.Format(msgs.locale, "snippetsConflictBody", nil)
+}
+
+// SnippetsConflictReload says "Reload"
+// in the language the app shows.
+//
+// Conflict dialog action to discard local edits and reload snippets from
+// disk.
+func SnippetsConflictReload() string { return In(i18n.Locale()).SnippetsConflictReload() }
+
+// SnippetsConflictReload says "Reload"
+// in the language of msgs.
+//
+// Conflict dialog action to discard local edits and reload snippets from
+// disk.
+func (msgs Messages) SnippetsConflictReload() string {
+	return Catalog.Format(msgs.locale, "snippetsConflictReload", nil)
+}
+
+// SnippetsConflictSaveAsNew says "Save as New Snippet"
+// in the language the app shows.
+//
+// Conflict dialog action to save the current edits as a new snippet.
+func SnippetsConflictSaveAsNew() string { return In(i18n.Locale()).SnippetsConflictSaveAsNew() }
+
+// SnippetsConflictSaveAsNew says "Save as New Snippet"
+// in the language of msgs.
+//
+// Conflict dialog action to save the current edits as a new snippet.
+func (msgs Messages) SnippetsConflictSaveAsNew() string {
+	return Catalog.Format(msgs.locale, "snippetsConflictSaveAsNew", nil)
+}
+
+// SnippetsBackToList says "Back to list"
+// in the language the app shows.
+//
+// Tooltip and accessible label for the button returning from the snippet
+// form to the snippet list in narrow single-column layout.
+func SnippetsBackToList() string { return In(i18n.Locale()).SnippetsBackToList() }
+
+// SnippetsBackToList says "Back to list"
+// in the language of msgs.
+//
+// Tooltip and accessible label for the button returning from the snippet
+// form to the snippet list in narrow single-column layout.
+func (msgs Messages) SnippetsBackToList() string {
+	return Catalog.Format(msgs.locale, "snippetsBackToList", nil)
+}
+
+// SnippetsReturnToDraft says "Return to unsaved snippet"
+// in the language the app shows.
+//
+// Button shown above the snippet list in narrow single-column layout to
+// jump back to an active unsaved draft.
+func SnippetsReturnToDraft() string { return In(i18n.Locale()).SnippetsReturnToDraft() }
+
+// SnippetsReturnToDraft says "Return to unsaved snippet"
+// in the language of msgs.
+//
+// Button shown above the snippet list in narrow single-column layout to
+// jump back to an active unsaved draft.
+func (msgs Messages) SnippetsReturnToDraft() string {
+	return Catalog.Format(msgs.locale, "snippetsReturnToDraft", nil)
+}
+
+// SnippetsSourceMissingHint says "This snippet was removed from disk. Save to recreate it as a new snippet, or revert to discard your changes."
+// in the language the app shows.
+//
+// Warning banner shown on a dirty snippet form when its source snippet no
+// longer exists on disk.
+func SnippetsSourceMissingHint() string { return In(i18n.Locale()).SnippetsSourceMissingHint() }
+
+// SnippetsSourceMissingHint says "This snippet was removed from disk. Save to recreate it as a new snippet, or revert to discard your changes."
+// in the language of msgs.
+//
+// Warning banner shown on a dirty snippet form when its source snippet no
+// longer exists on disk.
+func (msgs Messages) SnippetsSourceMissingHint() string {
+	return Catalog.Format(msgs.locale, "snippetsSourceMissingHint", nil)
+}
+
+// SnippetsFilteredOutHint says "Editing \"{name}\" (not in current filter results)."
+// in the language the app shows.
+//
+// Warning banner shown above the snippet editor form when the currently
+// edited snippet is hidden by the active list filters.
+func SnippetsFilteredOutHint(name string) string {
+	return In(i18n.Locale()).SnippetsFilteredOutHint(name)
+}
+
+// SnippetsFilteredOutHint says "Editing \"{name}\" (not in current filter results)."
+// in the language of msgs.
+//
+// Warning banner shown above the snippet editor form when the currently
+// edited snippet is hidden by the active list filters.
+func (msgs Messages) SnippetsFilteredOutHint(name string) string {
+	return Catalog.Format(msgs.locale, "snippetsFilteredOutHint", map[string]any{"name": name})
+}

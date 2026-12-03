@@ -199,6 +199,7 @@ var actionDefaults = [...]struct {
 	{"editor.formatWith", platformKeys{}, platformKeys{}, editorFocus, false},
 	{"snippets.insert", platformKeys{}, platformKeys{}, editorFocus, false},
 	{"snippets.surround", platformKeys{}, platformKeys{}, editorFocus, false},
+	{"snippets.manage", platformKeys{}, platformKeys{}, "", false},
 }
 
 // Presets returns the built-in shortcut layouts in display order.

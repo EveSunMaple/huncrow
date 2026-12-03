@@ -36,6 +36,8 @@ const (
 	kindFailed
 	// kindSettings is the settings page's tab, of no file.
 	kindSettings
+	// kindSnippets is the visual snippets manager tab, of no file.
+	kindSnippets
 	// kindDiff is a diff of a file, whose path diffPath makes.
 	kindDiff
 	kindMerge
@@ -95,6 +97,8 @@ type docTab struct {
 	preview          bool
 	kind             tabKind
 	merge            *gitMergeTab
+	snippetsPage     *snippetsPageState
+	snippetsView     *snippetsViewState
 	markerBuf        *editor.Buffer
 	markerVersion    uint64
 	hasMarkers       bool
@@ -215,6 +219,9 @@ func (t *docTab) isUntitled() bool {
 }
 
 func (t *docTab) dirty() bool {
+	if t.kind == kindSnippets {
+		return t.snippetsPage != nil && t.snippetsPage.dirty()
+	}
 	if t.merge != nil {
 		return t.merge.model.changed || t.merge.buffer().Modified()
 	}
@@ -289,6 +296,8 @@ func (t *docTab) name() string {
 	switch t.kind {
 	case kindSettings:
 		return locales.SettingsTitle()
+	case kindSnippets:
+		return locales.SnippetsPageTitle()
 	case kindRevision:
 		return locales.GitRevisionTitle(filepath.Base(t.revision.rel), gitLogShort(t.revision.hash))
 	case kindSelectionHistory:
@@ -307,7 +316,7 @@ func (t *docTab) name() string {
 // file is the file t shows, or compares; "" for none.
 func (t *docTab) file() string {
 	switch t.kind {
-	case kindSettings, kindRevision, kindSelectionHistory:
+	case kindSettings, kindSnippets, kindRevision, kindSelectionHistory:
 		return ""
 	case kindDiff:
 		return t.diff.file
@@ -371,9 +380,16 @@ func (w *Workbench) tabIDs() []int {
 func (w *Workbench) dirtyTabs() []*docTab {
 	var dirty []*docTab
 	seenBuf := make(map[*editor.Buffer]bool)
+	seenSnippets := false
 	for _, t := range w.tabs {
 		if !t.dirty() {
 			continue
+		}
+		if t.kind == kindSnippets {
+			if seenSnippets {
+				continue
+			}
+			seenSnippets = true
 		}
 		if t.st != nil && t.st.Buffer != nil {
 			if seenBuf[t.st.Buffer] {
@@ -628,6 +644,10 @@ func (w *Workbench) goPlace(e navEntry) {
 		w.openSettingsPage()
 		return
 	}
+	if e.Path == snippetsPagePath {
+		w.openSnippetsPageWithRecord(false)
+		return
+	}
 	pos := editor.Pos{Line: e.Line, Col: e.Col}
 	t := w.scopedTab(e.Path, -1, e.access)
 	if t == nil {
@@ -692,12 +712,16 @@ func (w *Workbench) dropTabs(ids []int) {
 		}
 	}
 	closedSettings := false
+	droppedSnippets := false
 	for _, t := range w.tabs {
 		if !closing[t.id] {
 			continue
 		}
 		if t.kind == kindSettings {
 			closedSettings = true
+		}
+		if t.kind == kindSnippets {
+			droppedSnippets = true
 		}
 		releaseMedia(t)
 		w.cancelTabStructure(t)
@@ -711,6 +735,9 @@ func (w *Workbench) dropTabs(ids []int) {
 	w.tabs = slices.DeleteFunc(w.tabs, func(t *docTab) bool { return closing[t.id] })
 	if closedSettings && !slices.ContainsFunc(w.tabs, func(t *docTab) bool { return t.kind == kindSettings }) {
 		w.resetProxySettings()
+	}
+	if droppedSnippets && !slices.ContainsFunc(w.tabs, func(t *docTab) bool { return t.kind == kindSnippets }) {
+		w.onSnippetsTabClosed()
 	}
 	for gi := range 2 {
 		if prevActive[gi] != 0 && w.tab(prevActive[gi]) != nil && w.tab(prevActive[gi]).group == gi {
@@ -900,6 +927,8 @@ func (w *Workbench) tabOverflowMenuEntriesFor(gi int) []menuEntry {
 		switch t.kind {
 		case kindSettings:
 			entry.Icon = icons.Settings
+		case kindSnippets:
+			entry.Icon = icons.KindSnippet
 		case kindDiff, kindMerge:
 			entry.Icon = icons.Diff
 		default:
@@ -1235,7 +1264,7 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		gu.tabRevealID = 0
 	}
 	switch t.kind {
-	case kindSettings, kindRevision, kindSelectionHistory:
+	case kindSettings, kindSnippets, kindRevision, kindSelectionHistory:
 		b.Tooltip(name)
 	case kindMerge:
 		b.Tooltip(w.relPath(t.merge.file))
@@ -1279,6 +1308,8 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		switch t.kind {
 		case kindSettings:
 			ui.Icon(c, icons.Settings).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
+		case kindSnippets:
+			ui.Icon(c, icons.KindSnippet).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		case kindDiff, kindMerge:
 			ui.Icon(c, icons.Diff).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		default:

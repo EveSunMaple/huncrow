@@ -83,6 +83,8 @@ type reloadSnapshot struct {
 	loadGen, checkGen, pathGen uint64
 	version, metaVer           uint64
 	deleted, conflict, force   bool
+	snippetSession             uint64
+	snippetDraftRev            uint64
 }
 
 type loadResult struct {
@@ -101,6 +103,11 @@ func snapshotReload(t *docTab) reloadSnapshot {
 		s.version = t.st.Buffer.Version()
 	} else if t.merge != nil {
 		s.version = t.merge.buffer().Version()
+	} else if t.kind == kindSnippets && t.snippetsPage != nil {
+		f := &t.snippetsPage.form
+		s.snippetSession = f.sessionID
+		s.snippetDraftRev = f.draftRev
+		s.version = f.bodyVersion()
 	}
 	return s
 }
@@ -399,7 +406,7 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 // it changed: one changed loads again unless t has unsaved changes, which
 // the banner asks about, and one deleted strikes the tab through.
 func (w *Workbench) check(t *docTab) {
-	if t.path == "" || t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory {
+	if t.path == "" || t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindSnippets || t.kind == kindDiff || t.kind == kindMerge || t.kind == kindRevision || t.kind == kindSelectionHistory {
 		return
 	}
 	if saving := w.savingTab(t); saving != nil {
@@ -525,6 +532,14 @@ func (w *Workbench) saveTabFrom(t *docTab, source saveSource, done func(bool)) {
 		if done != nil {
 			done(false)
 		}
+	}
+	if t.kind == kindSnippets {
+		if !w.canSaveSnippetsPage() {
+			fail()
+			return
+		}
+		w.saveSnippetsPage(done)
+		return
 	}
 	if t.isUntitled() {
 		w.saveUntitled(t, false, done)
@@ -906,7 +921,9 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 	case kindFailed:
 		w.fileReadNotice(c, p, t, gs)
 	case kindSettings:
-		w.settingsView(c, p)
+		w.settingsViewFor(c, p, t)
+	case kindSnippets:
+		w.snippetsPageView(c, p, t)
 	case kindDiff:
 		w.diffArea(c, p, t)
 	case kindMerge:

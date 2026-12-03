@@ -14,12 +14,13 @@ import (
 // asks about those, then closes them all, and then runs what waited for
 // them, as closing the window.
 type closeRequest struct {
-	ids, dirty  []int
-	saveSession bool
-	then        func()
-	cancel      func()
-	approve     func(quitApproval)
-	open        bool
+	ids, dirty        []int
+	saveSession       bool
+	then              func()
+	cancel            func()
+	approve           func(quitApproval)
+	open              bool
+	waitSnippetsOpGen uint64
 }
 
 func (req *closeRequest) cancelClose() {
@@ -45,20 +46,33 @@ func (w *Workbench) dirtyTabsForClose(ids []int, saveSession bool) []int {
 	}
 	survivingBuf := make(map[*editor.Buffer]bool)
 	survivingMetaDirty := make(map[*editor.Buffer]bool)
+	survivingSnippets := false
 	for _, t := range w.tabs {
-		if !closing[t.id] && t.st != nil && t.st.Buffer != nil {
-			survivingBuf[t.st.Buffer] = true
-			if t.metaDirty {
-				survivingMetaDirty[t.st.Buffer] = true
+		if !closing[t.id] {
+			if t.kind == kindSnippets {
+				survivingSnippets = true
+			}
+			if t.st != nil && t.st.Buffer != nil {
+				survivingBuf[t.st.Buffer] = true
+				if t.metaDirty {
+					survivingMetaDirty[t.st.Buffer] = true
+				}
 			}
 		}
 	}
 	seenBuf := make(map[*editor.Buffer]bool)
+	seenSnippets := false
 	var dirty []int
 	for _, id := range ids {
 		t := w.tab(id)
 		if t == nil || !t.needsClosePrompt() || saveSession && w.untitledDraftStore(t) != nil {
 			continue
+		}
+		if t.kind == kindSnippets {
+			if survivingSnippets || seenSnippets {
+				continue
+			}
+			seenSnippets = true
 		}
 		if t.st != nil && t.st.Buffer != nil {
 			if survivingBuf[t.st.Buffer] && (!t.metaDirty || survivingMetaDirty[t.st.Buffer]) {
@@ -125,7 +139,9 @@ func (w *Workbench) saveAndClose(req *closeRequest) {
 			return
 		}
 		if t := w.tab(id); t != nil {
-			if t.isUntitled() {
+			if t.kind == kindSnippets {
+				w.saveSnippetsPageForClose(t)
+			} else if t.isUntitled() {
 				w.saveUntitled(t, true, nil)
 			} else {
 				w.save(t)
@@ -158,7 +174,16 @@ func (w *Workbench) continueClose() {
 }
 
 func (w *Workbench) closeBlocked(req *closeRequest) bool {
+	if req.waitSnippetsOpGen != 0 {
+		if w.snippets.page.saving && w.snippets.page.opGen == req.waitSnippetsOpGen {
+			return true
+		}
+		req.waitSnippetsOpGen = 0
+	}
 	if w.closeBlockedByIO(req.ids) {
+		if w.snippets.page.saving && w.closeRequestHasSnippets(req) {
+			req.waitSnippetsOpGen = w.snippets.page.opGen
+		}
 		return true
 	}
 	return req.saveSession && w.standaloneLoad != nil && !w.standaloneBusy && w.draftStore(true) == nil &&
@@ -167,9 +192,21 @@ func (w *Workbench) closeBlocked(req *closeRequest) bool {
 		})
 }
 
+func (w *Workbench) closeRequestHasSnippets(req *closeRequest) bool {
+	if req == nil {
+		return false
+	}
+	for _, id := range req.ids {
+		if t := w.tab(id); t != nil && t.kind == kindSnippets {
+			return true
+		}
+	}
+	return false
+}
+
 func (w *Workbench) closeBlockedByIO(ids []int) bool {
 	for _, id := range ids {
-		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || w.isQueuedForSaveAs(t) || t.merge != nil && t.merge.saving || w.tree.changingPath(t.path)) {
+		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || w.isQueuedForSaveAs(t) || t.merge != nil && t.merge.saving || t.kind == kindSnippets && w.snippets.page.saving || w.tree.changingPath(t.path)) {
 			return true
 		}
 	}
@@ -232,12 +269,19 @@ func (w *Workbench) confirmDialog(c *ui.Context, p *theme.Palette) {
 	}
 	var names []string
 	canSave := true
+	onlySnippets := len(req.dirty) == 1
 	for _, id := range req.dirty {
 		if t := w.tab(id); t != nil {
 			names = append(names, t.name())
-			canSave = canSave && t.canSaveOriginal() && (!t.conflict || t.deleted)
+			if t.kind == kindSnippets {
+				canSave = canSave && w.canSaveSnippetsPage()
+			} else {
+				onlySnippets = false
+				canSave = canSave && t.canSaveOriginal() && (!t.conflict || t.deleted)
+			}
 		}
 	}
+	saveDefault := canSave && onlySnippets
 	ui.DialogBase(c.Key("confirm-close"), &req.open, func(backdrop, panel ui.Element) {
 		backdrop.Background(p.Shadow.Alpha(theme.ScrimAlpha))
 		theme.ShadowDialog.On(panel, p).Width(theme.DialogWidth).Padding(theme.Space20).Gap(theme.Space8).
@@ -265,17 +309,23 @@ func (w *Workbench) confirmDialog(c *ui.Context, p *theme.Palette) {
 					w.discardClose(req)
 				})
 				ui.Spacer(c)
-				textButton(c.Key("confirm-cancel"), p, locales.ActionCancel(), buttonNormal).AutoFocus().
-					OnClick(func() {
-						w.confirm = nil
-						req.cancelClose()
-					})
+				cancelBtn := textButton(c.Key("confirm-cancel"), p, locales.ActionCancel(), buttonNormal)
+				if !saveDefault {
+					cancelBtn.AutoFocus()
+				}
+				cancelBtn.OnClick(func() {
+					w.confirm = nil
+					req.cancelClose()
+				})
 				save := locales.ActionSave()
 				if len(names) > 1 {
 					save = locales.ActionSaveAll()
 				}
-				setButtonDisabled(textButton(c.Key("confirm-save"), p, save, buttonPrimary), !canSave).
-					OnClick(func() { w.saveAndClose(req) })
+				saveBtn := setButtonDisabled(textButton(c.Key("confirm-save"), p, save, buttonPrimary), !canSave)
+				if saveDefault {
+					saveBtn.AutoFocus()
+				}
+				saveBtn.OnClick(func() { w.saveAndClose(req) })
 			})
 		})
 	})

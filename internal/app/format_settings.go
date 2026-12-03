@@ -246,7 +246,7 @@ func (w *Workbench) formatterRow(c *ui.Context, p *theme.Palette, name string, f
 		controls.Children(func() {
 			moreBtn = IconButton{Icon: icons.More, Label: locales.ActionMore()}.Build(c.Key(key + "-more"))
 			w.popupMenu(c, p, moreBtn, popupMenuOptions{
-				ID:        "format-tool:" + name,
+				ID:        w.settingsMenuID("format-tool:" + name),
 				At:        ui.AnchorBottomEnd,
 				Self:      ui.AnchorTopEnd,
 				MarginTop: theme.Space4,
@@ -493,7 +493,7 @@ func (w *Workbench) formatDefaultSelectControl(c *ui.Context, p *theme.Palette, 
 	})
 	rowKey := row.Key
 	w.popupMenu(c, p, b, popupMenuOptions{
-		ID:        "format-default:" + rowKey,
+		ID:        w.settingsMenuID("format-default:" + rowKey),
 		At:        ui.AnchorBottomEnd,
 		Self:      ui.AnchorTopEnd,
 		MarginTop: theme.Space4,

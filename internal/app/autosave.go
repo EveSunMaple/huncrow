@@ -100,7 +100,8 @@ func (w *Workbench) scheduleAutoSaves() {
 
 func sameAutoSaveRevision(a, b reloadSnapshot) bool {
 	return a.st == b.st && a.path == b.path && a.pathGen == b.pathGen && a.loadGen == b.loadGen &&
-		a.stamp == b.stamp && a.version == b.version && a.metaVer == b.metaVer
+		a.stamp == b.stamp && a.version == b.version && a.metaVer == b.metaVer &&
+		a.snippetSession == b.snippetSession && a.snippetDraftRev == b.snippetDraftRev
 }
 
 func (w *Workbench) runAutoSave(buf *editor.Buffer, job *autoSaveJob) {
