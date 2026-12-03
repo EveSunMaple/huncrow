@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Licoy/huncrow/internal/cli"
 	"github.com/Licoy/huncrow/internal/fsutil"
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/keymap"
@@ -38,6 +40,8 @@ type termSession struct {
 	shell, title, name string
 	// dir is the folder the shell started in.
 	dir string
+	// wslDistro identifies an explicitly targeted WSL distribution.
+	wslDistro string
 	// shellOverride starts the session with the given terminal.shell value,
 	// such as "wsl:<distro>", instead of the setting.
 	shellOverride string
@@ -185,7 +189,7 @@ func (w *Workbench) newTerminalCommand(dir, title string, command, env []string)
 		DarkTheme:        initTheme,
 		NoExitMessage:    true,
 		NoClipboardWrite: true,
-		OpenLink:         func(link string) bool { return openTerminalLink(w.services.OpenURL, link) },
+		OpenLink:         func(link string) bool { return w.openTerminalLink(s, link) },
 		MinimumContrast:  theme.TerminalMinContrast,
 		Padding:          terminal.Padding{X: theme.TerminalPadX, Y: theme.TerminalPadY},
 		OnTitle:          func(title string) { w.update(func() { s.title = title }) },
@@ -271,7 +275,19 @@ func (e terminalEnvironment) resolve(base []string, project map[string]string) [
 	if target, ok := wsl.ParsePath(cwd); ok {
 		cwd = target.LinuxPath
 	}
-	return blankInherited(termsvc.SessionEnv(base, cwd, e.version, e.user, project), e.inherited, e.goos)
+	return termsvc.SessionEnv(base, cwd, e.version, e.user, project)
+}
+
+func (e terminalEnvironment) prepare(ctx context.Context, shell termsvc.Shell, effective []string) ([]string, func() error, error) {
+	var cleanup func() error
+	if e.goos != "windows" && !strings.HasPrefix(shell.ID, "wsl:") && filepath.Base(shell.Path) == "zsh" {
+		var err error
+		effective, cleanup, err = termsvc.PrepareZshIntegration(ctx, effective)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return blankInherited(effective, e.inherited, e.goos), cleanup, nil
 }
 
 func (e terminalEnvironment) wslKeys(env []string, project map[string]string) []string {
@@ -304,7 +320,7 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		inherited: w.processEnv(), user: maps.Clone(w.set.TerminalEnv),
 	}
 	base := w.gitEnv.env
-	ws, trust := w.ws, w.trust.ctx
+	ctx, ws, trust := w.ctx, w.ws, w.trust.ctx
 	var root string
 	if ws != nil {
 		root = ws.Root()
@@ -320,7 +336,7 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		ShellIntegration: true,
 		NoExitMessage:    true,
 		NoClipboardWrite: true,
-		OpenLink:         func(link string) bool { return openTerminalLink(w.services.OpenURL, link) },
+		OpenLink:         func(link string) bool { return w.openTerminalLink(s, link) },
 		MinimumContrast:  theme.TerminalMinContrast,
 		Padding:          terminal.Padding{X: theme.TerminalPadX, Y: theme.TerminalPadY},
 		OnTitle:          func(title string) { w.update(func() { s.title = title }) },
@@ -351,19 +367,36 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		}
 		o.Dir = workDir
 		o.Command = append([]string{shell.Path}, shell.Args...)
-		o.Env = env.resolve(base, workspaceEnv)
-		if strings.HasPrefix(shell.ID, "wsl:") {
-			o.Env = termsvc.ForwardToWSL(o.Env, env.wslKeys(o.Env, workspaceEnv))
+		prepared, cleanup, err := env.prepare(ctx, shell, env.resolve(base, workspaceEnv))
+		var term *terminal.Terminal
+		if err == nil {
+			o.Env = prepared
+			if strings.HasPrefix(shell.ID, "wsl:") {
+				o.Env = termsvc.ForwardToWSL(o.Env, env.wslKeys(o.Env, workspaceEnv))
+			}
+			term, err = newShellTerminal(o, cleanup)
 		}
-		term, err := terminal.New(o)
-		var stopPending func() bool
-		if term != nil && len(workspaceEnv) > 0 {
+		var stopWindow, stopTrust func() bool
+		if term != nil && (cleanup != nil || len(workspaceEnv) > 0) {
 			// The plugin can start a terminal that has no view yet.
-			stopPending = context.AfterFunc(trust, func() { _ = term.Close() })
+			closePending := func() {
+				if err := term.Close(); err != nil {
+					slog.Error("close pending terminal", "error", err)
+				}
+			}
+			if cleanup != nil {
+				stopWindow = context.AfterFunc(ctx, closePending)
+			}
+			if len(workspaceEnv) > 0 {
+				stopTrust = context.AfterFunc(trust, closePending)
+			}
 		}
 		w.update(func() {
-			if stopPending != nil {
-				stopPending()
+			if stopWindow != nil {
+				stopWindow()
+			}
+			if stopTrust != nil {
+				stopTrust()
 			}
 			if !w.shutDown && ws == w.ws {
 				w.reportTerminalWorkspaceEnv(root, ignored, readErr)
@@ -383,6 +416,9 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 				return
 			}
 			s.term, s.shell, s.theme = term, termsvc.Title(shell), initTheme
+			if distro, ok := strings.CutPrefix(shell.ID, "wsl:"); ok {
+				s.wslDistro = distro
+			}
 			if cur := w.terminalTheme(w.currentPalette()); cur != s.theme {
 				s.theme = cur
 				term.SetTheme(cur, cur)
@@ -394,6 +430,29 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 			w.logf(outputApp, false, locales.OutputTerminalStarted(s.shell, s.dir))
 		})
 	}()
+}
+
+func newShellTerminal(o terminal.Options, cleanup func() error) (*terminal.Terminal, error) {
+	term, err := terminal.New(o)
+	if cleanup != nil {
+		if err != nil {
+			cleanupZshIntegration(cleanup)
+		} else {
+			// New may defer starting zsh until its view appears. Keep .zshenv
+			// available until the process exits or its pending start is closed.
+			go func() {
+				<-term.Done()
+				cleanupZshIntegration(cleanup)
+			}()
+		}
+	}
+	return term, err
+}
+
+func cleanupZshIntegration(cleanup func() error) {
+	if err := cleanup(); err != nil {
+		slog.Error("remove zsh integration directory", "error", err)
+	}
 }
 
 func readTerminalWorkspaceEnv(root, goos string, trusted bool) (env map[string]string, ignored bool, err error) {
@@ -423,13 +482,94 @@ func (w *Workbench) reportTerminalWorkspaceEnv(root string, ignored bool, err er
 	}
 }
 
-// openTerminalLink always handles the event so MyGo cannot fall back to
-// the system opener when a terminal supplies a disallowed URL.
-func openTerminalLink(open func(string), link string) bool {
-	if ui.SafeToOpen(link) {
-		open(link)
+// openTerminalLink always consumes the event, including disallowed URLs.
+func (w *Workbench) openTerminalLink(s *termSession, link string) bool {
+	if termsvc.IsLinkURL(link) {
+		if ui.SafeToOpen(link) {
+			w.services.OpenURL(link)
+		}
+		return true
 	}
+	cwd, home, gen := s.linkDir(), w.opts.HomeDir, w.wsGen
+	roots := w.terminalLinkRoots()
+	ctx := w.ctx
+	if w.wsCtx != nil {
+		ctx = w.wsCtx
+	}
+	go func() {
+		if ctx.Err() != nil {
+			return
+		}
+		target, ok := termsvc.ResolveLink(link, cwd, home, roots)
+		if !ok {
+			return
+		}
+		if target.IsDir {
+			if len(roots) == 0 {
+				return
+			}
+			target.Path = canonicalFolder(target.Path)
+			if root := roots[0]; target.Path != root {
+				target.Path = cliWorkspacePath(root, target.Path)
+				if target.Path == "" {
+					return
+				}
+			}
+		}
+		w.updateLive(func() {
+			if gen != w.wsGen || s.closed {
+				return
+			}
+			if target.IsDir {
+				w.revealTerminalDirectory(target.Path)
+				return
+			}
+			w.openCLIFiles([]cli.Target{{Path: target.Path, Line: target.Line, Column: target.Column}})
+		})
+	}()
 	return true
+}
+
+func (s *termSession) linkDir() string {
+	if s.term != nil {
+		if dir := s.term.Dir(); dir != "" {
+			// OSC 7 reports a Linux path without the distribution identifier.
+			if s.wslDistro != "" && strings.HasPrefix(dir, "/") && !strings.HasPrefix(dir, "//") {
+				return wsl.WindowsPath(s.wslDistro, dir)
+			}
+			return dir
+		}
+	}
+	return s.dir
+}
+
+func (w *Workbench) terminalLinkRoots() []string {
+	if w.ws == nil {
+		return nil
+	}
+	roots := []string{w.ws.Root()}
+	for _, repo := range w.git.discovery.Repos {
+		if repo.Root != "" && !slices.Contains(roots, repo.Root) {
+			roots = append(roots, repo.Root)
+		}
+	}
+	for _, repo := range w.git.orderedOpenRepos() {
+		if repo.real != "" && !slices.Contains(roots, repo.real) {
+			roots = append(roots, repo.real)
+		}
+	}
+	return roots
+}
+
+func (w *Workbench) revealTerminalDirectory(path string) {
+	if path == w.ws.Root() {
+		w.showView(viewFiles)
+		w.tree.reveal = ""
+		w.tree.selectRoot()
+		return
+	}
+	w.revealPath(path)
+	w.tree.state.Open.Add(path)
 }
 
 // blankInherited returns env with the variables of inherited (which MyGo's

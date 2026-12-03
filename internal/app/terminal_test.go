@@ -1,15 +1,21 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/Licoy/huncrow/internal/document"
+	"github.com/Licoy/huncrow/internal/gitx"
 	"github.com/Licoy/huncrow/internal/session"
+	"github.com/Licoy/huncrow/internal/termsvc"
 	"github.com/Licoy/huncrow/internal/workspace"
 )
 
@@ -60,6 +66,35 @@ func TestBlankInherited(t *testing.T) {
 			t.Fatalf("blankInherited changed its input: %v; want %v", env, original)
 		}
 	})
+}
+
+func TestTerminalZshEnvironment(t *testing.T) {
+	env := terminalEnvironment{
+		goos:      "darwin",
+		inherited: []string{"ZDOTDIR=/inherited", "HUNCROW_ZDOTDIR=/stale", "VSCODE_IPC_HOOK=/tmp/v"},
+	}
+	effective := env.resolve([]string{"PATH=/usr/bin"}, nil)
+	got, cleanup, err := env.prepare(t.Context(), termsvc.Shell{Path: "zsh"}, effective)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleanup == nil {
+		t.Fatal("local zsh has no integration directory")
+	}
+	t.Cleanup(func() {
+		if err := cleanup(); err != nil {
+			t.Error(err)
+		}
+	})
+	if !slices.Contains(got, "HUNCROW_ZDOTDIR=") || !slices.Contains(got, "VSCODE_IPC_HOOK=") {
+		t.Fatalf("zsh environment = %q, want unset ZDOTDIR backup and blank inherited variables", got)
+	}
+	for _, entry := range got {
+		if dir, ok := strings.CutPrefix(entry, "ZDOTDIR="); ok && dir != "" && dir != "/inherited" {
+			return
+		}
+	}
+	t.Fatalf("zsh environment = %q, want an integration directory in ZDOTDIR", got)
 }
 
 func TestTildePath(t *testing.T) {
@@ -257,14 +292,141 @@ func TestMenuAccel(t *testing.T) {
 }
 
 func TestTerminalConsumesBlockedLinks(t *testing.T) {
-	var opened []string
-	open := func(link string) { opened = append(opened, link) }
-	for _, link := range []string{"https://example.test/help", "file:///notes.txt", "./notes.txt"} {
-		if !openTerminalLink(open, link) {
+	w := newTestWorkbench(t, "")
+	tt := ui.NewTester(func(c *ui.Context) { w.services = c.Services() }, 400, 300)
+	want := []string{"https://example.test/help?q=one%20two", "mailto:help@example.test"}
+	for _, link := range append(slices.Clone(want), "file:///notes.txt", "ftp://example.test/file", "javascript://alert") {
+		if !w.openTerminalLink(nil, link) {
 			t.Fatalf("terminal link event leaked to default handling: %q", link)
 		}
 	}
-	if len(opened) != 1 || opened[0] != "https://example.test/help" {
-		t.Fatalf("opened links: %v", opened)
+	if opened := tt.OpenedURLs(); !slices.Equal(opened, want) {
+		t.Fatalf("opened links = %q, want %q", opened, want)
+	}
+}
+
+func TestTerminalLinkOpensFiles(t *testing.T) {
+	w := newTestWorkbench(t, "")
+	w.openWait = 0
+	root := attachTestWorkspace(t, w, map[string]string{
+		"main.go":        "package root\n// comment\n",
+		"sub/main.go":    "package sub\n// comment\n",
+		"repo/nested.go": "package nested\n// comment\n",
+	})
+	repo := filepath.Join(root, "repo")
+	w.git.discovery.Repos = []gitx.DiscoveredRepo{{Kind: gitx.RepoSubmodule, Root: repo, Rel: "repo"}}
+	outDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outDir, "outside.txt"), []byte("first\nsecond\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w.opts.HomeDir = outDir
+	updates := make(chan func(), 16)
+	w.updateFn = func(fn func()) { updates <- fn }
+	active, clicked := &termSession{id: 1, dir: root}, &termSession{id: 2, dir: filepath.Join(root, "sub")}
+	w.term.sessions, w.term.active = []*termSession{active, clicked}, active.id
+	for _, tc := range []struct {
+		link, path string
+		access     documentAccess
+	}{
+		{"main.go:2:3", filepath.Join(root, "sub", "main.go"), workspaceDocument},
+		{"../main.go:2:3", filepath.Join(root, "main.go"), workspaceDocument},
+		{"nested.go:2:3", filepath.Join(repo, "nested.go"), workspaceDocument},
+		{"~/outside.txt:2:3", filepath.Join(outDir, "outside.txt"), standaloneDocument},
+	} {
+		t.Run(tc.link, func(t *testing.T) {
+			if !w.openTerminalLink(clicked, tc.link) {
+				t.Fatal("terminal did not consume file link")
+			}
+			waitUpdateUntil(t, updates, func() bool {
+				tab := w.activeTab()
+				return tab != nil && tab.path == tc.path
+			}, tc.link)
+			tab := w.activeTab()
+			doc, err := tab.documentFile().Load(document.LoadOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.loaded(tab, doc, nil, false, nil, false)
+			if tab.kind != kindText || tab.access != tc.access || tab.st.CursorPos() != (editor.Pos{Line: 1, Col: 2}) {
+				t.Fatalf("link %q opened tab %+v", tc.link, tab)
+			}
+		})
+	}
+}
+
+func TestTerminalLinkRevealsDirectory(t *testing.T) {
+	w := newTestWorkbench(t, "")
+	root := attachTestWorkspace(t, w, map[string]string{"parent/child/file.txt": "text"})
+	updates := make(chan func(), 1)
+	w.updateFn = func(fn func()) { updates <- fn }
+	parent := filepath.Join(root, "parent")
+	child := filepath.Join(parent, "child")
+	s := &termSession{id: 1, dir: parent}
+	w.term.sessions = []*termSession{s}
+	w.leftOpen, w.view = false, viewSearch
+	if !w.openTerminalLink(s, "./child") {
+		t.Fatal("terminal did not consume directory link")
+	}
+	waitUpdateUntil(t, updates, func() bool { return w.tree.reveal != "" }, "directory reveal")
+	if !w.leftOpen || w.view != viewFiles || w.tree.reveal != child || !w.tree.state.Open.Has(parent) || !w.tree.state.Open.Has(child) {
+		t.Fatalf("directory reveal = %q, open folders = %v", w.tree.reveal, slices.Collect(w.tree.state.Open.All()))
+	}
+	if !w.openTerminalLink(s, "../") {
+		t.Fatal("terminal did not consume workspace root link")
+	}
+	waitUpdateUntil(t, updates, func() bool { return w.tree.reveal == "" }, "workspace root reveal")
+	if w.tree.selected != -1 || len(w.tabs) != 0 {
+		t.Fatal("workspace root link did not select the root")
+	}
+}
+
+func TestTerminalLinkIgnoresMissingAndOutsideDirectories(t *testing.T) {
+	outside := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		w := newTestWorkbench(t, "")
+		root := attachTestWorkspace(t, w, nil)
+		s := &termSession{id: 1, dir: root}
+		w.term.sessions = []*termSession{s}
+		updates := make(chan func(), 2)
+		w.updateFn = func(fn func()) { updates <- fn }
+		for _, link := range []string{"missing/file.go", outside} {
+			if !w.openTerminalLink(s, link) {
+				t.Fatalf("terminal did not consume %q", link)
+			}
+		}
+		synctest.Wait()
+		if len(updates) != 0 || len(w.tabs) != 0 || len(w.toasts) != 0 || w.tree.reveal != "" {
+			t.Fatal("an unresolved link or outside directory produced an update")
+		}
+	})
+}
+
+func TestTerminalLinkDropsStaleResults(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		invalidate func(*Workbench, *termSession)
+	}{
+		{"closed session", (*Workbench).dropSession},
+		{"changed workspace", func(w *Workbench, _ *termSession) { w.wsGen++ }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newTestWorkbench(t, "")
+			root := attachTestWorkspace(t, w, map[string]string{"dir/file.txt": "text"})
+			s := &termSession{id: 1, dir: root}
+			w.term.sessions = []*termSession{s}
+			updates := make(chan func(), 1)
+			w.updateFn = func(fn func()) { updates <- fn }
+			w.openTerminalLink(s, "./dir")
+			select {
+			case apply := <-updates:
+				tc.invalidate(w, s)
+				apply()
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for terminal link resolution")
+			}
+			if w.tree.reveal != "" || w.tree.state.Open.Has(filepath.Join(root, "dir")) {
+				t.Fatal("a stale terminal link changed the tree")
+			}
+		})
 	}
 }
