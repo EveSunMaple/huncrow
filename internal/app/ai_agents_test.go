@@ -646,7 +646,18 @@ func TestSaveAIAgentCleanPresetRemoval(t *testing.T) {
 	}
 
 	w := New(Options{UserData: dir, SkipOnboarding: true})
-	t.Cleanup(w.shutdown)
+	q := newUIQueue()
+	w.updateFn = q.enqueue
+	t.Cleanup(func() {
+		w.shutdown()
+		if w.lsp.install != nil {
+			w.lsp.install.stop()
+		}
+	})
+	waitForWrites := func() {
+		waitUpdateUntil(t, q.ch, func() bool { return !w.settingsSaving }, "AI agent settings writes")
+	}
+	t.Cleanup(waitForWrites)
 
 	// Disabling a preset writes it; re-enabling with no other overrides removes it cleanly.
 	w.saveAIAgent(settings.AIAgentCodex, settings.AIAgent{Disabled: true})
@@ -657,17 +668,12 @@ func TestSaveAIAgentCleanPresetRemoval(t *testing.T) {
 	if _, exists := w.set.AIAgents[settings.AIAgentCodex]; exists {
 		t.Fatalf("empty preset override remained in state: %+v", w.set.AIAgents)
 	}
-	// Check the save/remove round trip on a separate file: the window's own
-	// queued writes to path may still be running.
-	path = SettingsPath(t.TempDir())
-	if err := os.WriteFile(path, []byte("// keep comment\n{}\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := settings.SaveAIAgent(path, settings.AIAgentCodex, settings.AIAgent{Disabled: true}); err != nil {
-		t.Fatal(err)
-	}
-	if err := settings.RemoveAIAgent(path, settings.AIAgentCodex); err != nil {
-		t.Fatal(err)
+	// The first write's UI callback starts the queued removal.
+	waitForWrites()
+	for _, toast := range w.toasts {
+		if toast.ID == locales.SettingsSaveFailed() {
+			t.Fatal("workbench failed to write AI agent settings")
+		}
 	}
 	loaded, _, err := settings.Load(path)
 	if err != nil {

@@ -1244,7 +1244,8 @@ func TestProxySettingsSaveResult(t *testing.T) {
 		w.page.cat = catProxy
 		w.openSettingsPage()
 
-		tt := ui.NewTester(w.View, 1100, 800)
+		const viewportHeight = 700
+		tt := ui.NewTester(w.View, 1100, viewportHeight)
 		tt.Frame()
 
 		// Switch to HTTP, enable auth, fill username, and type+backspace a password to record undo history.
@@ -1268,7 +1269,9 @@ func TestProxySettingsSaveResult(t *testing.T) {
 		if !ok {
 			t.Fatal("missing password field")
 		}
-		tt.ClickAt(pwField.Bounds.X+pwField.Bounds.W/2, pwField.Bounds.Y+pwField.Bounds.H/2)
+		scrollX := pwField.Bounds.X + pwField.Bounds.W/2
+		scrollY := pwField.Bounds.Y + pwField.Bounds.H/2
+		tt.ClickAt(scrollX, scrollY)
 		tt.Type("s3cr3tX")
 		tt.Key(0, ui.KeyBackspace)
 		if w.proxySettings.form.password != "s3cr3t" {
@@ -1276,7 +1279,8 @@ func TestProxySettingsSaveResult(t *testing.T) {
 		}
 		genBeforeSave := w.proxySettings.passwordKeyGen
 
-		// Save proxy settings and complete the background callbacks.
+		// Scroll the settings pane to the actions before clicking Save.
+		tt.Scroll(scrollX, scrollY, 0, viewportHeight)
 		if err := tt.Click(locales.SettingsProxySave()); err != nil {
 			t.Fatalf("click Save: %v", err)
 		}
@@ -1296,11 +1300,15 @@ func TestProxySettingsSaveResult(t *testing.T) {
 		}
 
 		// Focus the recreated password field and press Undo (Cmd/Ctrl+Z): password must stay empty.
+		tt.Scroll(scrollX, scrollY, 0, -viewportHeight)
 		pwField, ok = tt.AccessByRole(ui.RoleTextField, locales.SettingsProxyPassword())
 		if !ok {
 			t.Fatal("missing password field after save")
 		}
 		tt.ClickAt(pwField.Bounds.X+pwField.Bounds.W/2, pwField.Bounds.Y+pwField.Bounds.H/2)
+		if !tt.Focused(locales.SettingsProxyPassword()) {
+			t.Fatal("password field did not receive focus after save")
+		}
 		tt.Key(ui.Cmd, ui.KeyZ)
 		tt.Frame()
 		if w.proxySettings.form.password != "" {
