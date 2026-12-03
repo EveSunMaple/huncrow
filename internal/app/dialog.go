@@ -282,10 +282,13 @@ type askRequest struct {
 	title, body string
 	// confirm names the action's button, danger colors it as
 	// destructive, normal keeps it unaccented; Cancel has the focus.
+	// alt and altDo add an optional secondary normal button before confirm.
 	confirm string
 	danger  bool
 	normal  bool
 	do      func()
+	alt     string
+	altDo   func()
 	open    bool
 }
 
@@ -314,6 +317,12 @@ func (w *Workbench) askDialog(c *ui.Context, p *theme.Palette) {
 				}
 				textButton(c.Key("ask-cancel"), p, locales.ActionCancel(), buttonNormal).AutoFocus().
 					OnClick(func() { w.ask = nil })
+				if req.alt != "" && req.altDo != nil {
+					textButton(c.Key("ask-alt"), p, req.alt, buttonNormal).OnClick(func() {
+						w.ask = nil
+						req.altDo()
+					})
+				}
 				kind := buttonPrimary
 				switch {
 				case req.danger:

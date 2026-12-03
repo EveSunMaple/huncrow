@@ -52,6 +52,9 @@ const (
 
 // categoryOf is the category of a setting's key, by its first part.
 func categoryOf(key string) settingsCategory {
+	if key == "workbench.keymap" {
+		return catKeys
+	}
 	switch strings.SplitN(key, ".", 2)[0] {
 	case "editor":
 		return catEditor
@@ -272,6 +275,9 @@ type settingsPage struct {
 
 // openSettingsPage shows the settings page in its tab.
 func (w *Workbench) openSettingsPage() {
+	if w.page.cat == catKeys {
+		w.loadKeymapProfiles()
+	}
 	if t := w.tabFor(settingsPagePath); t != nil {
 		w.activate(t.id, true)
 		return
@@ -351,7 +357,12 @@ func (w *Workbench) settingsView(c *ui.Context, p *theme.Palette) {
 						t.FontWeight(theme.WeightSemibold)
 					}
 				})
-				b.OnClick(func() { pg.cat, pg.filter = cat, "" })
+				b.OnClick(func() {
+					pg.cat, pg.filter = cat, ""
+					if cat == catKeys {
+						w.loadKeymapProfiles()
+					}
+				})
 			}
 		})
 		ui.Column(c).Grow(1).MinWidth(0).AlignItems(ui.Stretch).Children(func() {
@@ -425,6 +436,9 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 		if cat == catFiles && w.opts.FileAssoc != nil && filter != "" {
 			w.ensureDefaultAppLoaded()
 		}
+		if cat == catKeys && w.opts.UserData != "" && (filter != "" || pg.cat == catKeys) {
+			w.ensureKeymapProfilesLoaded()
+		}
 		defaultApp := cat == catFiles && w.opts.FileAssoc != nil && matches(w.defaultAppSearchTexts(cat)...)
 		if !about && !defaultApp && len(keys) == 0 && len(actions) == 0 && len(guides) == 0 {
 			continue
@@ -449,12 +463,16 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 			guideSettingsSection(c.Key("guide-import"), p, guides)
 		}
 		for _, k := range keys {
+			if k.Key == "workbench.keymap" {
+				w.keymapProfilesSection(c.Key("keymap-profiles"), p)
+				continue
+			}
 			w.settingItem(c.Key(k.Key), p, k)
 			if k.Key == "workbench.locale" {
 				w.languagePacksSection(c.Key("language-packs"), p)
 			}
 		}
-		if cat == catKeys {
+		if cat == catKeys && (filter == "" || len(actions) > 0) {
 			w.keybindingsSection(c, p, actions)
 		}
 	}
@@ -468,6 +486,8 @@ func (w *Workbench) settingMatches(key string, matches func(...string) bool) boo
 		return true
 	}
 	switch key {
+	case "workbench.keymap":
+		return w.keymapProfilesMatch(matches)
 	case "workbench.locale":
 		return matches(locales.LangPacksTitle())
 	case "lsp.servers":
@@ -553,7 +573,7 @@ func (w *Workbench) settingControl(c *ui.Context, p *theme.Palette, k settings.K
 	case "ai.agents":
 		w.aiAgentsControl(c.Key("ctl"), p)
 		return
-	case "workbench.keymap", "git.updateMethod", "git.submoduleUpdate", "ai.panelSide":
+	case "git.updateMethod", "git.submoduleUpdate", "ai.panelSide":
 		enumSelect(c.Key("ctl"), p, k, stringSetting(s, k.Key), false)
 		return
 	case "workbench.theme":

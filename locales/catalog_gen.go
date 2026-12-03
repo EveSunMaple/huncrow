@@ -3766,13 +3766,13 @@ func (msgs Messages) SettingsCatAbout() string {
 	return Catalog.Format(msgs.locale, "settingsCatAbout", nil)
 }
 
-// SettingsKeysHint says "Shortcuts change in keybindings.json, which applies on the next launch."
+// SettingsKeysHint says "Shortcuts change in keybindings.json and apply as soon as it is saved."
 // in the language the app shows.
 //
 // The note above the list of shortcuts in the settings page.
 func SettingsKeysHint() string { return In(i18n.Locale()).SettingsKeysHint() }
 
-// SettingsKeysHint says "Shortcuts change in keybindings.json, which applies on the next launch."
+// SettingsKeysHint says "Shortcuts change in keybindings.json and apply as soon as it is saved."
 // in the language of msgs.
 //
 // The note above the list of shortcuts in the settings page.
@@ -28130,4 +28130,496 @@ func MermaidFailed(msg string) string { return In(i18n.Locale()).MermaidFailed(m
 // rendering fails.
 func (msgs Messages) MermaidFailed(msg string) string {
 	return Catalog.Format(msgs.locale, "mermaidFailed", map[string]any{"msg": msg})
+}
+
+// KeymapProfileTitle says "Keymap preset"
+// in the language the app shows.
+//
+// Heading for the keymap preset section in Keyboard Shortcuts settings.
+func KeymapProfileTitle() string { return In(i18n.Locale()).KeymapProfileTitle() }
+
+// KeymapProfileTitle says "Keymap preset"
+// in the language of msgs.
+//
+// Heading for the keymap preset section in Keyboard Shortcuts settings.
+func (msgs Messages) KeymapProfileTitle() string {
+	return Catalog.Format(msgs.locale, "keymapProfileTitle", nil)
+}
+
+// KeymapProfileModified says "{base} (Modified, {count} custom)"
+// in the language the app shows.
+//
+// Dropdown trigger text when keybindings.json has custom shortcuts that do
+// not match any saved preset.
+func KeymapProfileModified(base string, count int) string {
+	return In(i18n.Locale()).KeymapProfileModified(base, count)
+}
+
+// KeymapProfileModified says "{base} (Modified, {count} custom)"
+// in the language of msgs.
+//
+// Dropdown trigger text when keybindings.json has custom shortcuts that do
+// not match any saved preset.
+func (msgs Messages) KeymapProfileModified(base string, count int) string {
+	return Catalog.Format(msgs.locale, "keymapProfileModified", map[string]any{"base": base, "count": count})
+}
+
+// KeymapProfileStatusBuiltin says "Using the built-in {base} preset."
+// in the language the app shows.
+//
+// Status description when a built-in keymap preset is active without
+// overrides.
+func KeymapProfileStatusBuiltin(base string) string {
+	return In(i18n.Locale()).KeymapProfileStatusBuiltin(base)
+}
+
+// KeymapProfileStatusBuiltin says "Using the built-in {base} preset."
+// in the language of msgs.
+//
+// Status description when a built-in keymap preset is active without
+// overrides.
+func (msgs Messages) KeymapProfileStatusBuiltin(base string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileStatusBuiltin", map[string]any{"base": base})
+}
+
+// KeymapProfileStatusCustom says "Using custom preset “{name}” (based on {base})."
+// in the language the app shows.
+//
+// Status description when active keybindings match a saved custom preset.
+func KeymapProfileStatusCustom(name string, base string) string {
+	return In(i18n.Locale()).KeymapProfileStatusCustom(name, base)
+}
+
+// KeymapProfileStatusCustom says "Using custom preset “{name}” (based on {base})."
+// in the language of msgs.
+//
+// Status description when active keybindings match a saved custom preset.
+func (msgs Messages) KeymapProfileStatusCustom(name string, base string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileStatusCustom", map[string]any{"name": name, "base": base})
+}
+
+// KeymapProfileStatusModified says "Based on {base}, with {count, plural, one {# custom shortcut} other {# custom shortcuts}} in keybindings.json."
+// in the language the app shows.
+//
+// Status description when active keybindings have unsaved customizations on
+// top of a built-in preset.
+func KeymapProfileStatusModified(base string, count int) string {
+	return In(i18n.Locale()).KeymapProfileStatusModified(base, count)
+}
+
+// KeymapProfileStatusModified says "Based on {base}, with {count, plural, one {# custom shortcut} other {# custom shortcuts}} in keybindings.json."
+// in the language of msgs.
+//
+// Status description when active keybindings have unsaved customizations on
+// top of a built-in preset.
+func (msgs Messages) KeymapProfileStatusModified(base string, count int) string {
+	return Catalog.Format(msgs.locale, "keymapProfileStatusModified", map[string]any{"base": base, "count": count})
+}
+
+// KeymapProfileGroupBuiltin says "Built-in"
+// in the language the app shows.
+//
+// Group header for built-in keymap presets in the preset dropdown.
+func KeymapProfileGroupBuiltin() string { return In(i18n.Locale()).KeymapProfileGroupBuiltin() }
+
+// KeymapProfileGroupBuiltin says "Built-in"
+// in the language of msgs.
+//
+// Group header for built-in keymap presets in the preset dropdown.
+func (msgs Messages) KeymapProfileGroupBuiltin() string {
+	return Catalog.Format(msgs.locale, "keymapProfileGroupBuiltin", nil)
+}
+
+// KeymapProfileGroupCustom says "Custom"
+// in the language the app shows.
+//
+// Group header for user-saved custom keymap presets in the preset dropdown.
+func KeymapProfileGroupCustom() string { return In(i18n.Locale()).KeymapProfileGroupCustom() }
+
+// KeymapProfileGroupCustom says "Custom"
+// in the language of msgs.
+//
+// Group header for user-saved custom keymap presets in the preset dropdown.
+func (msgs Messages) KeymapProfileGroupCustom() string {
+	return Catalog.Format(msgs.locale, "keymapProfileGroupCustom", nil)
+}
+
+// KeymapProfileEmpty says "No custom presets yet"
+// in the language the app shows.
+//
+// Muted placeholder row in the Custom group of the preset dropdown when no
+// custom presets exist.
+func KeymapProfileEmpty() string { return In(i18n.Locale()).KeymapProfileEmpty() }
+
+// KeymapProfileEmpty says "No custom presets yet"
+// in the language of msgs.
+//
+// Muted placeholder row in the Custom group of the preset dropdown when no
+// custom presets exist.
+func (msgs Messages) KeymapProfileEmpty() string {
+	return Catalog.Format(msgs.locale, "keymapProfileEmpty", nil)
+}
+
+// KeymapProfileSaveNew says "Save as new preset"
+// in the language the app shows.
+//
+// Icon button label, tooltip, and dialog title for saving the current
+// shortcuts as a new custom preset.
+func KeymapProfileSaveNew() string { return In(i18n.Locale()).KeymapProfileSaveNew() }
+
+// KeymapProfileSaveNew says "Save as new preset"
+// in the language of msgs.
+//
+// Icon button label, tooltip, and dialog title for saving the current
+// shortcuts as a new custom preset.
+func (msgs Messages) KeymapProfileSaveNew() string {
+	return Catalog.Format(msgs.locale, "keymapProfileSaveNew", nil)
+}
+
+// KeymapProfileApplyLabel says "Apply preset {name}"
+// in the language the app shows.
+//
+// Accessible label for clicking a custom preset row to apply it.
+func KeymapProfileApplyLabel(name string) string {
+	return In(i18n.Locale()).KeymapProfileApplyLabel(name)
+}
+
+// KeymapProfileApplyLabel says "Apply preset {name}"
+// in the language of msgs.
+//
+// Accessible label for clicking a custom preset row to apply it.
+func (msgs Messages) KeymapProfileApplyLabel(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileApplyLabel", map[string]any{"name": name})
+}
+
+// KeymapProfileRename says "Rename"
+// in the language the app shows.
+//
+// Icon button label, tooltip, and submit button text for renaming a custom
+// keymap preset.
+func KeymapProfileRename() string { return In(i18n.Locale()).KeymapProfileRename() }
+
+// KeymapProfileRename says "Rename"
+// in the language of msgs.
+//
+// Icon button label, tooltip, and submit button text for renaming a custom
+// keymap preset.
+func (msgs Messages) KeymapProfileRename() string {
+	return Catalog.Format(msgs.locale, "keymapProfileRename", nil)
+}
+
+// KeymapProfileRenameTitle says "Rename preset"
+// in the language the app shows.
+//
+// Title of the dialog for renaming a custom keymap preset.
+func KeymapProfileRenameTitle() string { return In(i18n.Locale()).KeymapProfileRenameTitle() }
+
+// KeymapProfileRenameTitle says "Rename preset"
+// in the language of msgs.
+//
+// Title of the dialog for renaming a custom keymap preset.
+func (msgs Messages) KeymapProfileRenameTitle() string {
+	return Catalog.Format(msgs.locale, "keymapProfileRenameTitle", nil)
+}
+
+// KeymapProfileDelete says "Delete"
+// in the language the app shows.
+//
+// Icon button label and tooltip for deleting a custom keymap preset.
+func KeymapProfileDelete() string { return In(i18n.Locale()).KeymapProfileDelete() }
+
+// KeymapProfileDelete says "Delete"
+// in the language of msgs.
+//
+// Icon button label and tooltip for deleting a custom keymap preset.
+func (msgs Messages) KeymapProfileDelete() string {
+	return Catalog.Format(msgs.locale, "keymapProfileDelete", nil)
+}
+
+// KeymapProfileNameLabel says "Preset name"
+// in the language the app shows.
+//
+// Field label for the preset name input in the save and rename preset
+// dialogs.
+func KeymapProfileNameLabel() string { return In(i18n.Locale()).KeymapProfileNameLabel() }
+
+// KeymapProfileNameLabel says "Preset name"
+// in the language of msgs.
+//
+// Field label for the preset name input in the save and rename preset
+// dialogs.
+func (msgs Messages) KeymapProfileNameLabel() string {
+	return Catalog.Format(msgs.locale, "keymapProfileNameLabel", nil)
+}
+
+// KeymapProfileDefaultName says "My preset"
+// in the language the app shows.
+//
+// Default preset name pre-filled when saving a new custom keymap preset.
+func KeymapProfileDefaultName() string { return In(i18n.Locale()).KeymapProfileDefaultName() }
+
+// KeymapProfileDefaultName says "My preset"
+// in the language of msgs.
+//
+// Default preset name pre-filled when saving a new custom keymap preset.
+func (msgs Messages) KeymapProfileDefaultName() string {
+	return Catalog.Format(msgs.locale, "keymapProfileDefaultName", nil)
+}
+
+// KeymapProfileErrName says "Name cannot be empty and must be 64 characters or fewer."
+// in the language the app shows.
+//
+// Inline form error shown when a preset name is blank or exceeds 64
+// characters.
+func KeymapProfileErrName() string { return In(i18n.Locale()).KeymapProfileErrName() }
+
+// KeymapProfileErrName says "Name cannot be empty and must be 64 characters or fewer."
+// in the language of msgs.
+//
+// Inline form error shown when a preset name is blank or exceeds 64
+// characters.
+func (msgs Messages) KeymapProfileErrName() string {
+	return Catalog.Format(msgs.locale, "keymapProfileErrName", nil)
+}
+
+// KeymapProfileErrDuplicate says "A preset with this name already exists."
+// in the language the app shows.
+//
+// Inline form error shown when saving or renaming a preset to an existing
+// name.
+func KeymapProfileErrDuplicate() string { return In(i18n.Locale()).KeymapProfileErrDuplicate() }
+
+// KeymapProfileErrDuplicate says "A preset with this name already exists."
+// in the language of msgs.
+//
+// Inline form error shown when saving or renaming a preset to an existing
+// name.
+func (msgs Messages) KeymapProfileErrDuplicate() string {
+	return Catalog.Format(msgs.locale, "keymapProfileErrDuplicate", nil)
+}
+
+// KeymapProfileSwitchBuiltinTitle says "Switch to {preset} preset"
+// in the language the app shows.
+//
+// Confirmation dialog title when switching to a built-in keymap preset
+// while keybindings.json has custom shortcuts.
+func KeymapProfileSwitchBuiltinTitle(preset string) string {
+	return In(i18n.Locale()).KeymapProfileSwitchBuiltinTitle(preset)
+}
+
+// KeymapProfileSwitchBuiltinTitle says "Switch to {preset} preset"
+// in the language of msgs.
+//
+// Confirmation dialog title when switching to a built-in keymap preset
+// while keybindings.json has custom shortcuts.
+func (msgs Messages) KeymapProfileSwitchBuiltinTitle(preset string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileSwitchBuiltinTitle", map[string]any{"preset": preset})
+}
+
+// KeymapProfileSwitchBuiltinBody says "keybindings.json has {count, plural, one {# custom shortcut} other {# custom shortcuts}}. Restoring defaults clears t…"
+// in the language the app shows.
+//
+// Confirmation dialog body explaining what happens to custom shortcuts in
+// keybindings.json when restoring built-in defaults.
+func KeymapProfileSwitchBuiltinBody(count int) string {
+	return In(i18n.Locale()).KeymapProfileSwitchBuiltinBody(count)
+}
+
+// KeymapProfileSwitchBuiltinBody says "keybindings.json has {count, plural, one {# custom shortcut} other {# custom shortcuts}}. Restoring defaults clears t…"
+// in the language of msgs.
+//
+// Confirmation dialog body explaining what happens to custom shortcuts in
+// keybindings.json when restoring built-in defaults.
+func (msgs Messages) KeymapProfileSwitchBuiltinBody(count int) string {
+	return Catalog.Format(msgs.locale, "keymapProfileSwitchBuiltinBody", map[string]any{"count": count})
+}
+
+// KeymapProfileKeepCustom says "Keep customizations"
+// in the language the app shows.
+//
+// Secondary confirmation button that switches the base preset without
+// clearing keybindings.json.
+func KeymapProfileKeepCustom() string { return In(i18n.Locale()).KeymapProfileKeepCustom() }
+
+// KeymapProfileKeepCustom says "Keep customizations"
+// in the language of msgs.
+//
+// Secondary confirmation button that switches the base preset without
+// clearing keybindings.json.
+func (msgs Messages) KeymapProfileKeepCustom() string {
+	return Catalog.Format(msgs.locale, "keymapProfileKeepCustom", nil)
+}
+
+// KeymapProfileRestoreDefaults says "Restore defaults"
+// in the language the app shows.
+//
+// Destructive confirmation button that clears keybindings.json after
+// automatic backup and switches to the built-in preset.
+func KeymapProfileRestoreDefaults() string { return In(i18n.Locale()).KeymapProfileRestoreDefaults() }
+
+// KeymapProfileRestoreDefaults says "Restore defaults"
+// in the language of msgs.
+//
+// Destructive confirmation button that clears keybindings.json after
+// automatic backup and switches to the built-in preset.
+func (msgs Messages) KeymapProfileRestoreDefaults() string {
+	return Catalog.Format(msgs.locale, "keymapProfileRestoreDefaults", nil)
+}
+
+// KeymapProfileDeleteTitle says "Delete preset “{name}”?"
+// in the language the app shows.
+//
+// Confirmation dialog title when deleting a custom keymap preset.
+func KeymapProfileDeleteTitle(name string) string {
+	return In(i18n.Locale()).KeymapProfileDeleteTitle(name)
+}
+
+// KeymapProfileDeleteTitle says "Delete preset “{name}”?"
+// in the language of msgs.
+//
+// Confirmation dialog title when deleting a custom keymap preset.
+func (msgs Messages) KeymapProfileDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileDeleteTitle", map[string]any{"name": name})
+}
+
+// KeymapProfileDeleteBody says "This cannot be undone. Active shortcuts are not affected."
+// in the language the app shows.
+//
+// Confirmation dialog body explaining that deleting a saved preset does not
+// change active shortcuts.
+func KeymapProfileDeleteBody() string { return In(i18n.Locale()).KeymapProfileDeleteBody() }
+
+// KeymapProfileDeleteBody says "This cannot be undone. Active shortcuts are not affected."
+// in the language of msgs.
+//
+// Confirmation dialog body explaining that deleting a saved preset does not
+// change active shortcuts.
+func (msgs Messages) KeymapProfileDeleteBody() string {
+	return Catalog.Format(msgs.locale, "keymapProfileDeleteBody", nil)
+}
+
+// KeymapProfileAutoBackupName says "Auto-backup {time}"
+// in the language the app shows.
+//
+// Name template for automatic keymap backups created before overwriting
+// keybindings.json.
+func KeymapProfileAutoBackupName(time_ string) string {
+	return In(i18n.Locale()).KeymapProfileAutoBackupName(time_)
+}
+
+// KeymapProfileAutoBackupName says "Auto-backup {time}"
+// in the language of msgs.
+//
+// Name template for automatic keymap backups created before overwriting
+// keybindings.json.
+func (msgs Messages) KeymapProfileAutoBackupName(time_ string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileAutoBackupName", map[string]any{"time": time_})
+}
+
+// KeymapProfileApplied says "Applied preset {name}"
+// in the language the app shows.
+//
+// Toast shown after applying a keymap preset when no backup was needed.
+func KeymapProfileApplied(name string) string { return In(i18n.Locale()).KeymapProfileApplied(name) }
+
+// KeymapProfileApplied says "Applied preset {name}"
+// in the language of msgs.
+//
+// Toast shown after applying a keymap preset when no backup was needed.
+func (msgs Messages) KeymapProfileApplied(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileApplied", map[string]any{"name": name})
+}
+
+// KeymapProfileAppliedWithBackup says "Applied preset {name}. Previous custom shortcuts backed up as {backup}."
+// in the language the app shows.
+//
+// Toast shown after applying a keymap preset when previous unsaved
+// shortcuts were automatically backed up.
+func KeymapProfileAppliedWithBackup(name string, backup string) string {
+	return In(i18n.Locale()).KeymapProfileAppliedWithBackup(name, backup)
+}
+
+// KeymapProfileAppliedWithBackup says "Applied preset {name}. Previous custom shortcuts backed up as {backup}."
+// in the language of msgs.
+//
+// Toast shown after applying a keymap preset when previous unsaved
+// shortcuts were automatically backed up.
+func (msgs Messages) KeymapProfileAppliedWithBackup(name string, backup string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileAppliedWithBackup", map[string]any{"name": name, "backup": backup})
+}
+
+// KeymapProfileSaved says "Saved preset {name}"
+// in the language the app shows.
+//
+// Toast shown after saving a new custom keymap preset.
+func KeymapProfileSaved(name string) string { return In(i18n.Locale()).KeymapProfileSaved(name) }
+
+// KeymapProfileSaved says "Saved preset {name}"
+// in the language of msgs.
+//
+// Toast shown after saving a new custom keymap preset.
+func (msgs Messages) KeymapProfileSaved(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileSaved", map[string]any{"name": name})
+}
+
+// KeymapProfileRenamed says "Renamed preset to {name}"
+// in the language the app shows.
+//
+// Toast shown after renaming a custom keymap preset.
+func KeymapProfileRenamed(name string) string { return In(i18n.Locale()).KeymapProfileRenamed(name) }
+
+// KeymapProfileRenamed says "Renamed preset to {name}"
+// in the language of msgs.
+//
+// Toast shown after renaming a custom keymap preset.
+func (msgs Messages) KeymapProfileRenamed(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileRenamed", map[string]any{"name": name})
+}
+
+// KeymapProfileDeleted says "Deleted preset {name}"
+// in the language the app shows.
+//
+// Toast shown after deleting a custom keymap preset.
+func KeymapProfileDeleted(name string) string { return In(i18n.Locale()).KeymapProfileDeleted(name) }
+
+// KeymapProfileDeleted says "Deleted preset {name}"
+// in the language of msgs.
+//
+// Toast shown after deleting a custom keymap preset.
+func (msgs Messages) KeymapProfileDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileDeleted", map[string]any{"name": name})
+}
+
+// KeymapProfileCorruptFiles says "{count, plural, one {# preset file could not be read} other {# preset files could not be read}}"
+// in the language the app shows.
+//
+// Toast shown once when one or more saved keymap preset files cannot be
+// read.
+func KeymapProfileCorruptFiles(count int) string {
+	return In(i18n.Locale()).KeymapProfileCorruptFiles(count)
+}
+
+// KeymapProfileCorruptFiles says "{count, plural, one {# preset file could not be read} other {# preset files could not be read}}"
+// in the language of msgs.
+//
+// Toast shown once when one or more saved keymap preset files cannot be
+// read.
+func (msgs Messages) KeymapProfileCorruptFiles(count int) string {
+	return Catalog.Format(msgs.locale, "keymapProfileCorruptFiles", map[string]any{"count": count})
+}
+
+// KeymapProfileOpFailed says "Keymap preset operation failed: {error}"
+// in the language the app shows.
+//
+// Toast shown when a keymap preset file operation fails.
+func KeymapProfileOpFailed(error string) string {
+	return In(i18n.Locale()).KeymapProfileOpFailed(error)
+}
+
+// KeymapProfileOpFailed says "Keymap preset operation failed: {error}"
+// in the language of msgs.
+//
+// Toast shown when a keymap preset file operation fails.
+func (msgs Messages) KeymapProfileOpFailed(error string) string {
+	return Catalog.Format(msgs.locale, "keymapProfileOpFailed", map[string]any{"error": error})
 }

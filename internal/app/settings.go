@@ -196,9 +196,9 @@ func (w *Workbench) saveAIDefaultAgent(id string) {
 	})
 }
 
-// watchSettings follows settings.json, loading it again as it changes on
-// disk, as the user edits it elsewhere. It does nothing while the
-// directory is watched already, or is not there yet.
+// watchSettings follows settings.json and keybindings.json, loading them again
+// as they change on disk, as the user edits them elsewhere. It does nothing
+// while the directory is watched already, or is not there yet.
 func (w *Workbench) watchSettings() {
 	if w.opts.UserData == "" || w.watchingSettings || w.shutDown {
 		return
@@ -207,7 +207,9 @@ func (w *Workbench) watchSettings() {
 	dir, ctx := w.opts.UserData, w.ctx
 	go func() {
 		fw, err := mygo.WatchFiles(ctx, dir, mygo.FileWatchOptions{
-			Ignore: func(path string, isDir bool) bool { return path != "." && path != settingsFile },
+			Ignore: func(path string, isDir bool) bool {
+				return path != "." && path != settingsFile && path != keybindingsFile
+			},
 		})
 		if err != nil {
 			w.updateLive(func() { w.watchingSettings = false })
@@ -220,11 +222,20 @@ func (w *Workbench) watchSettings() {
 				w.updateLive(func() { w.watchingSettings = false })
 				return
 			}
+			var settingsChanged, keybindingsChanged bool
 			for _, ev := range events {
-				if ev.Path == settingsFile {
-					w.updateLive(w.reloadSettings)
-					break
+				switch ev.Path {
+				case settingsFile:
+					settingsChanged = true
+				case keybindingsFile:
+					keybindingsChanged = true
 				}
+			}
+			if settingsChanged {
+				w.updateLive(w.reloadSettings)
+			}
+			if keybindingsChanged {
+				w.updateLive(w.reloadKeybindings)
 			}
 		}
 	}()
@@ -307,6 +318,7 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 	}
 	if s.WorkbenchKeymap != old.WorkbenchKeymap {
 		w.rebuildKeymap()
+		w.recomputeKeymapProfileState()
 	}
 	if s.EditorWordWrap != old.EditorWordWrap {
 		w.wrap = s.EditorWordWrap

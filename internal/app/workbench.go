@@ -124,8 +124,9 @@ type Workbench struct {
 	settingsResave bool
 	settingsWrites []func(string) error
 	// page is the state of the settings page.
-	page       settingsPage
-	defaultApp defaultAppState
+	page           settingsPage
+	defaultApp     defaultAppState
+	keymapProfiles keymapProfilesState
 
 	autoSaveJobs    map[*editor.Buffer]*autoSaveJob
 	autoSaveFocused *editor.Buffer
