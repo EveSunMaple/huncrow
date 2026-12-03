@@ -60,6 +60,12 @@ int main(int argc, char *argv[]) {
 		case <-ctx.Done():
 			t.Fatalf("clangd did not publish diagnostics: %v (status %+v)", ctx.Err(), m.Status())
 		}
+		// The first completion of a cold clangd can also outlast the editor's
+		// deadline on Windows CI; warm it up so the timed request below
+		// measures a ready server.
+		if _, err := m.Completion(ctx, path, call+1); err != nil {
+			t.Fatalf("warm-up completion: %v (status %+v)", err, m.Status())
+		}
 		item := clangdCompletion(t, m, path, call+1, "df")
 		if item.Kind != 3 || strings.ReplaceAll(item.InsertText, "$0", "") != "df()" {
 			t.Errorf("df completion = %+v, want function call df()", item)
