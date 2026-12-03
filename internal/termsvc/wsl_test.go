@@ -41,6 +41,52 @@ func TestShellForDirWSL(t *testing.T) {
 	}
 }
 
+func TestForwardToWSL(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		env  []string
+		keys []string
+		want []string
+	}{
+		{
+			name: "create",
+			env:  []string{`Project=C:\work:a=b`, "COLORTERM=truecolor"},
+			keys: []string{"COLORTERM", "Project", "project"},
+			want: []string{`Project=C:\work:a=b`, "COLORTERM=truecolor", "WSLENV=COLORTERM:Project"},
+		},
+		{
+			name: "preserve existing entries and flags",
+			env:  []string{"OTHER=unchanged", "wslenv=SomePath/p:CUSTOM/u:PATH/l", "TERM_PROGRAM=huncrow"},
+			keys: []string{"somepath", "custom", "TERM_PROGRAM"},
+			want: []string{"OTHER=unchanged", "wslenv=SomePath/p:CUSTOM/u:PATH/l:TERM_PROGRAM", "TERM_PROGRAM=huncrow"},
+		},
+		{
+			name: "fill empty list and skip prohibited keys",
+			env:  []string{"WSLENV=", "OK=value"},
+			keys: []string{"path", "Home", "PwD", "wslenv", "", "bad:key", "bad/key", "bad=key", "bad\x00key", "OK"},
+			want: []string{"WSLENV=OK", "OK=value"},
+		},
+		{
+			name: "nothing to add",
+			env:  []string{"OTHER=unchanged"},
+			keys: []string{"PATH", ""},
+			want: []string{"OTHER=unchanged"},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			backing := append(slices.Clone(tt.env), "SENTINEL=tail")
+			env := backing[:len(tt.env)]
+			keysBefore := slices.Clone(tt.keys)
+			if got := ForwardToWSL(env, tt.keys); !slices.Equal(got, tt.want) {
+				t.Fatalf("ForwardToWSL() = %q, want %q", got, tt.want)
+			}
+			if !slices.Equal(env, tt.env) || backing[len(env)] != "SENTINEL=tail" || !slices.Equal(tt.keys, keysBefore) {
+				t.Fatalf("ForwardToWSL() changed inputs: env backing=%q keys=%q", backing, tt.keys)
+			}
+		})
+	}
+}
+
 type testNotFoundError struct{}
 
 func (testNotFoundError) Error() string { return "not found" }

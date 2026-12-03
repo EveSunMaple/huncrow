@@ -162,7 +162,7 @@ func TestParseEmpty(t *testing.T) {
 
 func TestUsage(t *testing.T) {
 	usage := Usage("huncrow-test")
-	for _, option := range []string{"Usage: huncrow-test", "active window by default", "--goto", "--reuse-window", "--new-window", "--help", "--version"} {
+	for _, option := range []string{"Usage: huncrow-test", "active window by default", "--goto", "--wsl DISTRO", "(Windows only)", "--reuse-window", "--new-window", "--help", "--version"} {
 		if !strings.Contains(usage, option) {
 			t.Errorf("Usage() omits %q", option)
 		}

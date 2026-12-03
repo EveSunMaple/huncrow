@@ -36,9 +36,15 @@ func (r Request) Empty() bool {
 }
 
 // UsageError identifies an invalid command-line argument.
-type UsageError struct{ Arg string }
+type UsageError struct {
+	Arg     string
+	message string
+}
 
 func (e *UsageError) Error() string {
+	if e.message != "" {
+		return e.message
+	}
 	switch e.Arg {
 	case "-g", "--goto":
 		return fmt.Sprintf("%s requires a path", e.Arg)
@@ -64,7 +70,7 @@ File-only requests open in the active window by default, or a new one if none ex
 
 Options:
   -g, --goto PATH[:LINE[:COLUMN]]  Open a file at the given location
-  --wsl DISTRO                     Resolve following Linux paths inside a WSL distribution
+  --wsl DISTRO                     Resolve following Linux paths inside a WSL distribution (Windows only)
   -r, --reuse-window               Reuse an existing window
   -n, --new-window                 Open a new window
   -h, --help                       Show this help
@@ -75,6 +81,10 @@ Options:
 
 // Parse interprets arguments without the program name and resolves paths from wd.
 func Parse(args []string, wd string) (Request, error) {
+	return parse(runtime.GOOS, args, wd)
+}
+
+func parse(goos string, args []string, wd string) (Request, error) {
 	var req Request
 	var targets []Target
 	var wslDistro string
@@ -101,6 +111,9 @@ func Parse(args []string, wd string) (Request, error) {
 			}
 			targets = append(targets, parseLocation(args[i]))
 		case arg == "--wsl":
+			if goos != "windows" {
+				return Request{}, &UsageError{Arg: arg, message: "--wsl is only available on Windows"}
+			}
 			i++
 			if i == len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
 				return Request{}, &UsageError{Arg: arg}

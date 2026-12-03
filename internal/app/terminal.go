@@ -274,6 +274,24 @@ func (e terminalEnvironment) resolve(base []string, project map[string]string) [
 	return blankInherited(termsvc.SessionEnv(base, cwd, e.version, e.user, project), e.inherited, e.goos)
 }
 
+func (e terminalEnvironment) wslKeys(env []string, project map[string]string) []string {
+	wanted := map[string]bool{"TERM_PROGRAM": true, "TERM_PROGRAM_VERSION": true, "COLORTERM": true}
+	for name := range e.user {
+		wanted[strings.ToUpper(name)] = true
+	}
+	for name := range project {
+		wanted[strings.ToUpper(name)] = true
+	}
+	keys := make([]string, 0, len(wanted))
+	for _, entry := range env {
+		name, key := envEntryKey(entry, true)
+		if wanted[key] {
+			keys = append(keys, name)
+		}
+	}
+	return keys
+}
+
 // startTerminal starts s's shell in the background: the shell of the
 // settings, in the login shell's environment.
 func (w *Workbench) startTerminal(s *termSession, check func() error) {
@@ -334,6 +352,9 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 		o.Dir = workDir
 		o.Command = append([]string{shell.Path}, shell.Args...)
 		o.Env = env.resolve(base, workspaceEnv)
+		if strings.HasPrefix(shell.ID, "wsl:") {
+			o.Env = termsvc.ForwardToWSL(o.Env, env.wslKeys(o.Env, workspaceEnv))
+		}
 		term, err := terminal.New(o)
 		var stopPending func() bool
 		if term != nil && len(workspaceEnv) > 0 {

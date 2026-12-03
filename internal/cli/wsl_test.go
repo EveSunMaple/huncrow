@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 )
 
@@ -21,10 +22,33 @@ func TestParseWSLDistro(t *testing.T) {
 	if got, want := targets[2].Path, `C:\Users\eazed\local.txt`; got != want {
 		t.Fatalf("targets[2].Path = %q, want %q", got, want)
 	}
+}
 
-	_, err := Parse([]string{"--wsl"}, t.TempDir())
+func TestParseWindowsWSL(t *testing.T) {
+	wd := t.TempDir()
+	writeCLIFile(t, wd, "main.go")
+	req, err := parse("windows", []string{"--wsl", "Ubuntu", "--goto", "main.go:12:3"}, wd)
+	want := Target{Path: filepath.Join(wd, "main.go"), Line: 12, Column: 3}
+	if err != nil || len(req.Files) != 1 || req.Files[0] != want {
+		t.Fatalf("parse(windows, --wsl Ubuntu --goto main.go:12:3) = %+v, %v, want file %+v", req, err, want)
+	}
+
+	_, err = parse("windows", []string{"--wsl"}, wd)
 	var usage *UsageError
-	if !errors.As(err, &usage) || usage.Arg != "--wsl" {
-		t.Fatalf("Parse(--wsl) error = %v, want UsageError(--wsl)", err)
+	if !errors.As(err, &usage) || usage.Arg != "--wsl" || usage.Error() != "--wsl requires a distribution name" {
+		t.Fatalf("parse(windows, --wsl) error = %v, want UsageError(--wsl requires a distribution name)", err)
+	}
+}
+
+func TestParseWSLOnlyOnWindows(t *testing.T) {
+	wd := t.TempDir()
+	for _, goos := range []string{"darwin", "linux"} {
+		for _, args := range [][]string{{"--wsl", "Ubuntu", "/home/user/project"}, {"--wsl"}} {
+			_, err := parse(goos, args, wd)
+			var usage *UsageError
+			if !errors.As(err, &usage) || usage.Arg != "--wsl" || usage.Error() != "--wsl is only available on Windows" {
+				t.Errorf("parse(%s, %q) error = %v, want UsageError(--wsl is only available on Windows)", goos, args, err)
+			}
+		}
 	}
 }
