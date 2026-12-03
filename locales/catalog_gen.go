@@ -21270,6 +21270,22 @@ func (msgs Messages) GitFileHistory() string {
 	return Catalog.Format(msgs.locale, "gitFileHistory", nil)
 }
 
+// GitHistoryMenu says "Git History"
+// in the language the app shows.
+//
+// Top-level context menu entry that opens the Git commit history for the
+// current file.
+func GitHistoryMenu() string { return In(i18n.Locale()).GitHistoryMenu() }
+
+// GitHistoryMenu says "Git History"
+// in the language of msgs.
+//
+// Top-level context menu entry that opens the Git commit history for the
+// current file.
+func (msgs Messages) GitHistoryMenu() string {
+	return Catalog.Format(msgs.locale, "gitHistoryMenu", nil)
+}
+
 // GitHistoryShowFile says "Show File at This Revision"
 // in the language the app shows.
 //

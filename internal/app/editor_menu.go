@@ -203,7 +203,11 @@ func (w *Workbench) editorContextMenuEntries(t *docTab) []menuEntry {
 		entries = append(entries, menuEntry{Sep: true}, w.aiRefsMenuEntry([]agents.Ref{ref}))
 	}
 
-	return append(entries, menuEntry{Sep: true}, w.editorGitMenu(t))
+	entries = append(entries, menuEntry{Sep: true})
+	if hist, ok := w.gitHistoryEntry(t); ok {
+		entries = append(entries, hist)
+	}
+	return append(entries, w.editorGitMenu(t))
 }
 
 func editorHasNonEmptySelection(st *editor.State) bool {

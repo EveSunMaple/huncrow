@@ -1176,6 +1176,19 @@ func (w *Workbench) tabContextMenuEntries(id int) []menuEntry {
 			},
 		)
 	}
+	if hist, ok := w.gitHistoryEntry(t); ok {
+		open := hist.Do
+		hist.Do = func() {
+			if w.tab(id) == nil {
+				return
+			}
+			w.activate(id, true)
+			if open != nil {
+				open()
+			}
+		}
+		entries = append(entries, menuEntry{Sep: true}, hist)
+	}
 	return entries
 }
 

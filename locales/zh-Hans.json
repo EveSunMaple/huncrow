@@ -1475,6 +1475,7 @@
   "gitBlameShowHash": "显示哈希",
   "gitRevisionTitle": "{name}（{hash}）",
   "gitFileHistory": "显示历史",
+  "gitHistoryMenu": "Git 历史",
   "gitHistoryShowFile": "显示此修订的文件",
   "gitHistoryCompareLocal": "与本地比较",
   "gitHistoryGetRevision": "从此修订获取",

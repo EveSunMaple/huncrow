@@ -1475,6 +1475,7 @@
   "gitBlameShowHash": "顯示雜湊",
   "gitRevisionTitle": "{name}（{hash}）",
   "gitFileHistory": "顯示歷史",
+  "gitHistoryMenu": "Git 歷史",
   "gitHistoryShowFile": "顯示此修訂的檔案",
   "gitHistoryCompareLocal": "與本機比較",
   "gitHistoryGetRevision": "從此修訂取得",

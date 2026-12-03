@@ -5604,6 +5604,8 @@
   "@gitRevisionTitle": {"description": "Git editor and history wording for git revision title.", "placeholders": {"name": {"type": "String"}, "hash": {"type": "String"}}},
   "gitFileHistory": "Show History",
   "@gitFileHistory": {"description": "Git editor and history wording for git file history."},
+  "gitHistoryMenu": "Git History",
+  "@gitHistoryMenu": {"description": "Top-level context menu entry that opens the Git commit history for the current file."},
   "gitHistoryShowFile": "Show File at This Revision",
   "@gitHistoryShowFile": {"description": "Git editor and history wording for git history show file."},
   "gitHistoryCompareLocal": "Compare with Local",

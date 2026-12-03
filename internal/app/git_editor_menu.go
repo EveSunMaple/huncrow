@@ -117,6 +117,18 @@ func (w *Workbench) gitFileMenuItem(id, label string, icon *ui.SVG, reason strin
 		Disabled: reason != "", Note: reason, Do: action}
 }
 
+// gitHistoryEntry returns the top-level Git History context menu entry for t,
+// or false when t has no associated file or shows a historical revision.
+func (w *Workbench) gitHistoryEntry(t *docTab) (menuEntry, bool) {
+	if t == nil || t.revision != nil || t.file() == "" {
+		return menuEntry{}, false
+	}
+	target := w.gitFileTarget(t.file(), false, t)
+	return w.gitFileMenuItem("git.fileHistory", locales.GitHistoryMenu(), icons.Recent, target.reason, func() {
+		w.openFileHistory(target)
+	}), true
+}
+
 func (w *Workbench) editorGitMenu(t *docTab) menuEntry {
 	if t.revision != nil {
 		return menuEntry{Icon: icons.Git, Label: locales.GitMenu(), Sub: []menuEntry{w.annotateEntry(t)}}
