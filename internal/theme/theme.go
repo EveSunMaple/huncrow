@@ -547,6 +547,8 @@ const (
 	SettingsNavWidth         float32 = 184
 	SettingsContentMax       float32 = 720
 	SettingControl           float32 = 240
+	SettingLabelMin          float32 = 180
+	SettingControlMin        float32 = 160
 	SettingsSearchH          float32 = 30
 	SettingsNavItemH         float32 = 28
 	DefaultAppRowHeight      float32 = 26

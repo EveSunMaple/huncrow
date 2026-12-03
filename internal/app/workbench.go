@@ -131,6 +131,7 @@ type Workbench struct {
 	settingsWrites []func(string) error
 	// page is the state of the settings page.
 	page           settingsPage
+	proxySettings  proxySettingsState
 	defaultApp     defaultAppState
 	keymapProfiles keymapProfilesState
 	formatSettings formatSettingsState
@@ -460,6 +461,7 @@ func (w *Workbench) stopWindowCallbacks() {
 		w.stopProxy()
 		w.stopProxy = nil
 	}
+	w.resetProxySettings()
 }
 
 // focusControl requests focus for a control inside rootHandle and tracks its

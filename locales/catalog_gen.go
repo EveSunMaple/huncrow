@@ -31243,3 +31243,715 @@ func TerminalSessionNumbered(name string, n int) string {
 func (msgs Messages) TerminalSessionNumbered(name string, n int) string {
 	return Catalog.Format(msgs.locale, "terminalSessionNumbered", map[string]any{"name": name, "n": n})
 }
+
+// SettingsCatProxy says "Proxy"
+// in the language the app shows.
+//
+// Settings category for the application proxy.
+func SettingsCatProxy() string { return In(i18n.Locale()).SettingsCatProxy() }
+
+// SettingsCatProxy says "Proxy"
+// in the language of msgs.
+//
+// Settings category for the application proxy.
+func (msgs Messages) SettingsCatProxy() string {
+	return Catalog.Format(msgs.locale, "settingsCatProxy", nil)
+}
+
+// SettingsProxyNetwork says "Network"
+// in the language the app shows.
+//
+// Heading of the network preferences section on the Proxy settings page.
+func SettingsProxyNetwork() string { return In(i18n.Locale()).SettingsProxyNetwork() }
+
+// SettingsProxyNetwork says "Network"
+// in the language of msgs.
+//
+// Heading of the network preferences section on the Proxy settings page.
+func (msgs Messages) SettingsProxyNetwork() string {
+	return Catalog.Format(msgs.locale, "settingsProxyNetwork", nil)
+}
+
+// SettingsProxyMode says "Proxy mode"
+// in the language the app shows.
+//
+// Label for the segmented control choosing how Huncrow connects.
+func SettingsProxyMode() string { return In(i18n.Locale()).SettingsProxyMode() }
+
+// SettingsProxyMode says "Proxy mode"
+// in the language of msgs.
+//
+// Label for the segmented control choosing how Huncrow connects.
+func (msgs Messages) SettingsProxyMode() string {
+	return Catalog.Format(msgs.locale, "settingsProxyMode", nil)
+}
+
+// SettingsProxyModeSystem says "Follow system"
+// in the language the app shows.
+//
+// Proxy mode using environment variables and native system settings.
+func SettingsProxyModeSystem() string { return In(i18n.Locale()).SettingsProxyModeSystem() }
+
+// SettingsProxyModeSystem says "Follow system"
+// in the language of msgs.
+//
+// Proxy mode using environment variables and native system settings.
+func (msgs Messages) SettingsProxyModeSystem() string {
+	return Catalog.Format(msgs.locale, "settingsProxyModeSystem", nil)
+}
+
+// SettingsProxyModeDirect says "Direct"
+// in the language the app shows.
+//
+// Proxy mode connecting without an application proxy.
+func SettingsProxyModeDirect() string { return In(i18n.Locale()).SettingsProxyModeDirect() }
+
+// SettingsProxyModeDirect says "Direct"
+// in the language of msgs.
+//
+// Proxy mode connecting without an application proxy.
+func (msgs Messages) SettingsProxyModeDirect() string {
+	return Catalog.Format(msgs.locale, "settingsProxyModeDirect", nil)
+}
+
+// SettingsProxyModeHTTP says "HTTP proxy"
+// in the language the app shows.
+//
+// Proxy mode using a manually configured HTTP proxy.
+func SettingsProxyModeHTTP() string { return In(i18n.Locale()).SettingsProxyModeHTTP() }
+
+// SettingsProxyModeHTTP says "HTTP proxy"
+// in the language of msgs.
+//
+// Proxy mode using a manually configured HTTP proxy.
+func (msgs Messages) SettingsProxyModeHTTP() string {
+	return Catalog.Format(msgs.locale, "settingsProxyModeHTTP", nil)
+}
+
+// SettingsProxyModeSOCKS5 says "SOCKS5 proxy"
+// in the language the app shows.
+//
+// Proxy mode using a manually configured SOCKS5 proxy.
+func SettingsProxyModeSOCKS5() string { return In(i18n.Locale()).SettingsProxyModeSOCKS5() }
+
+// SettingsProxyModeSOCKS5 says "SOCKS5 proxy"
+// in the language of msgs.
+//
+// Proxy mode using a manually configured SOCKS5 proxy.
+func (msgs Messages) SettingsProxyModeSOCKS5() string {
+	return Catalog.Format(msgs.locale, "settingsProxyModeSOCKS5", nil)
+}
+
+// SettingsProxySystemHint says "In-app requests use proxy environment variables first, then your system proxy settings. Tools can use their own proxy…"
+// in the language the app shows.
+//
+// Explains environment precedence and tool-specific configuration in Follow
+// system mode.
+func SettingsProxySystemHint() string { return In(i18n.Locale()).SettingsProxySystemHint() }
+
+// SettingsProxySystemHint says "In-app requests use proxy environment variables first, then your system proxy settings. Tools can use their own proxy…"
+// in the language of msgs.
+//
+// Explains environment precedence and tool-specific configuration in Follow
+// system mode.
+func (msgs Messages) SettingsProxySystemHint() string {
+	return Catalog.Format(msgs.locale, "settingsProxySystemHint", nil)
+}
+
+// SettingsProxyHost says "Server"
+// in the language the app shows.
+//
+// Label for the hostname or IP address of a manual proxy.
+func SettingsProxyHost() string { return In(i18n.Locale()).SettingsProxyHost() }
+
+// SettingsProxyHost says "Server"
+// in the language of msgs.
+//
+// Label for the hostname or IP address of a manual proxy.
+func (msgs Messages) SettingsProxyHost() string {
+	return Catalog.Format(msgs.locale, "settingsProxyHost", nil)
+}
+
+// SettingsProxyPort says "Port"
+// in the language the app shows.
+//
+// Label for the TCP port of a manual proxy.
+func SettingsProxyPort() string { return In(i18n.Locale()).SettingsProxyPort() }
+
+// SettingsProxyPort says "Port"
+// in the language of msgs.
+//
+// Label for the TCP port of a manual proxy.
+func (msgs Messages) SettingsProxyPort() string {
+	return Catalog.Format(msgs.locale, "settingsProxyPort", nil)
+}
+
+// SettingsProxyAuth says "Proxy authentication"
+// in the language the app shows.
+//
+// Toggle that enables username and password fields for a manual proxy.
+func SettingsProxyAuth() string { return In(i18n.Locale()).SettingsProxyAuth() }
+
+// SettingsProxyAuth says "Proxy authentication"
+// in the language of msgs.
+//
+// Toggle that enables username and password fields for a manual proxy.
+func (msgs Messages) SettingsProxyAuth() string {
+	return Catalog.Format(msgs.locale, "settingsProxyAuth", nil)
+}
+
+// SettingsProxyUsername says "Username"
+// in the language the app shows.
+//
+// Label for the account name used by a manual proxy.
+func SettingsProxyUsername() string { return In(i18n.Locale()).SettingsProxyUsername() }
+
+// SettingsProxyUsername says "Username"
+// in the language of msgs.
+//
+// Label for the account name used by a manual proxy.
+func (msgs Messages) SettingsProxyUsername() string {
+	return Catalog.Format(msgs.locale, "settingsProxyUsername", nil)
+}
+
+// SettingsProxyPassword says "Password"
+// in the language the app shows.
+//
+// Label for the masked proxy password field.
+func SettingsProxyPassword() string { return In(i18n.Locale()).SettingsProxyPassword() }
+
+// SettingsProxyPassword says "Password"
+// in the language of msgs.
+//
+// Label for the masked proxy password field.
+func (msgs Messages) SettingsProxyPassword() string {
+	return Catalog.Format(msgs.locale, "settingsProxyPassword", nil)
+}
+
+// SettingsProxyPasswordStored says "Unchanged if left blank"
+// in the language the app shows.
+//
+// Short placeholder indicating the saved proxy password remains unchanged
+// when the field is left blank.
+func SettingsProxyPasswordStored() string { return In(i18n.Locale()).SettingsProxyPasswordStored() }
+
+// SettingsProxyPasswordStored says "Unchanged if left blank"
+// in the language of msgs.
+//
+// Short placeholder indicating the saved proxy password remains unchanged
+// when the field is left blank.
+func (msgs Messages) SettingsProxyPasswordStored() string {
+	return Catalog.Format(msgs.locale, "settingsProxyPasswordStored", nil)
+}
+
+// SettingsProxyNoProxy says "Bypass proxy (NO_PROXY)"
+// in the language the app shows.
+//
+// Label for the list of destinations that connect directly.
+func SettingsProxyNoProxy() string { return In(i18n.Locale()).SettingsProxyNoProxy() }
+
+// SettingsProxyNoProxy says "Bypass proxy (NO_PROXY)"
+// in the language of msgs.
+//
+// Label for the list of destinations that connect directly.
+func (msgs Messages) SettingsProxyNoProxy() string {
+	return Catalog.Format(msgs.locale, "settingsProxyNoProxy", nil)
+}
+
+// SettingsProxyNoProxyHint says "Separate destinations with commas. Loopback addresses always connect directly."
+// in the language the app shows.
+//
+// Explains the bypass list delimiter and loopback behavior.
+func SettingsProxyNoProxyHint() string { return In(i18n.Locale()).SettingsProxyNoProxyHint() }
+
+// SettingsProxyNoProxyHint says "Separate destinations with commas. Loopback addresses always connect directly."
+// in the language of msgs.
+//
+// Explains the bypass list delimiter and loopback behavior.
+func (msgs Messages) SettingsProxyNoProxyHint() string {
+	return Catalog.Format(msgs.locale, "settingsProxyNoProxyHint", nil)
+}
+
+// SettingsProxyApplyToTerminal says "Use proxy in new terminals"
+// in the language the app shows.
+//
+// Toggle applying the saved proxy to newly launched integrated terminals.
+func SettingsProxyApplyToTerminal() string { return In(i18n.Locale()).SettingsProxyApplyToTerminal() }
+
+// SettingsProxyApplyToTerminal says "Use proxy in new terminals"
+// in the language of msgs.
+//
+// Toggle applying the saved proxy to newly launched integrated terminals.
+func (msgs Messages) SettingsProxyApplyToTerminal() string {
+	return Catalog.Format(msgs.locale, "settingsProxyApplyToTerminal", nil)
+}
+
+// SettingsProxyTerminalCredentials says "When this option is enabled, processes in new terminals can read the proxy credentials from their environment."
+// in the language the app shows.
+//
+// Explains credential visibility when the terminal option is enabled for an
+// authenticated proxy.
+func SettingsProxyTerminalCredentials() string {
+	return In(i18n.Locale()).SettingsProxyTerminalCredentials()
+}
+
+// SettingsProxyTerminalCredentials says "When this option is enabled, processes in new terminals can read the proxy credentials from their environment."
+// in the language of msgs.
+//
+// Explains credential visibility when the terminal option is enabled for an
+// authenticated proxy.
+func (msgs Messages) SettingsProxyTerminalCredentials() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTerminalCredentials", nil)
+}
+
+// SettingsProxyTestURL says "Test site"
+// in the language the app shows.
+//
+// Label for the HTTP or HTTPS URL used by the connection test.
+func SettingsProxyTestURL() string { return In(i18n.Locale()).SettingsProxyTestURL() }
+
+// SettingsProxyTestURL says "Test site"
+// in the language of msgs.
+//
+// Label for the HTTP or HTTPS URL used by the connection test.
+func (msgs Messages) SettingsProxyTestURL() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestURL", nil)
+}
+
+// SettingsProxyTestConnection says "Test connection"
+// in the language the app shows.
+//
+// Button testing the route selected by the current proxy draft.
+func SettingsProxyTestConnection() string { return In(i18n.Locale()).SettingsProxyTestConnection() }
+
+// SettingsProxyTestConnection says "Test connection"
+// in the language of msgs.
+//
+// Button testing the route selected by the current proxy draft.
+func (msgs Messages) SettingsProxyTestConnection() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestConnection", nil)
+}
+
+// SettingsProxyTesting says "Testing connection…"
+// in the language the app shows.
+//
+// Status while the connection test is running.
+func SettingsProxyTesting() string { return In(i18n.Locale()).SettingsProxyTesting() }
+
+// SettingsProxyTesting says "Testing connection…"
+// in the language of msgs.
+//
+// Status while the connection test is running.
+func (msgs Messages) SettingsProxyTesting() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTesting", nil)
+}
+
+// SettingsProxyTestSucceeded says "Connection successful ({route}, HTTP {code}, {milliseconds} ms)."
+// in the language the app shows.
+//
+// Successful connection test showing the route, first HTTP status and
+// elapsed milliseconds.
+func SettingsProxyTestSucceeded(route string, code int, milliseconds int) string {
+	return In(i18n.Locale()).SettingsProxyTestSucceeded(route, code, milliseconds)
+}
+
+// SettingsProxyTestSucceeded says "Connection successful ({route}, HTTP {code}, {milliseconds} ms)."
+// in the language of msgs.
+//
+// Successful connection test showing the route, first HTTP status and
+// elapsed milliseconds.
+func (msgs Messages) SettingsProxyTestSucceeded(route string, code int, milliseconds int) string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestSucceeded", map[string]any{"route": route, "code": code, "milliseconds": milliseconds})
+}
+
+// SettingsProxyRouteDirect says "direct connection"
+// in the language the app shows.
+//
+// Route label when the test connects directly.
+func SettingsProxyRouteDirect() string { return In(i18n.Locale()).SettingsProxyRouteDirect() }
+
+// SettingsProxyRouteDirect says "direct connection"
+// in the language of msgs.
+//
+// Route label when the test connects directly.
+func (msgs Messages) SettingsProxyRouteDirect() string {
+	return Catalog.Format(msgs.locale, "settingsProxyRouteDirect", nil)
+}
+
+// SettingsProxyRouteBypass says "proxy bypass"
+// in the language the app shows.
+//
+// Route label when the test connects directly under a bypass rule.
+func SettingsProxyRouteBypass() string { return In(i18n.Locale()).SettingsProxyRouteBypass() }
+
+// SettingsProxyRouteBypass says "proxy bypass"
+// in the language of msgs.
+//
+// Route label when the test connects directly under a bypass rule.
+func (msgs Messages) SettingsProxyRouteBypass() string {
+	return Catalog.Format(msgs.locale, "settingsProxyRouteBypass", nil)
+}
+
+// SettingsProxyRouteSystem says "system proxy"
+// in the language the app shows.
+//
+// Route label when the inherited proxy is used for the test.
+func SettingsProxyRouteSystem() string { return In(i18n.Locale()).SettingsProxyRouteSystem() }
+
+// SettingsProxyRouteSystem says "system proxy"
+// in the language of msgs.
+//
+// Route label when the inherited proxy is used for the test.
+func (msgs Messages) SettingsProxyRouteSystem() string {
+	return Catalog.Format(msgs.locale, "settingsProxyRouteSystem", nil)
+}
+
+// SettingsProxyRouteManual says "manual proxy"
+// in the language the app shows.
+//
+// Route label when the configured HTTP or SOCKS5 proxy is used for the
+// test.
+func SettingsProxyRouteManual() string { return In(i18n.Locale()).SettingsProxyRouteManual() }
+
+// SettingsProxyRouteManual says "manual proxy"
+// in the language of msgs.
+//
+// Route label when the configured HTTP or SOCKS5 proxy is used for the
+// test.
+func (msgs Messages) SettingsProxyRouteManual() string {
+	return Catalog.Format(msgs.locale, "settingsProxyRouteManual", nil)
+}
+
+// SettingsProxyInvalidMode says "Choose a proxy mode."
+// in the language the app shows.
+//
+// Validation message for an unsupported proxy mode.
+func SettingsProxyInvalidMode() string { return In(i18n.Locale()).SettingsProxyInvalidMode() }
+
+// SettingsProxyInvalidMode says "Choose a proxy mode."
+// in the language of msgs.
+//
+// Validation message for an unsupported proxy mode.
+func (msgs Messages) SettingsProxyInvalidMode() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidMode", nil)
+}
+
+// SettingsProxyInvalidHost says "Enter a hostname or IP address."
+// in the language the app shows.
+//
+// Validation message for an empty or invalid manual proxy host.
+func SettingsProxyInvalidHost() string { return In(i18n.Locale()).SettingsProxyInvalidHost() }
+
+// SettingsProxyInvalidHost says "Enter a hostname or IP address."
+// in the language of msgs.
+//
+// Validation message for an empty or invalid manual proxy host.
+func (msgs Messages) SettingsProxyInvalidHost() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidHost", nil)
+}
+
+// SettingsProxyInvalidPort says "Enter a port from 1 to 65535."
+// in the language the app shows.
+//
+// Validation message for an empty, invalid or out-of-range port.
+func SettingsProxyInvalidPort() string { return In(i18n.Locale()).SettingsProxyInvalidPort() }
+
+// SettingsProxyInvalidPort says "Enter a port from 1 to 65535."
+// in the language of msgs.
+//
+// Validation message for an empty, invalid or out-of-range port.
+func (msgs Messages) SettingsProxyInvalidPort() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidPort", nil)
+}
+
+// SettingsProxyInvalidUsername says "Enter a valid proxy username."
+// in the language the app shows.
+//
+// Validation message for a missing or invalid authentication username.
+func SettingsProxyInvalidUsername() string { return In(i18n.Locale()).SettingsProxyInvalidUsername() }
+
+// SettingsProxyInvalidUsername says "Enter a valid proxy username."
+// in the language of msgs.
+//
+// Validation message for a missing or invalid authentication username.
+func (msgs Messages) SettingsProxyInvalidUsername() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidUsername", nil)
+}
+
+// SettingsProxyInvalidPassword says "Enter a valid proxy password."
+// in the language the app shows.
+//
+// Validation message for a missing or invalid authentication password.
+func SettingsProxyInvalidPassword() string { return In(i18n.Locale()).SettingsProxyInvalidPassword() }
+
+// SettingsProxyInvalidPassword says "Enter a valid proxy password."
+// in the language of msgs.
+//
+// Validation message for a missing or invalid authentication password.
+func (msgs Messages) SettingsProxyInvalidPassword() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidPassword", nil)
+}
+
+// SettingsProxyInvalidNoProxy says "Check the destinations in the proxy bypass list."
+// in the language the app shows.
+//
+// Validation message for an invalid bypass rule.
+func SettingsProxyInvalidNoProxy() string { return In(i18n.Locale()).SettingsProxyInvalidNoProxy() }
+
+// SettingsProxyInvalidNoProxy says "Check the destinations in the proxy bypass list."
+// in the language of msgs.
+//
+// Validation message for an invalid bypass rule.
+func (msgs Messages) SettingsProxyInvalidNoProxy() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidNoProxy", nil)
+}
+
+// SettingsProxyInvalidTestURL says "Enter an HTTP or HTTPS URL with a host and optional path."
+// in the language the app shows.
+//
+// Validation message for an invalid test URL, including disallowed
+// credentials, query parameters or fragments.
+func SettingsProxyInvalidTestURL() string { return In(i18n.Locale()).SettingsProxyInvalidTestURL() }
+
+// SettingsProxyInvalidTestURL says "Enter an HTTP or HTTPS URL with a host and optional path."
+// in the language of msgs.
+//
+// Validation message for an invalid test URL, including disallowed
+// credentials, query parameters or fragments.
+func (msgs Messages) SettingsProxyInvalidTestURL() string {
+	return Catalog.Format(msgs.locale, "settingsProxyInvalidTestURL", nil)
+}
+
+// SettingsProxyTestTimeout says "The connection test timed out."
+// in the language the app shows.
+//
+// Status when the connection test reaches its timeout.
+func SettingsProxyTestTimeout() string { return In(i18n.Locale()).SettingsProxyTestTimeout() }
+
+// SettingsProxyTestTimeout says "The connection test timed out."
+// in the language of msgs.
+//
+// Status when the connection test reaches its timeout.
+func (msgs Messages) SettingsProxyTestTimeout() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestTimeout", nil)
+}
+
+// SettingsProxyTestAuthFailed says "The proxy rejected authentication."
+// in the language the app shows.
+//
+// Connection test status when authentication failure can be attributed to
+// the proxy.
+func SettingsProxyTestAuthFailed() string { return In(i18n.Locale()).SettingsProxyTestAuthFailed() }
+
+// SettingsProxyTestAuthFailed says "The proxy rejected authentication."
+// in the language of msgs.
+//
+// Connection test status when authentication failure can be attributed to
+// the proxy.
+func (msgs Messages) SettingsProxyTestAuthFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestAuthFailed", nil)
+}
+
+// SettingsProxyTestHTTPStatus says "The test site returned HTTP {code}."
+// in the language the app shows.
+//
+// Connection test status for an HTTP error from the test site.
+func SettingsProxyTestHTTPStatus(code int) string {
+	return In(i18n.Locale()).SettingsProxyTestHTTPStatus(code)
+}
+
+// SettingsProxyTestHTTPStatus says "The test site returned HTTP {code}."
+// in the language of msgs.
+//
+// Connection test status for an HTTP error from the test site.
+func (msgs Messages) SettingsProxyTestHTTPStatus(code int) string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestHTTPStatus", map[string]any{"code": code})
+}
+
+// SettingsProxyTestDNSFailed says "DNS lookup failed during the test."
+// in the language the app shows.
+//
+// Connection test status for a DNS lookup failure with the queried hostname
+// omitted.
+func SettingsProxyTestDNSFailed() string { return In(i18n.Locale()).SettingsProxyTestDNSFailed() }
+
+// SettingsProxyTestDNSFailed says "DNS lookup failed during the test."
+// in the language of msgs.
+//
+// Connection test status for a DNS lookup failure with the queried hostname
+// omitted.
+func (msgs Messages) SettingsProxyTestDNSFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestDNSFailed", nil)
+}
+
+// SettingsProxyTestTCPFailed says "Couldn’t establish a TCP connection."
+// in the language the app shows.
+//
+// Connection test status for a refused or unreachable TCP connection with
+// the addresses omitted.
+func SettingsProxyTestTCPFailed() string { return In(i18n.Locale()).SettingsProxyTestTCPFailed() }
+
+// SettingsProxyTestTCPFailed says "Couldn’t establish a TCP connection."
+// in the language of msgs.
+//
+// Connection test status for a refused or unreachable TCP connection with
+// the addresses omitted.
+func (msgs Messages) SettingsProxyTestTCPFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestTCPFailed", nil)
+}
+
+// SettingsProxyTestTLSFailed says "The TLS handshake failed."
+// in the language the app shows.
+//
+// Connection test status for a TLS failure with certificate and address
+// details omitted.
+func SettingsProxyTestTLSFailed() string { return In(i18n.Locale()).SettingsProxyTestTLSFailed() }
+
+// SettingsProxyTestTLSFailed says "The TLS handshake failed."
+// in the language of msgs.
+//
+// Connection test status for a TLS failure with certificate and address
+// details omitted.
+func (msgs Messages) SettingsProxyTestTLSFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestTLSFailed", nil)
+}
+
+// SettingsProxyTestFailed says "Couldn’t connect to the test site."
+// in the language the app shows.
+//
+// Connection test status for an unclassified network or proxy handshake
+// failure.
+func SettingsProxyTestFailed() string { return In(i18n.Locale()).SettingsProxyTestFailed() }
+
+// SettingsProxyTestFailed says "Couldn’t connect to the test site."
+// in the language of msgs.
+//
+// Connection test status for an unclassified network or proxy handshake
+// failure.
+func (msgs Messages) SettingsProxyTestFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyTestFailed", nil)
+}
+
+// SettingsProxyCredentialUnavailable says "Couldn’t access the system credential store."
+// in the language the app shows.
+//
+// Status when the system credential store cannot be accessed.
+func SettingsProxyCredentialUnavailable() string {
+	return In(i18n.Locale()).SettingsProxyCredentialUnavailable()
+}
+
+// SettingsProxyCredentialUnavailable says "Couldn’t access the system credential store."
+// in the language of msgs.
+//
+// Status when the system credential store cannot be accessed.
+func (msgs Messages) SettingsProxyCredentialUnavailable() string {
+	return Catalog.Format(msgs.locale, "settingsProxyCredentialUnavailable", nil)
+}
+
+// SettingsProxyCredentialMissing says "The saved proxy password is unavailable. Enter the password again."
+// in the language the app shows.
+//
+// Status when a referenced proxy password is missing from the system
+// credential store.
+func SettingsProxyCredentialMissing() string {
+	return In(i18n.Locale()).SettingsProxyCredentialMissing()
+}
+
+// SettingsProxyCredentialMissing says "The saved proxy password is unavailable. Enter the password again."
+// in the language of msgs.
+//
+// Status when a referenced proxy password is missing from the system
+// credential store.
+func (msgs Messages) SettingsProxyCredentialMissing() string {
+	return Catalog.Format(msgs.locale, "settingsProxyCredentialMissing", nil)
+}
+
+// SettingsProxySave says "Save proxy settings"
+// in the language the app shows.
+//
+// Primary button that saves and applies the current proxy settings.
+func SettingsProxySave() string { return In(i18n.Locale()).SettingsProxySave() }
+
+// SettingsProxySave says "Save proxy settings"
+// in the language of msgs.
+//
+// Primary button that saves and applies the current proxy settings.
+func (msgs Messages) SettingsProxySave() string {
+	return Catalog.Format(msgs.locale, "settingsProxySave", nil)
+}
+
+// SettingsProxySaving says "Saving proxy settings…"
+// in the language the app shows.
+//
+// Status while committing the proxy preferences.
+func SettingsProxySaving() string { return In(i18n.Locale()).SettingsProxySaving() }
+
+// SettingsProxySaving says "Saving proxy settings…"
+// in the language of msgs.
+//
+// Status while committing the proxy preferences.
+func (msgs Messages) SettingsProxySaving() string {
+	return Catalog.Format(msgs.locale, "settingsProxySaving", nil)
+}
+
+// SettingsProxySaved says "Proxy settings saved. Restart running language servers, AI sessions and terminals to use them."
+// in the language the app shows.
+//
+// Confirmation after saving the proxy settings; explains that already
+// running processes keep their old environment.
+func SettingsProxySaved() string { return In(i18n.Locale()).SettingsProxySaved() }
+
+// SettingsProxySaved says "Proxy settings saved. Restart running language servers, AI sessions and terminals to use them."
+// in the language of msgs.
+//
+// Confirmation after saving the proxy settings; explains that already
+// running processes keep their old environment.
+func (msgs Messages) SettingsProxySaved() string {
+	return Catalog.Format(msgs.locale, "settingsProxySaved", nil)
+}
+
+// SettingsProxySaveFailed says "Couldn’t save the proxy settings."
+// in the language the app shows.
+//
+// Status after the proxy settings could not be written.
+func SettingsProxySaveFailed() string { return In(i18n.Locale()).SettingsProxySaveFailed() }
+
+// SettingsProxySaveFailed says "Couldn’t save the proxy settings."
+// in the language of msgs.
+//
+// Status after the proxy settings could not be written.
+func (msgs Messages) SettingsProxySaveFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxySaveFailed", nil)
+}
+
+// SettingsProxySaveConflict says "The proxy settings changed elsewhere. Reopen Settings to use the latest values."
+// in the language the app shows.
+//
+// Status when the proxy draft was based on an older saved revision.
+func SettingsProxySaveConflict() string { return In(i18n.Locale()).SettingsProxySaveConflict() }
+
+// SettingsProxySaveConflict says "The proxy settings changed elsewhere. Reopen Settings to use the latest values."
+// in the language of msgs.
+//
+// Status when the proxy draft was based on an older saved revision.
+func (msgs Messages) SettingsProxySaveConflict() string {
+	return Catalog.Format(msgs.locale, "settingsProxySaveConflict", nil)
+}
+
+// SettingsProxyCredentialCleanupFailed says "The proxy settings were saved, but the previous password couldn’t be removed from the system credential store."
+// in the language the app shows.
+//
+// Warning when saving succeeds but cleanup of the previous credential
+// fails.
+func SettingsProxyCredentialCleanupFailed() string {
+	return In(i18n.Locale()).SettingsProxyCredentialCleanupFailed()
+}
+
+// SettingsProxyCredentialCleanupFailed says "The proxy settings were saved, but the previous password couldn’t be removed from the system credential store."
+// in the language of msgs.
+//
+// Warning when saving succeeds but cleanup of the previous credential
+// fails.
+func (msgs Messages) SettingsProxyCredentialCleanupFailed() string {
+	return Catalog.Format(msgs.locale, "settingsProxyCredentialCleanupFailed", nil)
+}

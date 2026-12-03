@@ -42,6 +42,7 @@ const (
 	catSearch
 	catGit
 	catTerminal
+	catProxy
 	catLSP
 	catAI
 	catKeys
@@ -56,8 +57,7 @@ func categoryOf(key string) settingsCategory {
 	case "workbench.keymap":
 		return catKeys
 	case "network.proxy":
-		// The proxy needs its own form before it can appear in the settings page.
-		return catCount
+		return catProxy
 	}
 	switch strings.SplitN(key, ".", 2)[0] {
 	case "editor":
@@ -92,6 +92,8 @@ func categoryName(cat settingsCategory) string {
 		return locales.SettingsCatGit()
 	case catTerminal:
 		return locales.SettingsCatTerminal()
+	case catProxy:
+		return locales.SettingsCatProxy()
 	case catLSP:
 		return locales.SettingsCatLSP()
 	case catAI:
@@ -488,6 +490,10 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 				w.keymapProfilesSection(c.Key("keymap-profiles"), p)
 				continue
 			}
+			if k.Key == "network.proxy" {
+				w.proxySettingsSection(c.Key("network-proxy"), p)
+				continue
+			}
 			w.settingItem(c.Key(k.Key), p, k)
 			if k.Key == "workbench.locale" {
 				w.languagePacksSection(c.Key("language-packs"), p)
@@ -511,6 +517,8 @@ func (w *Workbench) settingMatches(key string, matches func(...string) bool) boo
 		return w.keymapProfilesMatch(matches)
 	case "workbench.locale":
 		return matches(locales.LangPacksTitle())
+	case "network.proxy":
+		return proxySettingsMatch(matches)
 	case "lsp.servers":
 		return lspServersMatch(w.set.LSPServers, matches)
 	case "format.formatters":

@@ -691,9 +691,13 @@ func (w *Workbench) dropTabs(ids []int) {
 			}
 		}
 	}
+	closedSettings := false
 	for _, t := range w.tabs {
 		if !closing[t.id] {
 			continue
+		}
+		if t.kind == kindSettings {
+			closedSettings = true
 		}
 		releaseMedia(t)
 		w.cancelTabStructure(t)
@@ -705,6 +709,9 @@ func (w *Workbench) dropTabs(ids []int) {
 		}
 	}
 	w.tabs = slices.DeleteFunc(w.tabs, func(t *docTab) bool { return closing[t.id] })
+	if closedSettings && !slices.ContainsFunc(w.tabs, func(t *docTab) bool { return t.kind == kindSettings }) {
+		w.resetProxySettings()
+	}
 	for gi := range 2 {
 		if prevActive[gi] != 0 && w.tab(prevActive[gi]) != nil && w.tab(prevActive[gi]).group == gi {
 			w.groupActive[gi] = prevActive[gi]

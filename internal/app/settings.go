@@ -275,12 +275,7 @@ func (w *Workbench) watchProxy() {
 	}
 	w.stopProxy = w.opts.Proxy.OnChange(func(snapshot netproxy.Snapshot) {
 		w.updateLive(func() {
-			if snapshot.Revision <= w.proxyRevision {
-				return
-			}
-			w.proxyRevision = snapshot.Revision
-			w.set.Proxy, w.applied.Proxy = snapshot.Config, snapshot.Config
-			w.applied.Proxy.NoProxy = slices.Clone(snapshot.Config.NoProxy)
+			w.onProxySnapshot(snapshot)
 		})
 	})
 }
