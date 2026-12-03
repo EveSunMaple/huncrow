@@ -103,38 +103,42 @@ func TestLanguageForArkTS(t *testing.T) {
 	}
 }
 
-func TestAllLanguagesIncludesArkTS(t *testing.T) {
+func TestAllLanguagesIncludesArkTSAndAstro(t *testing.T) {
 	base := editor.Languages()
 	all := allLanguages()
-	if len(all) != len(base)+1 {
-		t.Fatalf("len(allLanguages()) = %d, want %d", len(all), len(base)+1)
+	if len(all) != len(base)+2 {
+		t.Fatalf("len(allLanguages()) = %d, want %d", len(all), len(base)+2)
 	}
 
-	arkCount := 0
-	var arkPtr *editor.Language
-	for _, l := range all {
-		if l != nil && l.Name == "ArkTS" {
-			arkCount++
-			arkPtr = l
+	for _, want := range []struct{ name, path string }{{"ArkTS", "a.ets"}, {"Astro", "a.astro"}} {
+		count := 0
+		var ptr *editor.Language
+		for _, l := range all {
+			if l != nil && l.Name == want.name {
+				count++
+				ptr = l
+			}
 		}
-	}
-	if arkCount != 1 {
-		t.Fatalf("ArkTS count in allLanguages() = %d, want 1", arkCount)
-	}
-	if arkPtr != languageFor("a.ets") {
-		t.Errorf("ArkTS pointer in allLanguages() = %p, want %p", arkPtr, languageFor("a.ets"))
+		if count != 1 {
+			t.Fatalf("%s count in allLanguages() = %d, want 1", want.name, count)
+		}
+		if ptr != languageFor(want.path) {
+			t.Errorf("%s pointer in allLanguages() = %p, want %p", want.name, ptr, languageFor(want.path))
+		}
 	}
 
 	// Mutating the slice returned by allLanguages() must not corrupt future calls.
 	all[0] = nil
 	fresh := allLanguages()
-	if fresh[0] == nil || len(fresh) != len(base)+1 {
+	if fresh[0] == nil || len(fresh) != len(base)+2 {
 		t.Fatal("mutating allLanguages() result affected subsequent calls")
 	}
 
 	sorted := sortedLanguages()
-	if !slices.ContainsFunc(sorted, func(l *editor.Language) bool { return l != nil && l.Name == "ArkTS" }) {
-		t.Fatal("sortedLanguages() missing ArkTS")
+	for _, name := range []string{"ArkTS", "Astro"} {
+		if !slices.ContainsFunc(sorted, func(l *editor.Language) bool { return l != nil && l.Name == name }) {
+			t.Fatalf("sortedLanguages() missing %s", name)
+		}
 	}
 
 	w := New(Options{})
@@ -165,7 +169,7 @@ func TestAllLanguagesIncludesArkTS(t *testing.T) {
 		t.Fatal("statusLanguageMenuEntries missing clickable ArkTS entry")
 	}
 	plainEntries[pIdx].Do()
-	if got := plainTab.st.Buffer.Language(); got != arkPtr {
+	if got := plainTab.st.Buffer.Language(); got != languageFor("a.ets") {
 		t.Errorf("after choosing ArkTS, buffer language = %v, want ArkTS", got)
 	}
 }
