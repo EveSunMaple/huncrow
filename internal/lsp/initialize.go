@@ -43,10 +43,6 @@ func (info serverInfo) displayVersion() string {
 	return version
 }
 
-func initializeParams(root string, options json.RawMessage) (map[string]any, error) {
-	return initializeParamsFor("", root, options)
-}
-
 // initializeParamsFor builds the initialize request for a server running in
 // wslDistro, or on the host when wslDistro is empty. ${workspaceFolder} in
 // options expands to root as the server sees it: its Linux path in WSL.

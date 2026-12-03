@@ -86,7 +86,7 @@ func (m *Manager) Open(path, lang string, version int, text string) {
 			continue
 		}
 		doc.server = s
-		if s.run == nil && s.status.State == Stopped {
+		if s.run == nil && (s.status.State == Stopped || s.status.State == Missing) {
 			s.path = path
 			m.startLocked(s)
 		} else {

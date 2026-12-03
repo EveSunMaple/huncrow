@@ -56,7 +56,9 @@ func TestMain(m *testing.M) {
 				time.Sleep(time.Hour)
 			}
 		}
-		if err == nil {
+		if err == nil && config.ProbeMode == "wsl-lookup" {
+			err = runFakeWSLLookup()
+		} else if err == nil {
 			err = runFakeServer(config)
 		}
 		if err != nil {
@@ -66,6 +68,21 @@ func TestMain(m *testing.M) {
 		return
 	}
 	os.Exit(m.Run())
+}
+
+func copyTestExecutable(t *testing.T, path string) {
+	t.Helper()
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0700); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func runFakeServer(config fakeConfig) error {

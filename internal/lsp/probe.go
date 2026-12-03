@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"time"
 )
@@ -62,8 +62,13 @@ func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res
 	if env == nil {
 		env = os.Environ()
 	}
+	var rootErr error
+	if root != "" {
+		root, rootErr = filepath.Abs(root)
+	}
+	host := serverRuntimeFor(runtime.GOOS, root, env)
 	env = serverEnv(env, spec.Env)
-	executable, err := lookCommand(env, spec.Command)
+	executable, err := host.lookCommand(ctx, env, spec.Command)
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeNotFound, err)
 	}
@@ -77,31 +82,28 @@ func Probe(ctx context.Context, env []string, spec ServerSpec, root string) (res
 			return ProbeResult{}, probeError(ProbeStartFailed, err)
 		}
 	}
+	if rootErr != nil {
+		return ProbeResult{}, probeError(ProbeStartFailed, rootErr)
+	}
 	if root == "" {
 		root, err = os.MkdirTemp("", "huncrow-lsp-probe-")
-		if err == nil {
-			defer func() {
-				if removeErr := os.RemoveAll(root); removeErr != nil {
-					err = errors.Join(err, fmt.Errorf("remove probe workspace: %w", removeErr))
-				}
-			}()
+		if err != nil {
+			return ProbeResult{}, probeError(ProbeStartFailed, err)
 		}
-	} else {
-		root, err = filepath.Abs(root)
-	}
-	if err != nil {
-		return ProbeResult{}, probeError(ProbeStartFailed, err)
+		defer func() {
+			if removeErr := os.RemoveAll(root); removeErr != nil {
+				err = errors.Join(err, fmt.Errorf("remove probe workspace: %w", removeErr))
+			}
+		}()
 	}
 	if err := ctx.Err(); err != nil {
 		return ProbeResult{}, probeError(ProbeTimeout, err)
 	}
-	cmd := exec.Command(executable, spec.Command[1:]...)
-	cmd.Dir, cmd.Env = root, env
-	p, err := startProcess(cmd, nil)
+	params, err := initializeParamsFor(host.wslDistro, root, spec.InitOptions)
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeStartFailed, err)
 	}
-	params, err := initializeParams(root, spec.InitOptions)
+	p, err := startProcess(host.command(root, executable, env, spec), nil)
 	if err != nil {
 		return ProbeResult{}, probeError(ProbeStartFailed, err)
 	}

@@ -53,6 +53,12 @@ func TestManagerStartupCrashDoesNotRetry(t *testing.T) {
 			t.Fatal(ctx.Err())
 		}
 	}
+	m.workers.Wait()
+	m.Open(filepath.Join(root, "second.go"), "go", 1, "b")
+	m.workers.Wait()
+	if status := m.Status()[0]; status.State != Crashed || status.Restarts != 0 {
+		t.Fatalf("status after another open = %+v, want Crashed without retries", status)
+	}
 	if boots := matchingEvents(t, transcript, "start"); len(boots) != 1 {
 		t.Fatalf("boot count = %d, want 1", len(boots))
 	}
@@ -182,25 +188,28 @@ func TestManagerMissingDoesNotRetry(t *testing.T) {
 	t.Cleanup(func() { _ = m.Shutdown(context.Background()) })
 	changes := make(chan State, 16)
 	m.OnStatus(func(status []ServerStatus) { changes <- status[0].State })
-	m.Open(filepath.Join(root, "file.go"), "go", 1, "a")
-	waitFor(t, 5*time.Second, "Missing state", func() bool { return m.Status()[0].State == Missing })
-	status := m.Status()[0]
-	if status.Restarts != 0 || status.Err == "" || status.InstallHint != "install the fake" {
-		t.Fatalf("missing server status = %+v", status)
-	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	for _, want := range []State{Starting, Missing} {
-		select {
-		case got := <-changes:
-			if got != want {
-				t.Errorf("callback state = %v, want %v", got, want)
+	for _, filename := range []string{"file.go", "second.go"} {
+		m.Open(filepath.Join(root, filename), "go", 1, "a")
+		for _, want := range []State{Starting, Missing} {
+			select {
+			case got := <-changes:
+				if got != want {
+					t.Fatalf("callback state for %s = %v, want %v", filename, got, want)
+				}
+			case <-ctx.Done():
+				t.Fatalf("missing server status callback for %s: want %v", filename, want)
 			}
-		case <-ctx.Done():
-			t.Fatal("missing server status callback")
+		}
+		m.mu.Lock()
+		s := m.servers[0]
+		status, run := s.status, s.run
+		m.mu.Unlock()
+		if status.State != Missing || status.Restarts != 0 || status.Err == "" || status.InstallHint != "install the fake" || run != nil {
+			t.Fatalf("server after opening %s: status = %+v, active run = %v", filename, status, run != nil)
 		}
 	}
-	m.Open(filepath.Join(root, "second.go"), "go", 1, "b")
 	select {
 	case extra := <-changes:
 		t.Errorf("unexpected automatic restart, callback state %v", extra)
