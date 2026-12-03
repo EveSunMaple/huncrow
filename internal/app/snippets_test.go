@@ -772,12 +772,18 @@ func (f *fakeAppWatcher) emitErr(err error) {
 	f.errs <- err
 }
 
-func (f *fakeAppWatcher) waitClosed(t *testing.T) {
+func (f *fakeAppWatcher) waitClosed(t *testing.T, updates <-chan func()) {
 	t.Helper()
-	select {
-	case <-f.closed:
-	case <-time.After(5 * time.Second):
-		t.Fatalf("timed out waiting for fake watcher %q to close", f.dir)
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case <-f.closed:
+			return
+		case fn := <-updates:
+			fn()
+		case <-deadline:
+			t.Fatalf("timed out waiting for fake watcher %q to close", f.dir)
+		}
 	}
 }
 
@@ -1003,7 +1009,7 @@ func TestSnippetDualNonRecursiveUserDataWatchAndReadyReload(t *testing.T) {
 	}
 	rootWatch.send(workspace.WatchEvent{Op: workspace.Removed, Path: "snippets", IsDir: true})
 	waitUntil(t, updates, func() bool { return !hasSnippetPrefix(w.snippetLibrary(), "go", "racewin", false) }, "clearing user snippets after dir removal")
-	snipWatch.waitClosed(t)
+	snipWatch.waitClosed(t, updates)
 
 	// Create the directory on disk (matching OS behavior when Created fires), then gate the
 	// new sub-watch so py.json is written before sub-watch finishes registering.
