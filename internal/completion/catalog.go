@@ -31,6 +31,11 @@ func Keywords(lang string) []string {
 	return slices.Clone(keywordsByLanguage[baseLanguage(lang)])
 }
 
+// IsKeyword reports whether word is an exact entry in lang's keyword catalog.
+func IsKeyword(lang, word string) bool {
+	return slices.Contains(keywordsByLanguage[baseLanguage(lang)], word)
+}
+
 // Snippets returns the built-in templates for lang.
 func Snippets(lang string) []Snippet {
 	return slices.Clone(snippetsByLanguage[baseLanguage(lang)])

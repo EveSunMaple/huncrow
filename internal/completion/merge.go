@@ -32,7 +32,7 @@ func Merge(prefix string, lsp, builtin []Item, n int) []Item {
 	byLabel := make(map[string]int, capacity)
 	matches := make([]rankedItem, 0, capacity)
 	add := func(item Item) {
-		quality := matchQuality(item.Label, prefix)
+		quality := matchQuality(cmp.Or(item.FilterText, item.Label), prefix)
 		if quality == 0 {
 			return
 		}

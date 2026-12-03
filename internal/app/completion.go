@@ -38,6 +38,10 @@ type completionMeta struct {
 	source completion.Source
 }
 
+type completionIdentity struct {
+	label, filterText string
+}
+
 // shouldTriggerCompletion reports whether an automatic (non-explicit)
 // completion request at offset with prefix should be dispatched.
 // Typing identifier characters triggers normally; empty prefix only triggers
@@ -152,7 +156,7 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 			usedLSP = true
 		}
 
-		start, edItems, meta := mergeCompletions(text, req, lspRaw, builtin, completionLimit)
+		start, edItems, meta := mergeCompletions(lang, text, req, lspRaw, builtin, completionLimit)
 
 		w.update(func() {
 			if lspGen != w.lsp.gen || !w.hasTab(t) || t.st == nil || t.comp.gen != gen {
@@ -196,7 +200,7 @@ func buildBuiltinCompletions(lang, prefix string, words *completion.Words, wordD
 // mergeCompletions merges LSP items with built-in completions, maps LSP Replace
 // ranges onto a single editor replacement start offset, parses snippets, and
 // returns metadata for custom kind icons.
-func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.CompletionItem, builtin []completion.Item, limit int) (int, []editor.Completion, map[string]completionMeta) {
+func mergeCompletions(lang, text string, req editor.CompletionRequest, lspRaw []lsp.CompletionItem, builtin []completion.Item, limit int) (int, []editor.Completion, map[string]completionMeta) {
 	wordStart := max(0, req.Offset-len(req.Prefix))
 	if wordStart > len(text) {
 		wordStart = len(text)
@@ -204,10 +208,11 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 	caret := max(wordStart, min(req.Offset, len(text)))
 
 	lspItems := make([]completion.Item, 0, len(lspRaw))
-	rawByLabel := make(map[string]lsp.CompletionItem, len(lspRaw))
+	rawByIdentity := make(map[completionIdentity]lsp.CompletionItem, len(lspRaw))
 	for _, item := range lspRaw {
-		if _, exists := rawByLabel[item.Label]; !exists {
-			rawByLabel[item.Label] = item
+		key := completionIdentity{item.Label, item.FilterText}
+		if _, exists := rawByIdentity[key]; !exists {
+			rawByIdentity[key] = item
 		}
 		insert := item.InsertText
 		if insert == "" {
@@ -215,6 +220,7 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 		}
 		lspItems = append(lspItems, completion.Item{
 			Label:         item.Label,
+			FilterText:    item.FilterText,
 			Detail:        item.Detail,
 			Documentation: item.Documentation,
 			Kind:          completion.Kind(item.Kind),
@@ -233,7 +239,7 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 	// Determine whether LSP items share a narrower/wider Replace.Start that
 	// cannot be normalized back to wordStart.
 	start := wordStart
-	if common, ok := commonLSPReplaceStart(merged, rawByLabel, text, wordStart, caret); ok {
+	if common, ok := commonLSPReplaceStart(merged, rawByIdentity, text, wordStart, caret); ok {
 		start = common
 	}
 
@@ -244,13 +250,16 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 		if insert == "" {
 			insert = it.Label
 		}
-		filterText := ""
 		if it.Source == completion.FromLSP {
-			if raw, ok := rawByLabel[it.Label]; ok {
-				filterText = raw.FilterText
-				if raw.Replace != nil {
-					insert = normalizeReplaceInsert(text, start, caret, *raw.Replace, insert, it.Snippet)
-				}
+			raw := rawByIdentity[completionIdentity{it.Label, it.FilterText}]
+			if raw.Replace != nil {
+				insert = normalizeReplaceInsert(text, start, caret, *raw.Replace, insert, it.Snippet)
+			}
+			// clangd can send an empty call without a tab stop.
+			if call, empty := strings.CutSuffix(insert, "()"); empty && it.Snippet &&
+				(lang == "c" || lang == "cpp") && (it.Kind == completion.KindFunction || it.Kind == completion.KindMethod) &&
+				!strings.ContainsRune(call, '$') {
+				insert = call + "($0)"
 			}
 		} else if start < wordStart {
 			// When the replacement start was pulled earlier than wordStart,
@@ -269,7 +278,7 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 			Kind:          mapEditorCompletionKind(it.Kind),
 			Insert:        insert,
 			Documentation: it.Documentation,
-			FilterText:    filterText,
+			FilterText:    it.FilterText,
 		}
 		if it.Snippet {
 			if snip, err := editor.ParseSnippet(insert); err == nil {
@@ -288,14 +297,14 @@ func mergeCompletions(text string, req editor.CompletionRequest, lspRaw []lsp.Co
 
 // commonLSPReplaceStart checks if LSP items require a replacement start before
 // wordStart that cannot be normalized by stripping a shared prefix.
-func commonLSPReplaceStart(merged []completion.Item, rawByLabel map[string]lsp.CompletionItem, text string, wordStart, caret int) (int, bool) {
+func commonLSPReplaceStart(merged []completion.Item, rawByIdentity map[completionIdentity]lsp.CompletionItem, text string, wordStart, caret int) (int, bool) {
 	chosen := -1
 	for _, it := range merged {
 		if it.Source != completion.FromLSP {
 			continue
 		}
-		raw, ok := rawByLabel[it.Label]
-		if !ok || raw.Replace == nil {
+		raw := rawByIdentity[completionIdentity{it.Label, it.FilterText}]
+		if raw.Replace == nil {
 			continue
 		}
 		r := *raw.Replace

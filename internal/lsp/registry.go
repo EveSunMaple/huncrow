@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -69,11 +70,24 @@ var builtinSpecs = [...]ServerSpec{
 	},
 	{
 		Name: "clangd", Languages: []string{"c", "cpp"}, Command: []string{"clangd"},
-		RootMarkers: []string{"compile_commands.json", ".clangd"}, InstallHint: "brew install llvm", Builtin: true,
+		RootMarkers: []string{"compile_commands.json", ".clangd"}, InstallHint: clangdInstallHint(runtime.GOOS), Builtin: true,
 		FileTypes: map[string]string{
 			".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hpp": "cpp", ".hh": "cpp",
 		},
 	},
+}
+
+func clangdInstallHint(goos string) string {
+	switch goos {
+	case "darwin":
+		return "brew install llvm"
+	case "linux":
+		return "sudo apt install clangd"
+	case "windows":
+		return "winget install LLVM.LLVM"
+	default:
+		return ""
+	}
 }
 
 func (s ServerSpec) clone() ServerSpec {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -18,8 +19,11 @@ func TestBuiltinRegistry(t *testing.T) {
 	wantCommands := [][]string{{"gopls"}, {"typescript-language-server", "--stdio"}, {"pyright-langserver", "--stdio"}, {"rust-analyzer"}, {"clangd"}}
 	wantMarkers := [][]string{{"go.mod"}, {"package.json", "tsconfig.json"}, {"pyproject.toml", "setup.py"}, {"Cargo.toml"}, {"compile_commands.json", ".clangd"}}
 	for i, s := range specs {
-		if !slices.Equal(s.Command, wantCommands[i]) || !slices.Equal(s.RootMarkers, wantMarkers[i]) || s.InstallHint == "" || !s.Builtin || s.Overridden || s.Source != SourcePath {
+		if !slices.Equal(s.Command, wantCommands[i]) || !slices.Equal(s.RootMarkers, wantMarkers[i]) || !s.Builtin || s.Overridden || s.Source != SourcePath {
 			t.Errorf("incomplete specification for %q: %+v", s.Name, s)
+		}
+		if s.Name != "clangd" && s.InstallHint == "" {
+			t.Errorf("missing install hint for %q", s.Name)
 		}
 	}
 	if hint := specs[1].InstallHint; hint != "npm install -g typescript@6 typescript-language-server" {
@@ -29,6 +33,35 @@ func TestBuiltinRegistry(t *testing.T) {
 	specs[0].FileTypes[".go"] = "modified"
 	if current := Builtin()[0]; current.Languages[0] != "go" || current.FileTypes[".go"] != "go" {
 		t.Fatal("Builtin shares mutable storage")
+	}
+}
+
+func TestBuiltinClangdInstallHint(t *testing.T) {
+	wantHints := map[string]string{
+		"darwin":  "brew install llvm",
+		"linux":   "sudo apt install clangd",
+		"windows": "winget install LLVM.LLVM",
+		"freebsd": "",
+	}
+	for _, goos := range slices.Sorted(maps.Keys(wantHints)) {
+		t.Run(goos, func(t *testing.T) {
+			if got, want := clangdInstallHint(goos), wantHints[goos]; got != want {
+				t.Errorf("clangd install hint = %q, want %q", got, want)
+			}
+		})
+	}
+	want := wantHints[runtime.GOOS]
+	specs := Builtin()
+	i := slices.IndexFunc(specs, func(s ServerSpec) bool { return s.Name == "clangd" })
+	if i < 0 || specs[i].InstallHint != want {
+		t.Fatalf("Builtin clangd install hint must be %q on %s", want, runtime.GOOS)
+	}
+	m := NewManager(t.TempDir(), nil, nil)
+	cleanupManager(t, m)
+	statuses := m.Status()
+	i = slices.IndexFunc(statuses, func(s ServerStatus) bool { return s.Name == "clangd" })
+	if i < 0 || statuses[i].InstallHint != want {
+		t.Errorf("default Manager clangd install hint must be %q on %s", want, runtime.GOOS)
 	}
 }
 

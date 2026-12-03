@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/Licoy/huncrow/internal/completion"
 	"github.com/Licoy/huncrow/internal/document"
 	"github.com/Licoy/huncrow/internal/fileicons"
 	"github.com/Licoy/huncrow/internal/fsutil"
@@ -236,7 +237,7 @@ func (w *Workbench) lspStatusForTab(t *docTab) (lsp.ServerStatus, bool) {
 	return selectLSPStatusForLang(w.lsp.statuses, w.lspLanguageForPath(t.path))
 }
 
-// goToDefinition requests definition locations at offset in t from lsp.Manager.
+// goToDefinition requests definition locations at offset in t.
 func (w *Workbench) goToDefinition(t *docTab, offset int) {
 	if !lspEligible(t) {
 		return
@@ -245,18 +246,14 @@ func (w *Workbench) goToDefinition(t *docTab, offset int) {
 	w.cancelDefinition()
 	w.lsp.defPicker.open = false
 
-	now := time.Now()
-	cursor := t.st.Cursor()
-	bufVer := t.st.Buffer.Version()
-
-	if w.lsp.mgr == nil || !t.lspOpen {
-		w.lsp.def.showNoServer(now, t, offset, cursor, bufVer)
+	if !w.canRequestDefinition(t) {
+		w.goToSameFileDefinition(t, offset)
 		return
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), definitionTimeout)
 	w.lsp.defCancel = cancel
-	gen := w.lsp.def.begin(now, t, offset, cursor, bufVer)
+	gen := w.lsp.def.begin(time.Now(), t, offset, t.st.Cursor(), t.st.Buffer.Version())
 	lspGen := w.lsp.gen
 	mgr := w.lsp.mgr
 	path := t.path
@@ -327,6 +324,49 @@ func (w *Workbench) goToDefinition(t *docTab, offset int) {
 	}()
 }
 
+func (w *Workbench) canRequestDefinition(t *docTab) bool {
+	if w.lsp.mgr == nil || !t.lspOpen {
+		return false
+	}
+	// lspOpen means the document is tracked, including when its server is missing.
+	status, ok := selectLSPStatusForLang(w.lsp.mgr.Status(), t.lspLang)
+	return ok && (status.State == lsp.Starting || status.State == lsp.Ready)
+}
+
+func (w *Workbench) goToSameFileDefinition(t *docTab, offset int) {
+	st := t.st
+	snap := st.Buffer.Snapshot()
+	cursor, path := st.Cursor(), t.path
+	gen := w.lsp.def.gen
+	lang := completionLanguageForPath(path, w.lspLanguageForPath(path))
+	ctx, cancel := context.WithCancel(context.Background())
+	w.lsp.defCancel = cancel
+	go func() {
+		defer cancel()
+		start, end, ok := sameFileDefinition(snap.String(), offset, func(word string) bool {
+			return completion.IsKeyword(lang, word)
+		})
+		if ctx.Err() != nil {
+			return
+		}
+		w.updateLive(func() {
+			if gen != w.lsp.def.gen {
+				return
+			}
+			w.lsp.defCancel = nil
+			if w.activeTab() != t || t.path != path || t.st != st || st.Buffer.Version() != snap.Version() || st.Cursor() != cursor {
+				return
+			}
+			if !ok {
+				w.lsp.def.showNoServer(time.Now(), t, offset, cursor, snap.Version())
+				return
+			}
+			w.nav.Visit(w.place())
+			applyByteRange(st, lsp.Range{Start: start, End: end})
+		})
+	}()
+}
+
 // syncDefinitionFeedback cancels or clears definition feedback when the active
 // tab, buffer version, or cursor changes, advances pending/expiry timers,
 // shows the feedback as the editor's hover card at the symbol, and schedules
@@ -372,8 +412,15 @@ func (w *Workbench) syncDefinitionFeedback(c *ui.Context) {
 // identRange returns the byte range of the identifier around col in line, or
 // col..col when there is none.
 func identRange(line string, col int) (start, end int) {
+	return identRangeMatching(line, col, func(r rune) bool { return r == '$' || definitionIdent(r) })
+}
+
+func definitionIdent(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+func identRangeMatching(line string, col int, isIdent func(rune) bool) (start, end int) {
 	col = max(0, min(col, len(line)))
-	isIdent := func(r rune) bool { return r == '_' || r == '$' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 	start, end = col, col
 	for start > 0 {
 		r, n := utf8.DecodeLastRuneInString(line[:start])
@@ -390,6 +437,174 @@ func identRange(line string, col int) (start, end int) {
 		end += n
 	}
 	return start, end
+}
+
+// sameFileDefinition prefers declaration-shaped occurrences and otherwise
+// uses the first whole-word match in code. Offsets are UTF-8 byte offsets.
+func sameFileDefinition(text string, offset int, keywords func(string) bool) (start, end int, ok bool) {
+	if offset < 0 || offset > len(text) {
+		return 0, 0, false
+	}
+	for offset > 0 && offset < len(text) && !utf8.RuneStart(text[offset]) {
+		offset--
+	}
+	current, wordEnd := identRangeMatching(text, offset, definitionIdent)
+	word := text[current:wordEnd]
+	if word == "" || (keywords != nil && keywords(word)) {
+		return 0, 0, false
+	}
+	code := maskDefinitionNonCode(text)
+	if code[current:wordEnd] != word {
+		return 0, 0, false
+	}
+	found := firstDefinitionMatch(code, word, keywords)
+	if found < 0 || found == current {
+		return 0, 0, false
+	}
+	return found, found + len(word), true
+}
+
+func firstDefinitionMatch(code, word string, keywords func(string) bool) int {
+	first, lineStart := -1, 0
+	for rawLine := range strings.Lines(code) {
+		line := strings.TrimRightFunc(rawLine, unicode.IsSpace)
+		for i := 0; i < len(line); {
+			index := strings.Index(line[i:], word)
+			if index < 0 {
+				break
+			}
+			start := i + index
+			i = start + len(word)
+			before, _ := utf8.DecodeLastRuneInString(line[:start])
+			after, _ := utf8.DecodeRuneInString(line[i:])
+			if definitionIdent(before) || definitionIdent(after) {
+				continue
+			}
+			if first < 0 {
+				first = lineStart + start
+			}
+			if looksLikeDefinition(line, start, i, keywords) {
+				return lineStart + start
+			}
+		}
+		lineStart += len(rawLine)
+	}
+	return first
+}
+
+// ponytail: declaration shapes only. Use LSP for scope and type resolution.
+func looksLikeDefinition(line string, start, end int, keywords func(string) bool) bool {
+	after := strings.TrimLeftFunc(line[end:], unicode.IsSpace)
+	if after == "" {
+		return false
+	}
+	switch after[0] {
+	case '(':
+		if strings.HasSuffix(line, ";") {
+			return false
+		}
+	case '=', ';', ',', '[', ')':
+	default:
+		return false
+	}
+	return hasDefinitionType(line[:start], keywords)
+}
+
+func hasDefinitionType(before string, keywords func(string) bool) bool {
+	before = strings.TrimRightFunc(before, unicode.IsSpace)
+	for strings.HasSuffix(before, "::") {
+		qualifier := strings.TrimRightFunc(strings.TrimSuffix(before, "::"), unicode.IsSpace)
+		start, _ := identRangeMatching(qualifier, len(qualifier), definitionIdent)
+		if start == len(qualifier) {
+			return false
+		}
+		before = strings.TrimRightFunc(qualifier[:start], unicode.IsSpace)
+	}
+	typed := strings.TrimRightFunc(before, func(r rune) bool {
+		return unicode.IsSpace(r) || r == '*' || r == '&'
+	})
+	start, _ := identRangeMatching(typed, len(typed), definitionIdent)
+	name := typed[start:]
+	switch name {
+	case "", "return", "co_return", "co_await", "co_yield", "throw", "new", "delete", "sizeof", "alignof", "case", "goto", "else", "do", "yield":
+		return false
+	}
+	r, _ := utf8.DecodeRuneInString(name)
+	if unicode.IsDigit(r) {
+		return false
+	}
+	if len(typed) == len(before) || (keywords != nil && keywords(name)) {
+		return true
+	}
+	// An unqualified name preceding * or & could be an expression operand.
+	qualifiers := strings.TrimRightFunc(typed[:start], unicode.IsSpace)
+	tag, _ := identRangeMatching(qualifiers, len(qualifiers), definitionIdent)
+	switch qualifiers[tag:] {
+	case "struct", "union", "enum", "class", "typename":
+		return true
+	}
+	return false
+}
+
+// maskDefinitionNonCode replaces comments and quoted literals with spaces
+// while retaining line breaks and byte positions.
+func maskDefinitionNonCode(text string) string {
+	var masked strings.Builder
+	copied := 0
+	for i := 0; i < len(text); {
+		n := definitionNonCodeLen(text[i:])
+		if n == 0 {
+			i++
+			continue
+		}
+		if copied == 0 {
+			masked.Grow(len(text))
+		}
+		masked.WriteString(text[copied:i])
+		end := i + n
+		for ; i < end; i++ {
+			if text[i] == '\n' {
+				masked.WriteByte('\n')
+			} else {
+				masked.WriteByte(' ')
+			}
+		}
+		copied = end
+	}
+	if copied == 0 {
+		return text
+	}
+	masked.WriteString(text[copied:])
+	return masked.String()
+}
+
+func definitionNonCodeLen(text string) int {
+	switch {
+	case strings.HasPrefix(text, "//"):
+		if end := strings.IndexByte(text, '\n'); end >= 0 {
+			return end
+		}
+	case strings.HasPrefix(text, "/*"):
+		if end := strings.Index(text[2:], "*/"); end >= 0 {
+			return end + 4
+		}
+	case text[0] == '"' || text[0] == '\'':
+		for i := 1; i < len(text); i++ {
+			switch text[i] {
+			case '\n':
+				return i
+			case '\\':
+				i++
+			default:
+				if text[i] == text[0] {
+					return i + 1
+				}
+			}
+		}
+	default:
+		return 0
+	}
+	return len(text)
 }
 
 // renderDefFeedback draws the go-to-definition pending or result feedback into

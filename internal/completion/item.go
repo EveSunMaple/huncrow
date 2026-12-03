@@ -53,4 +53,6 @@ type Item struct {
 	Source  Source
 	// SortText orders LSP items within a matching tier and defaults to Label.
 	SortText string
+	// FilterText is matched instead of Label when set by a language server.
+	FilterText string
 }

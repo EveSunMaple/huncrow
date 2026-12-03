@@ -198,7 +198,7 @@ func TestMergeCompletionsAndReplaceMapping(t *testing.T) {
 			{Label: "PrefixWord", Detail: "word in file", Kind: completion.KindText, Insert: "PrefixWord", Source: completion.FromWord},
 		}
 
-		start, items, meta := mergeCompletions(text, req, lspRaw, builtin, 50)
+		start, items, meta := mergeCompletions("go", text, req, lspRaw, builtin, 50)
 		if start != 4 {
 			t.Fatalf("start = %d, want 4", start)
 		}
@@ -224,7 +224,7 @@ func TestMergeCompletionsAndReplaceMapping(t *testing.T) {
 		req := editor.CompletionRequest{Offset: len(text), Prefix: "myFunc"}
 		r := lsp.Range{Start: 2, End: 6} // replaces only "Func"
 		lspRaw := []lsp.CompletionItem{{Label: "myFunction", InsertText: "Function", Replace: &r}}
-		start, items, _ := mergeCompletions(text, req, lspRaw, nil, 50)
+		start, items, _ := mergeCompletions("go", text, req, lspRaw, nil, 50)
 		if start != 0 {
 			t.Fatalf("start = %d, want 0", start)
 		}
@@ -238,7 +238,7 @@ func TestMergeCompletionsAndReplaceMapping(t *testing.T) {
 		req := editor.CompletionRequest{Offset: len(text), Prefix: "Pr"}
 		r := lsp.Range{Start: 3, End: 6} // includes "."
 		lspRaw := []lsp.CompletionItem{{Label: "Println", InsertText: ".Println", Replace: &r}}
-		start, items, _ := mergeCompletions(text, req, lspRaw, nil, 50)
+		start, items, _ := mergeCompletions("go", text, req, lspRaw, nil, 50)
 		if start != 4 {
 			t.Fatalf("start = %d, want 4", start)
 		}
@@ -252,7 +252,7 @@ func TestMergeCompletionsAndReplaceMapping(t *testing.T) {
 		req := editor.CompletionRequest{Offset: len(text), Prefix: "Pr"}
 		r := lsp.Range{Start: 1, End: len(text)}
 		lspRaw := []lsp.CompletionItem{{Label: "PrintPkg", InsertText: "other/PrintPkg", Replace: &r}}
-		start, items, _ := mergeCompletions(text, req, lspRaw, nil, 50)
+		start, items, _ := mergeCompletions("go", text, req, lspRaw, nil, 50)
 		if start != 1 {
 			t.Fatalf("start = %d, want 1", start)
 		}

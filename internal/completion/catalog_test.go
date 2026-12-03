@@ -62,6 +62,25 @@ func TestBuiltInKeywords(t *testing.T) {
 	}
 }
 
+func TestIsKeyword(t *testing.T) {
+	for _, tc := range []struct {
+		lang, word string
+		want       bool
+	}{
+		{"c", "int", true},
+		{"c", "Int", false},
+		{"c", "df", false},
+		{"cpp", "typename", true},
+		{"c", "typename", false},
+		{"typescriptreact", "satisfies", true},
+		{"unknown", "int", false},
+	} {
+		if got := IsKeyword(tc.lang, tc.word); got != tc.want {
+			t.Errorf("IsKeyword(%q, %q) = %v, want %v", tc.lang, tc.word, got, tc.want)
+		}
+	}
+}
+
 func TestBuiltInSnippets(t *testing.T) {
 	core := []string{"go", "typescript", "javascript", "python", "rust", "c", "cpp"}
 	for _, lang := range Languages() {
