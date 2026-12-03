@@ -3,6 +3,7 @@ package vim
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // Session owns one view's Vim state and can only be used by one goroutine.
@@ -119,6 +120,9 @@ func (s *Session) SubmitPrompt() (Request, bool) {
 		return s.reject(NoPreviousSearch)
 	}
 	if strings.ContainsAny(text, "\r\n") {
+		return s.reject(UnsupportedArgument, text)
+	}
+	if !utf8.ValidString(text) {
 		return s.reject(UnsupportedArgument, text)
 	}
 	direction := Forward
