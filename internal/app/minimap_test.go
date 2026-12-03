@@ -380,7 +380,22 @@ func TestDiffOverviewMarksSplitAndUnified(t *testing.T) {
 func TestMinimapSettingMenuToggleAndDisabledState(t *testing.T) {
 	dir := t.TempDir()
 	w := New(Options{UserData: dir})
+	t.Cleanup(w.shutdown)
 	w.goos = "darwin"
+	// Settings are written in the background; finish those writes before
+	// TempDir cleanup so it does not race with the staging directory.
+	updates := make(chan func(), 64)
+	w.updateFn = func(fn func()) { updates <- fn }
+	t.Cleanup(func() {
+		for w.settingsSaving {
+			select {
+			case fn := <-updates:
+				fn()
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for settings to be saved")
+			}
+		}
+	})
 
 	// Default is true.
 	if !w.set.EditorMinimap {
