@@ -435,6 +435,7 @@ func (w *Workbench) noteWorkspaceOpened(root string) {
 		w.update(func() {
 			if gen == w.recentGen {
 				w.setRecentFolders(entries)
+				w.syncRecentDocuments(entries, false)
 			}
 		})
 	})
@@ -458,6 +459,9 @@ func (w *Workbench) loadRecent(autoOpen bool) {
 				return
 			}
 			w.setRecentFolders(entries)
+			w.syncRecentDocuments(entries, slices.ContainsFunc(entries, func(e session.RecentEntry) bool {
+				return e.Missing
+			}))
 			if autoOpen && !closed && w.ws == nil && w.folderLoad == 0 && !w.opening && len(entries) > 0 && !entries[0].Missing {
 				w.openFolder(entries[0].Path)
 			}
@@ -481,6 +485,7 @@ func (w *Workbench) removeRecent(path string) {
 				return
 			}
 			w.setRecentFolders(entries)
+			w.syncRecentDocuments(entries, false)
 		})
 	})
 }
@@ -500,6 +505,7 @@ func (w *Workbench) clearRecent() {
 				return
 			}
 			w.setRecentFolders(nil)
+			w.syncRecentDocuments(nil, false)
 		})
 	})
 }

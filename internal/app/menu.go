@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log"
 	"slices"
 	"strings"
 
@@ -11,7 +12,6 @@ import (
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/keymap"
 	"github.com/Licoy/huncrow/internal/session"
-	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
 
@@ -21,6 +21,9 @@ const (
 	huncrowLicenseURL       = huncrowRepoURL + "/blob/main/LICENSE"
 	titleBarMenuIDPrefix    = "titlebar-menu-"
 	titleBarHamburgerMenuID = "titlebar-menu-all"
+	// dockRecentDocsMax matches MyGo's maxRecentDocuments (recent_docs.go) and
+	// AppKit's NSDocumentController.maximumRecentDocumentCount.
+	dockRecentDocsMax = 10
 )
 
 // titleBarMenuSection describes one top-level menu in the Windows/Linux
@@ -199,38 +202,81 @@ func (w *Workbench) setRecentFolders(entries []session.RecentEntry) {
 	w.syncDockMenu()
 }
 
-// syncDockMenu lists the recent folders in the macOS Dock icon's menu, above
-// a New Window item. The menu is app-wide, so its clicks go to the window
-// host, which outlives this workbench: a folder already open in a window
-// focuses that window, any other opens in a new one.
+// syncDockMenu sets the New Window item on the macOS Dock icon's menu; macOS
+// lists system recent documents above it automatically. The menu is app-wide,
+// so its clicks go to the window host, which outlives this workbench.
 func (w *Workbench) syncDockMenu() {
 	if w.goos != "darwin" || w.host == nil || !mygo.App.IsReady() {
 		return
 	}
 	host := w.host
-	var items []*mygo.MenuItem
-	for _, entry := range w.recentFolders {
-		if len(items) == theme.RecentListMax {
-			break
-		}
-		if entry.Missing {
-			continue
-		}
-		path := entry.Path
-		items = append(items, &mygo.MenuItem{
-			Label:    projectBaseName(path),
-			Subtitle: formatDisplayPath(path, w.opts.HomeDir),
-			Click:    func(*mygo.MenuItem, *mygo.Window) { host.openFolderInNewWindow(path) },
-		})
-	}
-	if len(items) > 0 {
-		items = append(items, mygo.Separator())
-	}
-	items = append(items, &mygo.MenuItem{
+	mygo.App.Dock.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{
 		Label: actionName(actionWindowNew),
 		Click: func(*mygo.MenuItem, *mygo.Window) { host.newWindow() },
-	})
-	mygo.App.Dock.SetMenu(mygo.NewMenu(items))
+	}}))
+}
+
+// dockRecentPaths returns up to dockRecentDocsMax non-missing folder paths
+// from entries in their original (newest-first) order.
+func dockRecentPaths(entries []session.RecentEntry) []string {
+	var paths []string
+	for _, entry := range entries {
+		if entry.Missing || entry.Path == "" {
+			continue
+		}
+		paths = append(paths, entry.Path)
+		if len(paths) == dockRecentDocsMax {
+			break
+		}
+	}
+	return paths
+}
+
+// recentDocsPlan determines how to update macOS's system recent documents from
+// current (newest-first) to desired (newest-first). Returning ("", false) means
+// current already matches desired.
+func recentDocsPlan(current, desired []string, force bool) (add string, rebuild bool) {
+	if !force && slices.Equal(current, desired) {
+		return "", false
+	}
+	if !force && len(desired) > 0 {
+		rest := slices.DeleteFunc(slices.Clone(current), func(p string) bool {
+			return p == desired[0]
+		})
+		tail := len(desired) - 1
+		if (len(rest) == tail || (len(desired) == dockRecentDocsMax && len(rest) >= tail)) &&
+			slices.Equal(rest[:tail], desired[1:]) {
+			return desired[0], false
+		}
+	}
+	return "", true
+}
+
+// syncRecentDocuments incrementally updates macOS's system recent documents list
+// to match entries, falling back to a full rebuild only when needed.
+func (w *Workbench) syncRecentDocuments(entries []session.RecentEntry, force bool) {
+	if w.goos != "darwin" || w.host == nil || !mygo.App.IsReady() {
+		return
+	}
+	desired := dockRecentPaths(entries)
+	add, rebuild := recentDocsPlan(mygo.App.RecentDocuments(), desired, force)
+	if add != "" {
+		if err := mygo.App.AddRecentDocument(add); err != nil {
+			log.Printf("huncrow: add recent document %q: %v", add, err)
+		}
+		return
+	}
+	if !rebuild {
+		return
+	}
+	if err := mygo.App.ClearRecentDocuments(); err != nil {
+		log.Printf("huncrow: clear recent documents: %v", err)
+	}
+	for i := len(desired) - 1; i >= 0; i-- {
+		if err := mygo.App.AddRecentDocument(desired[i]); err != nil {
+			log.Printf("huncrow: add recent document %q: %v", desired[i], err)
+		}
+	}
 }
 
 func (w *Workbench) nativeFileMenuItems() []*mygo.MenuItem {

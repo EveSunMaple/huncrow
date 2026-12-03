@@ -1,12 +1,14 @@
 package app
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -515,6 +517,101 @@ func TestTitleBarRightButtonsOrderAndActions(t *testing.T) {
 			}
 			if got := tt.OpenedURLs(); !slices.Contains(got, huncrowRepoURL) {
 				t.Fatalf("OpenedURLs() = %v; want %q", got, huncrowRepoURL)
+			}
+		})
+	}
+}
+
+func TestDockRecentPaths(t *testing.T) {
+	many := make([]session.RecentEntry, 0, dockRecentDocsMax+3)
+	var wantMany []string
+	many = append(many, session.RecentEntry{Path: "/missing-first", Missing: true})
+	for i := range dockRecentDocsMax + 2 {
+		p := fmt.Sprintf("/proj/%02d", i)
+		many = append(many, session.RecentEntry{Path: p})
+		if len(wantMany) < dockRecentDocsMax {
+			wantMany = append(wantMany, p)
+		}
+	}
+
+	cases := []struct {
+		name    string
+		entries []session.RecentEntry
+		want    []string
+	}{
+		{name: "nil", entries: nil, want: nil},
+		{
+			name: "all_missing_or_empty",
+			entries: []session.RecentEntry{
+				{Path: "/a", Missing: true},
+				{Path: ""},
+			},
+			want: nil,
+		},
+		{
+			name: "skips_missing_preserves_order",
+			entries: []session.RecentEntry{
+				{Path: "/newest"},
+				{Path: "/gone", Missing: true},
+				{Path: "/older"},
+				{Path: "/oldest"},
+			},
+			want: []string{"/newest", "/older", "/oldest"},
+		},
+		{
+			name:    "caps_at_dock_recent_docs_max",
+			entries: many,
+			want:    wantMany,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := dockRecentPaths(tc.entries)
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("dockRecentPaths() = %v; want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRecentDocsPlan(t *testing.T) {
+	full := make([]string, dockRecentDocsMax)
+	for i := range dockRecentDocsMax {
+		full[i] = fmt.Sprintf("/proj/%02d", dockRecentDocsMax-1-i)
+	}
+	overflowDesired := append([]string{"/proj/new"}, full[:dockRecentDocsMax-1]...)
+
+	cases := []struct {
+		name        string
+		current     []string
+		desired     []string
+		force       bool
+		wantAdd     string
+		wantRebuild bool
+	}{
+		{name: "equal_empty", current: nil, desired: nil},
+		{name: "equal_non_empty", current: []string{"/b", "/a"}, desired: []string{"/b", "/a"}},
+		{name: "new_folder_into_empty", current: nil, desired: []string{"/a"}, wantAdd: "/a"},
+		{name: "new_folder_prepended", current: []string{"/a"}, desired: []string{"/b", "/a"}, wantAdd: "/b"},
+		{name: "existing_moved_to_front", current: []string{"/c", "/b", "/a"}, desired: []string{"/a", "/c", "/b"}, wantAdd: "/a"},
+		{name: "evicts_oldest_at_limit", current: full, desired: overflowDesired, wantAdd: "/proj/new"},
+		{name: "remove_middle", current: []string{"/c", "/b", "/a"}, desired: []string{"/c", "/a"}, wantRebuild: true},
+		{name: "remove_first", current: []string{"/b", "/a"}, desired: []string{"/a"}, wantRebuild: true},
+		{name: "remove_last", current: []string{"/c", "/b", "/a"}, desired: []string{"/c", "/b"}, wantRebuild: true},
+		{name: "multiple_changes", current: []string{"/a"}, desired: []string{"/c", "/b", "/a"}, wantRebuild: true},
+		{name: "clear", current: []string{"/b", "/a"}, desired: nil, wantRebuild: true},
+		{name: "force_when_equal", current: []string{"/b", "/a"}, desired: []string{"/b", "/a"}, force: true, wantRebuild: true},
+		{name: "force_when_empty", current: nil, desired: nil, force: true, wantRebuild: true},
+		{name: "force_when_incremental", current: []string{"/a"}, desired: []string{"/b", "/a"}, force: true, wantRebuild: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotAdd, gotRebuild := recentDocsPlan(tc.current, tc.desired, tc.force)
+			if gotAdd != tc.wantAdd || gotRebuild != tc.wantRebuild {
+				t.Fatalf("recentDocsPlan(%v, %v, %t) = (%q, %t); want (%q, %t)",
+					tc.current, tc.desired, tc.force, gotAdd, gotRebuild, tc.wantAdd, tc.wantRebuild)
 			}
 		})
 	}
