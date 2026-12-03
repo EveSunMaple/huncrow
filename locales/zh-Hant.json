@@ -662,6 +662,7 @@
   "lspMissingTitle": "未安裝 {name}",
   "lspMissingHint": "安裝 {name} 後即可使用程式碼自動完成、診斷、懸停提示與跳至定義。",
   "lspMissingNoHint": "在 PATH 中找不到 {name}。請先安裝，或前往設定中的「語言服務」設定指令。",
+  "lspMissingInWSL": "在 WSL（{distro}）中找不到 {server}。請先在發行版內安裝，然後重新啟動語言服務。",
   "actionCopyCommand": "複製命令",
   "actionClose": "關閉",
   "lspCommandCopied": "已複製安裝命令",
@@ -1909,5 +1910,6 @@
   "wslDistroDetail": "WSL {version} · {state}",
   "wslDistroDefaultDetail": "WSL {version} · {state} · 預設",
   "wslOpenFailed": "無法開啟 WSL 發行版 {distro}：{error}",
+  "wslListFailed": "無法列出 WSL 發行版：{error}",
   "wslPathBadge": "WSL: {distro} · {path}"
 }

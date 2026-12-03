@@ -3065,6 +3065,20 @@
       }
     }
   },
+  "lspMissingInWSL": "{server} was not found in WSL ({distro}). Install it inside the distribution, then restart the language server.",
+  "@lspMissingInWSL": {
+    "description": "Tooltip for a missing language server in the status bar when the open workspace is inside a WSL distribution.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "gopls"
+      },
+      "distro": {
+        "type": "String",
+        "example": "Ubuntu"
+      }
+    }
+  },
   "actionCopyCommand": "Copy Command",
   "@actionCopyCommand": {
     "description": "Button copying an install command to the clipboard."
@@ -6504,6 +6518,8 @@
   "@wslDistroDefaultDetail": {"description": "Detail text for the default WSL distribution row in the picker.", "placeholders": {"version": {"type": "int"}, "state": {"type": "String"}}},
   "wslOpenFailed": "Could not open WSL distribution {distro}: {error}",
   "@wslOpenFailed": {"description": "Toast shown when opening a WSL distribution fails.", "placeholders": {"distro": {"type": "String"}, "error": {"type": "String"}}},
+  "wslListFailed": "Could not list WSL distributions: {error}",
+  "@wslListFailed": {"description": "Error row shown in the WSL distribution picker when listing installed distributions fails.", "placeholders": {"error": {"type": "String"}}},
   "wslPathBadge": "WSL: {distro} · {path}",
   "@wslPathBadge": {"description": "Compact display path for a WSL folder in recent projects.", "placeholders": {"distro": {"type": "String"}, "path": {"type": "String"}}}
 }

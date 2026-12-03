@@ -9598,6 +9598,24 @@ func (msgs Messages) LspMissingNoHint(name string) string {
 	return Catalog.Format(msgs.locale, "lspMissingNoHint", map[string]any{"name": name})
 }
 
+// LspMissingInWSL says "{server} was not found in WSL ({distro}). Install it inside the distribution, then restart the language server."
+// in the language the app shows.
+//
+// Tooltip for a missing language server in the status bar when the open
+// workspace is inside a WSL distribution.
+func LspMissingInWSL(server string, distro string) string {
+	return In(i18n.Locale()).LspMissingInWSL(server, distro)
+}
+
+// LspMissingInWSL says "{server} was not found in WSL ({distro}). Install it inside the distribution, then restart the language server."
+// in the language of msgs.
+//
+// Tooltip for a missing language server in the status bar when the open
+// workspace is inside a WSL distribution.
+func (msgs Messages) LspMissingInWSL(server string, distro string) string {
+	return Catalog.Format(msgs.locale, "lspMissingInWSL", map[string]any{"server": server, "distro": distro})
+}
+
 // ActionCopyCommand says "Copy Command"
 // in the language the app shows.
 //
@@ -27922,6 +27940,22 @@ func WslOpenFailed(distro string, error string) string {
 // Toast shown when opening a WSL distribution fails.
 func (msgs Messages) WslOpenFailed(distro string, error string) string {
 	return Catalog.Format(msgs.locale, "wslOpenFailed", map[string]any{"distro": distro, "error": error})
+}
+
+// WslListFailed says "Could not list WSL distributions: {error}"
+// in the language the app shows.
+//
+// Error row shown in the WSL distribution picker when listing installed
+// distributions fails.
+func WslListFailed(error string) string { return In(i18n.Locale()).WslListFailed(error) }
+
+// WslListFailed says "Could not list WSL distributions: {error}"
+// in the language of msgs.
+//
+// Error row shown in the WSL distribution picker when listing installed
+// distributions fails.
+func (msgs Messages) WslListFailed(error string) string {
+	return Catalog.Format(msgs.locale, "wslListFailed", map[string]any{"error": error})
 }
 
 // WslPathBadge says "WSL: {distro} · {path}"

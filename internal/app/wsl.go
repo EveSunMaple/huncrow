@@ -89,7 +89,7 @@ func (w *Workbench) wslPickerItems(query string) []omniItem {
 		return []omniItem{{title: locales.WslNotInstalled(), icon: icons.Info, disabled: true}}
 	}
 	if w.wsl.err != nil {
-		return []omniItem{{title: w.wsl.err.Error(), icon: icons.Warning, disabled: true}}
+		return []omniItem{{title: locales.WslListFailed(w.wsl.err.Error()), icon: icons.Warning, disabled: true}}
 	}
 	if len(w.wsl.distros) == 0 {
 		return []omniItem{{title: locales.WslNoDistros(), icon: icons.Info, disabled: true}}

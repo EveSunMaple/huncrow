@@ -162,6 +162,7 @@ type Workbench struct {
 	problems     problemsState
 	lsp          lspState
 	wsl          wslState
+
 	// saver debounces workspace state writes; sessionReady guards against
 	// saving before a workspace's initial session has been restored.
 	saver             *session.Saver

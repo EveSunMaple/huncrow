@@ -488,11 +488,19 @@ func (w *Workbench) statusLSPItem(c *ui.Context, p *theme.Palette) {
 		btn.OnClick(func() { w.restartLSPServer(st.Name) })
 	case lsp.Missing:
 		label := locales.StatusLSPMissing(st.Name)
+		target, isWSL := w.currentWSLTarget()
+		if isWSL {
+			tip = locales.LspMissingInWSL(st.Name, target.Distro)
+		}
 		btn := statusButton(c.Key("status-lsp"), p, label, tip, func() {
 			ui.Icon(c, icons.Info).FontSize(theme.IconSmall).TextColor(p.Text3)
 			ui.Text(c, label).TextColor(p.Text3)
 		})
-		btn.OnClick(func() { w.openLSPInstallDialog(st) })
+		if isWSL {
+			btn.OnClick(func() { w.restartLSPServer(st.Name) })
+		} else {
+			btn.OnClick(func() { w.openLSPInstallDialog(st) })
+		}
 	}
 }
 
