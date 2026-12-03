@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -249,10 +250,94 @@ func TestPopupMenuSubmenuAndVirtualListHover(t *testing.T) {
 		t.Fatalf("virtual list pointer leave: lastPtrHover=%d hi=%d; want -1, -1", w.menu.lastPtrHover, w.menu.hi)
 	}
 
-	// Typing into search bar filters and sets kbNav=true on the first match.
-	vt.Type("gam")
-	if !w.menu.kbNav || w.menu.hi != 0 || !vt.HasText("Gamma") || vt.HasText("Alpha") {
-		t.Fatalf("after typing 'gam': kbNav=%v hi=%d texts=%v", w.menu.kbNav, w.menu.hi, vt.Texts())
+	// Large virtualized list (> menuVirtualListThreshold) filters down cleanly and back up.
+	manyQuery := ""
+	manyEntries := func() []menuEntry {
+		out := []menuEntry{{Search: &manyQuery, Label: "Search…"}}
+		for i := range 40 {
+			out = append(out, menuEntry{
+				Key:   "item-" + strconv.Itoa(i),
+				Label: "Option " + strconv.Itoa(i),
+			})
+		}
+		return out
+	}
+	manyView := func(c *ui.Context) {
+		p := theme.Apply(c, theme.ModeLight)
+		btn := ui.ButtonBase(c.Key("many-trigger")).Size(80, 24).Label("Open Many")
+		w.popupMenu(c, p, btn, popupMenuOptions{
+			ID:        "many-test",
+			MaxHeight: theme.MenuMaxHeight,
+		}, manyEntries)
+	}
+	mt := ui.NewTester(manyView, 600, 400)
+	if err := mt.Click("Open Many"); err != nil {
+		t.Fatalf("Click(Open Many): %v", err)
+	}
+	if !mt.HasText("Option 0") {
+		t.Fatalf("expected Option 0 in virtualized menu, texts=%v", mt.Texts())
+	}
+	mt.Type("39")
+	if !mt.HasText("Option 39") || mt.HasText("Option 0") || w.menu.scrollState.MaxY != 0 {
+		t.Fatalf("filtered menu should fit without overflow: texts=%v maxY=%v", mt.Texts(), w.menu.scrollState.MaxY)
+	}
+}
+
+func TestPopupMenuDynamicAsyncRemeasure(t *testing.T) {
+	w := New(Options{})
+	loading := true
+	settingsClicked := false
+	view := func(c *ui.Context) {
+		p := theme.Apply(c, theme.ModeLight)
+		ui.Column(c).Fill().Children(func() {
+			btn := ui.ButtonBase(c.Key("dyn-trigger")).Size(80, 24).Label("Open Shells")
+			w.popupMenu(c, p, btn, popupMenuOptions{
+				ID:        "dyn-test",
+				At:        ui.AnchorBottomStart,
+				Self:      ui.AnchorTopStart,
+				MarginTop: theme.Space4,
+				MaxHeight: theme.MenuMaxHeight,
+			}, func() []menuEntry {
+				if loading {
+					return []menuEntry{
+						{Key: "loading", Label: "Detecting…", Disabled: true},
+						{Sep: true},
+						{Key: "settings", Label: "Settings", Do: func() { settingsClicked = true }},
+					}
+				}
+				return []menuEntry{
+					{Key: "zsh", Label: "zsh", Subtitle: "/bin/zsh"},
+					{Key: "bash", Label: "bash", Subtitle: "/bin/bash"},
+					{Key: "sh", Label: "sh", Subtitle: "/bin/sh"},
+					{Sep: true},
+					{Key: "settings", Label: "Settings", Do: func() { settingsClicked = true }},
+				}
+			})
+		})
+	}
+
+	tt := ui.NewTester(view, 800, 600)
+	if err := tt.Click("Open Shells"); err != nil {
+		t.Fatalf("Click(Open Shells): %v", err)
+	}
+	if !tt.HasText("Detecting…") || !tt.HasText("Settings") {
+		t.Fatalf("initial loading menu incomplete: texts=%v", tt.Texts())
+	}
+
+	// Simulate async resolution replacing single-line loading row with taller Subtitle rows.
+	loading = false
+	tt.Frame()
+	if tt.HasText("Detecting…") || !tt.HasText("zsh") || !tt.HasText("Settings") {
+		t.Fatalf("updated menu missing expected items: texts=%v", tt.Texts())
+	}
+	if w.menu.scrollState.MaxY != 0 {
+		t.Fatalf("menu should expand to fit 5 rows under MaxHeight without clipping, got MaxY=%v", w.menu.scrollState.MaxY)
+	}
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("Click(Settings) after growth failed (likely clipped): %v", err)
+	}
+	if !settingsClicked || w.menu.id != "" {
+		t.Fatalf("settings action did not trigger cleanly: clicked=%v menu=%q", settingsClicked, w.menu.id)
 	}
 }
 

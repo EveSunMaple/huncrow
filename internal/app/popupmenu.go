@@ -54,6 +54,12 @@ type popupMenuOptions struct {
 	OnClose      func()
 }
 
+// menuVirtualListThreshold bounds when scrollable popup menus switch from
+// synchronous ui.Scroll (which measures all items immediately on frame 1 and
+// after dynamic updates) to virtualized ui.List. Menus above this count exceed
+// MenuMaxHeight anyway, while smaller dynamic/async menus re-measure cleanly.
+const menuVirtualListThreshold = 32
+
 // popupMenuState holds the active custom-drawn popup or context menu of the
 // workbench. Only one menu is open at a time.
 type popupMenuState struct {
@@ -70,6 +76,9 @@ type popupMenuState struct {
 	lastPtrHover    int
 	lastSubPtrHover int
 	listState       ui.ListState
+	scrollState     ui.ScrollState
+	scrollReveal    bool
+	listSig         string
 	searchLast      string
 	justOpened      bool
 	panelHandle     ui.Handle
@@ -93,9 +102,12 @@ func (w *Workbench) openAnchoredMenu(id string, onClose func()) {
 	w.menu.kbNav = false
 	w.menu.lastPtrHover = -1
 	w.menu.lastSubPtrHover = -1
+	w.menu.listState = ui.ListState{}
+	w.menu.scrollState = ui.ScrollState{}
+	w.menu.scrollReveal = false
+	w.menu.listSig = ""
 	w.menu.searchLast = ""
 	w.menu.justOpened = true
-	w.menu.listState.ScrollTo(0, ui.Start)
 }
 
 func (w *Workbench) openContextMenu(x, y float32, entries []menuEntry) {
@@ -119,9 +131,12 @@ func (w *Workbench) openContextMenu(x, y float32, entries []menuEntry) {
 	w.menu.kbNav = false
 	w.menu.lastPtrHover = -1
 	w.menu.lastSubPtrHover = -1
+	w.menu.listState = ui.ListState{}
+	w.menu.scrollState = ui.ScrollState{}
+	w.menu.scrollReveal = false
+	w.menu.listSig = ""
 	w.menu.searchLast = ""
 	w.menu.justOpened = true
-	w.menu.listState.ScrollTo(0, ui.Start)
 }
 
 func (w *Workbench) closePopupMenu() {
@@ -137,6 +152,10 @@ func (w *Workbench) closePopupMenu() {
 	w.menu.kbNav = false
 	w.menu.lastPtrHover = -1
 	w.menu.lastSubPtrHover = -1
+	w.menu.listState = ui.ListState{}
+	w.menu.scrollState = ui.ScrollState{}
+	w.menu.scrollReveal = false
+	w.menu.listSig = ""
 	w.menu.searchLast = ""
 	w.menu.justOpened = false
 	if onClose != nil {
@@ -248,6 +267,40 @@ func resolvedMenuEntries(entries []menuEntry) []menuEntry {
 	return resolved
 }
 
+func (w *Workbench) revealMenuHighlight(useVirtualList, scrollable bool) {
+	m := &w.menu
+	if m.hi < 0 {
+		return
+	}
+	if useVirtualList {
+		m.listState.ScrollIntoView(m.hi)
+	} else if scrollable {
+		m.scrollReveal = true
+	}
+}
+
+func menuItemsLayoutSig(items []menuEntry) string {
+	var b strings.Builder
+	b.WriteString(strconv.Itoa(len(items)))
+	for _, e := range items {
+		b.WriteByte('\n')
+		b.WriteString(e.Key)
+		b.WriteByte('\x00')
+		b.WriteString(e.Label)
+		b.WriteByte('\x00')
+		if e.Subtitle != "" {
+			b.WriteByte('s')
+		}
+		if e.Sep {
+			b.WriteByte('-')
+		}
+		if e.Header {
+			b.WriteByte('h')
+		}
+	}
+	return b.String()
+}
+
 func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui.Element, opts popupMenuOptions, raw []menuEntry) {
 	m := &w.menu
 	justOpened := m.justOpened
@@ -264,7 +317,9 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 		m.hi = firstMenuHighlight(items)
 		m.kbNav = m.hi >= 0
 		m.subIdx, m.subHi, m.inSub = -1, -1, false
-		m.listState.ScrollTo(0, ui.Start)
+		m.listState = ui.ListState{}
+		m.scrollState.Y = 0
+		m.scrollReveal = false
 	}
 	if m.hi >= len(items) || (m.hi >= 0 && !menuEntrySelectable(items[m.hi])) {
 		m.hi = -1
@@ -306,7 +361,17 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 	curPtrHover := -1
 	curSubPtrHover := -1
 	hasIcons := menuHasIcons(items)
-	useVirtualList := scrollable && !menuHasSubmenus(items)
+	useVirtualList := scrollable && !menuHasSubmenus(items) && len(items) > menuVirtualListThreshold
+	if useVirtualList {
+		sig := menuItemsLayoutSig(items)
+		if m.listSig != sig {
+			m.listSig = sig
+			m.listState = ui.ListState{}
+			c.Invalidate()
+		}
+	} else {
+		m.listSig = ""
+	}
 
 	panel.Children(func() {
 		if searchPtr != nil {
@@ -354,6 +419,10 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 				r := w.menuItemRow(rc, p, e, i, false, hasIcons, false, &curPtrHover)
 				if i == m.hi && !e.Disabled && !m.inSub {
 					panel.ActiveDescendant(r)
+					if m.scrollReveal {
+						m.scrollReveal = false
+						r.ScrollIntoView()
+					}
 				}
 				if i == m.subIdx && len(e.Sub) > 0 && !e.Disabled {
 					subAnchor = r
@@ -363,8 +432,8 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 			}
 		}
 		if scrollable {
-			ui.Scroll(c.Key("popup-menu-scroll-"+opts.ID)).MaxHeight(opts.MaxHeight).
-				Padding(0, theme.ScrollbarGutter, 0, 0).Children(func() {
+			ui.Scroll(c.Key("popup-menu-scroll-"+opts.ID)).TrackScroll(&m.scrollState).
+				MaxHeight(opts.MaxHeight).Padding(0, theme.ScrollbarGutter, 0, 0).Children(func() {
 				ui.Column(c).Gap(theme.Space2).AlignItems(ui.Stretch).Children(buildRows)
 			})
 		} else {
@@ -393,7 +462,7 @@ func (w *Workbench) renderMenuOverlay(c *ui.Context, p *theme.Palette, anchor ui
 
 	// Keyboard navigation when the panel (not a search input) has focus.
 	if searchPtr == nil {
-		w.handleMenuKeys(c, panel, items, subEntries, useVirtualList)
+		w.handleMenuKeys(c, panel, items, subEntries, scrollable, useVirtualList)
 	}
 
 	if panel.OverlayShortcut(0, ui.KeyEscape) || (!justOpened && panel.PressedOutside()) {
@@ -428,16 +497,12 @@ func (w *Workbench) menuSearchBar(c *ui.Context, p *theme.Palette, query *string
 		case in.Shortcut(0, ui.KeyDown):
 			m.kbNav = true
 			m.hi = nextMenuHighlight(items, m.hi, 1)
-			if useVirtualList && m.hi >= 0 {
-				m.listState.ScrollIntoView(m.hi)
-			}
+			w.revealMenuHighlight(useVirtualList, scrollable)
 			c.Invalidate()
 		case in.Shortcut(0, ui.KeyUp):
 			m.kbNav = true
 			m.hi = nextMenuHighlight(items, m.hi, -1)
-			if useVirtualList && m.hi >= 0 {
-				m.listState.ScrollIntoView(m.hi)
-			}
+			w.revealMenuHighlight(useVirtualList, scrollable)
 			c.Invalidate()
 		case in.Submitted():
 			if m.hi >= 0 && m.hi < len(items) && menuEntrySelectable(items[m.hi]) {
@@ -652,7 +717,7 @@ func (w *Workbench) menuItemRow(c *ui.Context, p *theme.Palette, e menuEntry, id
 	return buildRow(c)
 }
 
-func (w *Workbench) handleMenuKeys(c *ui.Context, panel ui.Element, items, subItems []menuEntry, useVirtualList bool) {
+func (w *Workbench) handleMenuKeys(c *ui.Context, panel ui.Element, items, subItems []menuEntry, scrollable, useVirtualList bool) {
 	m := &w.menu
 	switch {
 	case panel.Shortcut(0, ui.KeyDown):
@@ -662,9 +727,7 @@ func (w *Workbench) handleMenuKeys(c *ui.Context, panel ui.Element, items, subIt
 		} else {
 			m.hi = nextMenuHighlight(items, m.hi, 1)
 			m.subIdx, m.subHi, m.inSub = -1, -1, false
-			if useVirtualList && m.hi >= 0 {
-				m.listState.ScrollIntoView(m.hi)
-			}
+			w.revealMenuHighlight(useVirtualList, scrollable)
 		}
 		c.Invalidate()
 	case panel.Shortcut(0, ui.KeyUp):
@@ -674,9 +737,7 @@ func (w *Workbench) handleMenuKeys(c *ui.Context, panel ui.Element, items, subIt
 		} else {
 			m.hi = nextMenuHighlight(items, m.hi, -1)
 			m.subIdx, m.subHi, m.inSub = -1, -1, false
-			if useVirtualList && m.hi >= 0 {
-				m.listState.ScrollIntoView(m.hi)
-			}
+			w.revealMenuHighlight(useVirtualList, scrollable)
 		}
 		c.Invalidate()
 	case panel.Shortcut(0, ui.KeyRight):
