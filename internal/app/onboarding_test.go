@@ -23,7 +23,7 @@ func TestKeymapActionCommands(t *testing.T) {
 	// These editor actions are app aliases or operate on workbench state.
 	workbenchActions := []string{
 		"replace", "suggest", "definition", "split", "moveToOtherGroup", "focusOtherGroup", "toggleColumnSelection",
-		"format", "formatSelection", "formatWith",
+		"toggleVimMode", "format", "formatSelection", "formatWith",
 	}
 	for _, action := range keymap.Actions() {
 		if actionNames[action] == nil || actionName(action) == action {

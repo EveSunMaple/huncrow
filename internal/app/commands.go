@@ -15,6 +15,7 @@ const (
 	actionWindowNew             = "window.new"
 	actionProjectOpenRecent     = "project.openRecent"
 	actionToggleColumnSelection = "editor.toggleColumnSelection"
+	actionToggleVimMode         = "editor.toggleVimMode"
 	actionDiffEditSource        = "diff.editSource"
 )
 
@@ -78,6 +79,7 @@ func (w *Workbench) commands() map[string]func() {
 		actionSnippetsManage:      w.openSnippetsPage,
 
 		actionToggleColumnSelection: w.toggleColumnSelectionMode,
+		actionToggleVimMode:         w.toggleVimMode,
 
 		// The commit box lands with M3.
 		"git.commit": func() { w.commit(commitPlain) },

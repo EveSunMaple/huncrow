@@ -22,6 +22,7 @@ func TestPresetDefaults(t *testing.T) {
 		"editor.moveToBracket", "editor.toggleSoftWrap", "editor.toggleColumnSelection",
 		"editor.format", "editor.formatSelection", "editor.formatWith",
 		"snippets.insert", "snippets.surround", "snippets.manage",
+		"editor.toggleVimMode",
 	}
 	actions := Actions()
 	seen := make(map[string]bool)
@@ -49,6 +50,7 @@ func TestPresetDefaults(t *testing.T) {
 		newScopes[action] = "editorFocus"
 	}
 	newScopes["snippets.manage"] = ""
+	newScopes["editor.toggleVimMode"] = ""
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		vscode := PresetDefaults(PresetVSCode, goos)
 		if got := Defaults(goos); !slices.Equal(got, vscode) {
@@ -214,6 +216,12 @@ func TestPresetPlatformShortcuts(t *testing.T) {
 		{PresetJetBrains, "darwin", "ai.togglePanelSide", nil},
 		{PresetJetBrains, "windows", "ai.togglePanelSide", nil},
 		{PresetJetBrains, "linux", "ai.togglePanelSide", nil},
+		{PresetVSCode, "darwin", "editor.toggleVimMode", nil},
+		{PresetVSCode, "windows", "editor.toggleVimMode", nil},
+		{PresetVSCode, "linux", "editor.toggleVimMode", nil},
+		{PresetJetBrains, "darwin", "editor.toggleVimMode", nil},
+		{PresetJetBrains, "windows", "editor.toggleVimMode", nil},
+		{PresetJetBrains, "linux", "editor.toggleVimMode", nil},
 	} {
 		km := New(tc.goos, PresetDefaults(tc.preset, tc.goos), nil)
 		var want []Chord

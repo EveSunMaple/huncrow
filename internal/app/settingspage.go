@@ -495,6 +495,9 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 		if defaultApp {
 			w.defaultAppSettings(c.Key("default-app"), p)
 		}
+		if cat == catEditor {
+			keys = sortEditorSettingKeys(keys)
+		}
 		if cat == catLSP {
 			w.ensureFormattersLookedUp()
 			keys = sortLSPSettingKeys(keys)
@@ -623,6 +626,26 @@ func sortLSPSettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
 		return order(a.Key) - order(b.Key)
 	})
 	return keys
+}
+
+func sortEditorSettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
+	vimIdx := slices.IndexFunc(keys, func(k settings.KeyInfo) bool { return k.Key == "editor.vimMode" })
+	cursorIdx := slices.IndexFunc(keys, func(k settings.KeyInfo) bool { return k.Key == "editor.cursorShape" })
+	if vimIdx < 0 || cursorIdx < 0 {
+		return keys
+	}
+	vimKey := keys[vimIdx]
+	out := make([]settings.KeyInfo, 0, len(keys))
+	for i, k := range keys {
+		if i == vimIdx {
+			continue
+		}
+		out = append(out, k)
+		if i == cursorIdx {
+			out = append(out, vimKey)
+		}
+	}
+	return out
 }
 
 func sortAISettingKeys(keys []settings.KeyInfo) []settings.KeyInfo {
@@ -987,6 +1010,8 @@ func boolSetting(s *settings.Settings, key string) *bool {
 		return &s.EditorScrollPastEnd
 	case "editor.minimap":
 		return &s.EditorMinimap
+	case "editor.vimMode":
+		return &s.EditorVimMode
 	case "editor.diffOverview":
 		return &s.EditorDiffOverview
 	case "editor.mouseWheelZoom":

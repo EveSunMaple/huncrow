@@ -87,6 +87,7 @@ var actionNames = map[string]func() string{
 	"editor.moveToBracket":      locales.ActionEditorMoveToBracket,
 	"editor.toggleSoftWrap":     locales.ActionEditorToggleSoftWrap,
 	actionToggleColumnSelection: locales.ActionEditorToggleColumnSelection,
+	actionToggleVimMode:         locales.ActionEditorToggleVimMode,
 	"git.commit":                locales.ActionGitCommit,
 	"git.commitMessageHistory":  func() string { return gitActionLabel(locales.GitCommitHistory()) },
 	"git.commitMessagePrev":     func() string { return gitActionLabel(locales.GitCommitMessagePrev()) },

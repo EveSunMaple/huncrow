@@ -201,6 +201,7 @@ var actionDefaults = [...]struct {
 	{"snippets.insert", platformKeys{}, platformKeys{}, editorFocus, false},
 	{"snippets.surround", platformKeys{}, platformKeys{}, editorFocus, false},
 	{"snippets.manage", platformKeys{}, platformKeys{}, "", false},
+	{"editor.toggleVimMode", platformKeys{}, platformKeys{}, "", false},
 }
 
 // Presets returns the built-in shortcut layouts in display order.

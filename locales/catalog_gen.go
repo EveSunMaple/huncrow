@@ -12540,6 +12540,20 @@ func (msgs Messages) MenuActionColumnSelectionMode() string {
 	return Catalog.Format(msgs.locale, "menuActionColumnSelectionMode", nil)
 }
 
+// MenuActionVimMode says "Vim Mode"
+// in the language the app shows.
+//
+// Selection menu checkbox toggling Vim editing mode.
+func MenuActionVimMode() string { return In(i18n.Locale()).MenuActionVimMode() }
+
+// MenuActionVimMode says "Vim Mode"
+// in the language of msgs.
+//
+// Selection menu checkbox toggling Vim editing mode.
+func (msgs Messages) MenuActionVimMode() string {
+	return Catalog.Format(msgs.locale, "menuActionVimMode", nil)
+}
+
 // UpdateVersionAvailable says "Version {version} is available"
 // in the language the app shows.
 //
@@ -14674,6 +14688,20 @@ func ActionEditorToggleColumnSelection() string {
 // Editor command label in the command palette and shortcut settings.
 func (msgs Messages) ActionEditorToggleColumnSelection() string {
 	return Catalog.Format(msgs.locale, "actionEditorToggleColumnSelection", nil)
+}
+
+// ActionEditorToggleVimMode says "Toggle Vim Mode"
+// in the language the app shows.
+//
+// Editor command label in the command palette and shortcut settings.
+func ActionEditorToggleVimMode() string { return In(i18n.Locale()).ActionEditorToggleVimMode() }
+
+// ActionEditorToggleVimMode says "Toggle Vim Mode"
+// in the language of msgs.
+//
+// Editor command label in the command palette and shortcut settings.
+func (msgs Messages) ActionEditorToggleVimMode() string {
+	return Catalog.Format(msgs.locale, "actionEditorToggleVimMode", nil)
 }
 
 // ActionEditorToggleSoftWrap says "Toggle Soft Wrap"

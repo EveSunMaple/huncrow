@@ -3981,6 +3981,10 @@
   "@menuActionColumnSelectionMode": {
     "description": "Selection menu checkbox toggling rectangular column selection mode."
   },
+  "menuActionVimMode": "Vim Mode",
+  "@menuActionVimMode": {
+    "description": "Selection menu checkbox toggling Vim editing mode."
+  },
   "updateVersionAvailable": "Version {version} is available",
   "@updateVersionAvailable": {
     "description": "Update availability in Settings and the accessible label on the title bar update button.",
@@ -4645,6 +4649,8 @@
   "@actionEditorMoveToBracket": {"description": "Editor command label in the command palette and shortcut settings."},
   "actionEditorToggleColumnSelection": "Toggle Column Selection Mode",
   "@actionEditorToggleColumnSelection": {"description": "Editor command label in the command palette and shortcut settings."},
+  "actionEditorToggleVimMode": "Toggle Vim Mode",
+  "@actionEditorToggleVimMode": {"description": "Editor command label in the command palette and shortcut settings."},
   "actionEditorToggleSoftWrap": "Toggle Soft Wrap",
   "@actionEditorToggleSoftWrap": {"description": "Editor command label in the command palette and shortcut settings."},
   "guideImportSection": "Guide and Import",

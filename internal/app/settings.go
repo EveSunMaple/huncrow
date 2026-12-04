@@ -339,6 +339,15 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 		w.resetVimViews()
 		w.vim = vimWindow{}
 		w.pending = nil
+		if s.EditorVimMode {
+			w.configureVimInput(w.activeTab())
+			for gi := range w.editorHandles {
+				w.configureVimInput(w.activeTabIn(gi))
+			}
+		}
+		if w.win != nil {
+			w.win.Invalidate()
+		}
 	} else if s.EditorVimMode && editorSelectionModeIsColumn(s.EditorSelectionMode) != editorSelectionModeIsColumn(old.EditorSelectionMode) {
 		w.resetVimViews()
 		w.pending = nil

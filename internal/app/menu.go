@@ -49,6 +49,7 @@ type nativeMenuSnapshot struct {
 	minimap       bool
 	tabsWrap      bool
 	columnSel     bool
+	vimMode       bool
 	splitOpen     bool
 	canMoveGroup  bool
 	canBack       bool
@@ -72,6 +73,7 @@ func (w *Workbench) nativeMenuState() nativeMenuSnapshot {
 		minimap:       w.set.EditorMinimap,
 		tabsWrap:      w.set.WorkbenchTabsWrap,
 		columnSel:     editorSelectionModeIsColumn(w.set.EditorSelectionMode),
+		vimMode:       w.set.EditorVimMode,
 		splitOpen:     w.splitOpen,
 		canMoveGroup:  w.canMoveActiveToOtherGroup(),
 		canBack:       w.nav.CanBack(),
@@ -453,8 +455,16 @@ func (w *Workbench) nativeSelectionMenuItems() []*mygo.MenuItem {
 			Click:    w.menuClick(func() { w.runEditor(editor.DuplicateLinesDown) }),
 		},
 	}
+	var modeItems []*mygo.MenuItem
 	if colItem := w.toggleColumnSelectionNativeItem(); colItem != nil {
-		items = append(items, mygo.Separator(), colItem)
+		modeItems = append(modeItems, colItem)
+	}
+	if vimItem := w.toggleVimModeNativeItem(); vimItem != nil {
+		modeItems = append(modeItems, vimItem)
+	}
+	if len(modeItems) > 0 {
+		items = append(items, mygo.Separator())
+		items = append(items, modeItems...)
 	}
 	return items
 }
@@ -946,8 +956,16 @@ func (w *Workbench) appSelectionMenuEntries() []menuEntry {
 			Do:       func() { w.runEditor(editor.DuplicateLinesDown) },
 		},
 	}
+	var modeEntries []menuEntry
 	if colEntry, ok := w.toggleColumnSelectionMenuEntry(); ok {
-		entries = append(entries, menuEntry{Sep: true}, colEntry)
+		modeEntries = append(modeEntries, colEntry)
+	}
+	if vimEntry, ok := w.toggleVimModeMenuEntry(); ok {
+		modeEntries = append(modeEntries, vimEntry)
+	}
+	if len(modeEntries) > 0 {
+		entries = append(entries, menuEntry{Sep: true})
+		entries = append(entries, modeEntries...)
 	}
 	return entries
 }
@@ -1185,31 +1203,76 @@ func (w *Workbench) toggleColumnSelectionMode() {
 	w.commitSettings()
 }
 
+func (w *Workbench) toggleVimMode() {
+	w.set.EditorVimMode = !w.set.EditorVimMode
+	w.commitSettings()
+}
+
+func (w *Workbench) actionCheckboxMenuEntry(label, action string, checked bool, do func()) menuEntry {
+	return menuEntry{
+		Label:    label,
+		Shortcut: w.shortcut(action).Text,
+		Checked:  checked,
+		Do:       do,
+	}
+}
+
+func (w *Workbench) actionCheckboxNativeItem(label, action string, checked bool, do func()) *mygo.MenuItem {
+	item := &mygo.MenuItem{
+		Label:       label,
+		Type:        mygo.MenuItemCheckbox,
+		Checked:     checked,
+		Accelerator: w.nativeMenuAccel(action),
+		Click:       w.menuClick(do),
+	}
+	if item.Accelerator == "" {
+		item.Subtitle = w.shortcut(action).Text
+	}
+	return item
+}
+
 // toggleColumnSelectionMenuEntry returns the Selection menu checkbox entry for
 // toggling between line and rectangular column selection mode.
 func (w *Workbench) toggleColumnSelectionMenuEntry() (menuEntry, bool) {
-	return menuEntry{
-		Label:    locales.MenuActionColumnSelectionMode(),
-		Shortcut: w.shortcut(actionToggleColumnSelection).Text,
-		Checked:  editorSelectionModeIsColumn(w.set.EditorSelectionMode),
-		Do:       w.toggleColumnSelectionMode,
-	}, true
+	return w.actionCheckboxMenuEntry(
+		locales.MenuActionColumnSelectionMode(),
+		actionToggleColumnSelection,
+		editorSelectionModeIsColumn(w.set.EditorSelectionMode),
+		w.toggleColumnSelectionMode,
+	), true
 }
 
 // toggleColumnSelectionNativeItem is the macOS native menu counterpart of
 // toggleColumnSelectionMenuEntry.
 func (w *Workbench) toggleColumnSelectionNativeItem() *mygo.MenuItem {
-	item := &mygo.MenuItem{
-		Label:       locales.MenuActionColumnSelectionMode(),
-		Type:        mygo.MenuItemCheckbox,
-		Checked:     editorSelectionModeIsColumn(w.set.EditorSelectionMode),
-		Accelerator: w.nativeMenuAccel(actionToggleColumnSelection),
-		Click:       w.menuClick(w.toggleColumnSelectionMode),
-	}
-	if item.Accelerator == "" {
-		item.Subtitle = w.shortcut(actionToggleColumnSelection).Text
-	}
-	return item
+	return w.actionCheckboxNativeItem(
+		locales.MenuActionColumnSelectionMode(),
+		actionToggleColumnSelection,
+		editorSelectionModeIsColumn(w.set.EditorSelectionMode),
+		w.toggleColumnSelectionMode,
+	)
+}
+
+// toggleVimModeMenuEntry returns the Selection menu checkbox entry for toggling
+// Vim editing mode.
+func (w *Workbench) toggleVimModeMenuEntry() (menuEntry, bool) {
+	return w.actionCheckboxMenuEntry(
+		locales.MenuActionVimMode(),
+		actionToggleVimMode,
+		w.set.EditorVimMode,
+		w.toggleVimMode,
+	), true
+}
+
+// toggleVimModeNativeItem is the macOS native menu counterpart of
+// toggleVimModeMenuEntry.
+func (w *Workbench) toggleVimModeNativeItem() *mygo.MenuItem {
+	return w.actionCheckboxNativeItem(
+		locales.MenuActionVimMode(),
+		actionToggleVimMode,
+		w.set.EditorVimMode,
+		w.toggleVimMode,
+	)
 }
 
 // Menu and title bar action helpers.
