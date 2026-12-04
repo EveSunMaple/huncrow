@@ -99,6 +99,16 @@ func (c *Conn) beginPrompt(ctx context.Context, sessionID string) (func(), error
 // Cancel notifies the agent to stop a session's prompt and cancels its pending permissions.
 // Use Cancel to stop the remote prompt when a caller no longer waits for Prompt.
 func (c *Conn) Cancel(sessionID string) error {
+	return c.CancelWithContext(context.Background(), sessionID)
+}
+
+// CancelWithContext cancels local permission callbacks and sends session/cancel
+// without waiting past ctx for the notification write.
+func (c *Conn) CancelWithContext(ctx context.Context, sessionID string) error {
+	return c.cancelSession(ctx, sessionID, nil)
+}
+
+func (c *Conn) cancelSession(ctx context.Context, sessionID string, until <-chan struct{}) error {
 	inbound := c.inbound
 	inbound.mu.Lock()
 	if prompt := inbound.prompts[sessionID]; prompt != nil {
@@ -106,9 +116,10 @@ func (c *Conn) Cancel(sessionID string) error {
 	}
 	inbound.cancelPermissions(sessionID)
 	inbound.mu.Unlock()
-	return c.notify(context.Background(), "session/cancel", struct {
+	params := struct {
 		SessionID string `json:"sessionId"`
-	}{sessionID})
+	}{sessionID}
+	return c.sendUntil(ctx, rpcRequest{Version: rpcVersion, Method: "session/cancel", Params: params}, until)
 }
 
 // cancelPermissions is called with i.mu held.
@@ -145,11 +156,19 @@ func (i *inbound) completePermission(sessionID string, call *permissionCall) boo
 }
 
 func (c *Conn) dispatchRequest(method string, id, params json.RawMessage) {
+	if c.textOnly && method != "session/request_permission" {
+		go c.reply(id, nil, &RPCError{Code: -32601, Message: "Method not found"})
+		return
+	}
 	switch method {
 	case "session/request_permission":
 		var req PermissionRequest
 		if err := json.Unmarshal(params, &req); err != nil || req.SessionID == "" || req.ToolCall.ToolCallID == "" || req.Options == nil {
 			go c.reply(id, nil, invalidCallbackParams("invalid permission request"))
+			return
+		}
+		if c.textOnly {
+			go c.rejectPermission(id, req.Options)
 			return
 		}
 		call := c.inbound.registerPermission(c.ctx, req.SessionID)
@@ -161,6 +180,19 @@ func (c *Conn) dispatchRequest(method string, id, params json.RawMessage) {
 	default:
 		go c.reply(id, nil, &RPCError{Code: -32601, Message: "Method not found"})
 	}
+}
+
+func (c *Conn) rejectPermission(id json.RawMessage, options []PermissionOption) {
+	for _, option := range options {
+		if option.Kind == "reject_once" && option.OptionID != "" &&
+			!slices.ContainsFunc(options, func(other PermissionOption) bool {
+				return other.OptionID == option.OptionID && other.Kind != "reject_once"
+			}) {
+			c.reply(id, permissionResult("selected", option.OptionID), nil)
+			return
+		}
+	}
+	c.reply(id, permissionResult("cancelled", ""), nil)
 }
 
 func (c *Conn) dispatchNotification(method string, params json.RawMessage) error {

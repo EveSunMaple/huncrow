@@ -37,8 +37,9 @@ type Client interface {
 }
 
 type launchOptions struct {
-	roots []string
-	proxy *netproxy.Service
+	roots    []string
+	proxy    *netproxy.Service
+	textOnly bool
 }
 
 // Option configures a connection before its process starts.
@@ -56,11 +57,17 @@ func WithProxy(service *netproxy.Service) Option {
 	return func(o *launchOptions) { o.proxy = service }
 }
 
+// WithTextOnly disables file and terminal capabilities and denies agent permissions.
+func WithTextOnly() Option {
+	return func(o *launchOptions) { o.textOnly = true }
+}
+
 // Conn is a concurrent-safe ACP connection to an agent subprocess.
 type Conn struct {
 	agent       AgentInfo
 	inbound     *inbound
 	diagnostics agentDiagnostics
+	textOnly    bool
 	ctx         context.Context
 	stop        context.CancelCauseFunc
 	done        chan struct{}
@@ -69,8 +76,8 @@ type Conn struct {
 
 	mu      sync.Mutex
 	nextID  uint64
-	pending map[uint64]chan rpcMessage
-	writes  chan rpcWrite
+	pending map[uint64]*rpcResponse
+	writes  chan *rpcWrite
 }
 
 // Start launches the agent and completes the ACP v1 initialize handshake.
@@ -82,6 +89,9 @@ func Start(ctx context.Context, spec LaunchSpec, info ClientInfo, client Client,
 	var options launchOptions
 	for _, opt := range opts {
 		opt(&options)
+	}
+	if options.textOnly {
+		options.roots = nil
 	}
 	inbound, err := newInbound(client, options.roots)
 	if err != nil {
@@ -105,7 +115,7 @@ func Start(ctx context.Context, spec LaunchSpec, info ClientInfo, client Client,
 	connCtx, stop := context.WithCancelCause(context.Background())
 	c := &Conn{
 		inbound: inbound, diagnostics: diagnostics, ctx: connCtx, stop: stop, done: make(chan struct{}),
-		pending: make(map[uint64]chan rpcMessage), writes: make(chan rpcWrite),
+		textOnly: options.textOnly, pending: make(map[uint64]*rpcResponse), writes: make(chan *rpcWrite),
 	}
 	go c.run(p)
 	if err := c.initialize(ctx, info); err != nil {
@@ -157,7 +167,14 @@ func (c *Conn) run(p *agentProcess) {
 		c.stop(stdoutErr)
 	})
 	workers.Go(func() { c.writeLoop(p.stdin) })
-	workers.Go(func() { stderrEOF, stderrErr = c.diagnostics.copyStderr(&tail, p.stderr) })
+	workers.Go(func() {
+		if c.textOnly {
+			// A background agent can echo the prompt or credentials on stderr.
+			_, stderrErr = io.Copy(io.Discard, p.stderr)
+			return
+		}
+		stderrEOF, stderrErr = c.diagnostics.copyStderr(&tail, p.stderr)
+	})
 
 	select {
 	case <-p.exited:

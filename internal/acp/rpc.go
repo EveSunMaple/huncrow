@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync/atomic"
 )
 
 const rpcVersion = "2.0"
@@ -28,51 +29,81 @@ type rpcRequest struct {
 }
 
 type rpcWrite struct {
-	ctx  context.Context
-	data []byte
-	done chan struct{}
+	ctx     context.Context
+	data    []byte
+	done    chan struct{}
+	until   <-chan struct{} // optional reply that makes this notification unnecessary
+	claimed atomic.Bool     // claimed either by the writer or by cancellation before writing
+}
+
+type rpcResponse struct {
+	ready chan struct{}
+	reply rpcMessage // published by closing ready
+}
+
+func (c *Conn) trackRequest(method string, params any) (rpcRequest, *rpcResponse, func()) {
+	response := &rpcResponse{ready: make(chan struct{})}
+	c.mu.Lock()
+	c.nextID++
+	id := c.nextID
+	c.pending[id] = response
+	c.mu.Unlock()
+	forget := func() {
+		c.mu.Lock()
+		delete(c.pending, id)
+		c.mu.Unlock()
+	}
+	return rpcRequest{Version: rpcVersion, ID: id, Method: method, Params: params}, response, forget
 }
 
 func (c *Conn) call(ctx context.Context, method string, params, result any) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	response := make(chan rpcMessage, 1)
-	c.mu.Lock()
-	c.nextID++
-	id := c.nextID
-	c.pending[id] = response
-	c.mu.Unlock()
-	defer func() {
-		c.mu.Lock()
-		delete(c.pending, id)
-		c.mu.Unlock()
-	}()
-
-	msg := rpcRequest{Version: rpcVersion, ID: id, Method: method, Params: params}
+	msg, response, forget := c.trackRequest(method, params)
+	defer forget()
 	if err := c.send(ctx, msg); err != nil && !errors.Is(err, ErrClosed) {
 		return err
 	}
-	var reply rpcMessage
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case reply = <-response:
-	case <-c.done:
-		// The reader may have buffered the last response immediately before EOF.
-		select {
-		case reply = <-response:
-		default:
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			return c.Err()
-		}
+	reply, err := c.awaitResponse(ctx, response)
+	if err != nil {
+		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return reply.decode(result, c.diagnostics)
+	return c.decodeResponse(reply, result)
+}
+
+func (c *Conn) awaitResponse(ctx context.Context, response *rpcResponse) (rpcMessage, error) {
+	select {
+	case <-ctx.Done():
+		return rpcMessage{}, ctx.Err()
+	case <-response.ready:
+		return response.reply, nil
+	case <-c.done:
+		// The reader may have buffered the last response immediately before EOF.
+		select {
+		case <-response.ready:
+			return response.reply, nil
+		default:
+			if err := ctx.Err(); err != nil {
+				return rpcMessage{}, err
+			}
+			return rpcMessage{}, c.Err()
+		}
+	}
+}
+
+func (c *Conn) decodeResponse(reply rpcMessage, result any) error {
+	if c.textOnly && reply.Error != nil {
+		return &RPCError{Code: reply.Error.Code, Message: "background agent request failed"}
+	}
+	err := reply.decode(result, c.diagnostics)
+	if c.textOnly && err != nil {
+		return diagnosticError{message: "acp: invalid background agent response", cause: err}
+	}
+	return err
 }
 
 func (msg rpcMessage) decode(result any, diagnostics agentDiagnostics) error {
@@ -85,10 +116,6 @@ func (msg rpcMessage) decode(result any, diagnostics agentDiagnostics) error {
 		}
 	}
 	return nil
-}
-
-func (c *Conn) notify(ctx context.Context, method string, params any) error {
-	return c.send(ctx, rpcRequest{Version: rpcVersion, Method: method, Params: params})
 }
 
 func (c *Conn) reply(id json.RawMessage, result any, rpcErr *RPCError) error {
@@ -104,24 +131,47 @@ func (c *Conn) reply(id json.RawMessage, result any, rpcErr *RPCError) error {
 }
 
 func (c *Conn) send(ctx context.Context, msg any) error {
-	if err := ctx.Err(); err != nil {
+	return c.sendUntil(ctx, msg, nil)
+}
+
+func (c *Conn) sendUntil(ctx context.Context, msg any, until <-chan struct{}) error {
+	write, err := c.enqueueWrite(ctx, msg, until)
+	if err != nil || write == nil {
+		select {
+		case <-until:
+			return nil
+		default:
+		}
 		return err
 	}
+	return c.awaitWrite(ctx, write)
+}
+
+func (c *Conn) enqueueWrite(ctx context.Context, msg any, until <-chan struct{}) (*rpcWrite, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if c.ctx.Err() != nil {
-		return ErrClosed
+		return nil, ErrClosed
 	}
 	data, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("acp: encode message: %w", err)
+		return nil, fmt.Errorf("acp: encode message: %w", err)
 	}
-	write := rpcWrite{ctx: ctx, data: append(data, '\n'), done: make(chan struct{})}
+	write := &rpcWrite{ctx: ctx, data: append(data, '\n'), done: make(chan struct{}), until: until}
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return nil, ctx.Err()
 	case <-c.ctx.Done():
-		return ErrClosed
+		return nil, ErrClosed
+	case <-until:
+		return nil, nil
 	case c.writes <- write:
+		return write, nil
 	}
+}
+
+func (c *Conn) awaitWrite(ctx context.Context, write *rpcWrite) error {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -141,8 +191,14 @@ func (c *Conn) writeLoop(w io.Writer) {
 			if c.ctx.Err() != nil {
 				return
 			}
-			if msg.ctx.Err() != nil {
+			if msg.ctx.Err() != nil || !msg.claimed.CompareAndSwap(false, true) {
 				continue
+			}
+			select {
+			case <-msg.until:
+				close(msg.done)
+				continue
+			default:
 			}
 			// Once started, the complete frame must be written to preserve framing.
 			if _, err := w.Write(msg.data); err != nil {
@@ -214,8 +270,9 @@ func (c *Conn) routeResponse(msg rpcMessage) {
 	c.mu.Lock()
 	response := c.pending[id]
 	delete(c.pending, id)
-	c.mu.Unlock()
 	if response != nil {
-		response <- msg
+		response.reply = msg
+		close(response.ready)
 	}
+	c.mu.Unlock()
 }

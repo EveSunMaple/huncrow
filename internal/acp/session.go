@@ -106,7 +106,7 @@ func (c *Conn) NewSession(ctx context.Context, req NewSessionRequest) (SessionSt
 	}
 	params := req
 	params.AdditionalDirectories = dirs
-	if params.MCPServers == nil {
+	if c.textOnly || params.MCPServers == nil {
 		params.MCPServers = []json.RawMessage{}
 	}
 	var result SessionState
@@ -131,7 +131,7 @@ func (c *Conn) LoadSession(ctx context.Context, req LoadSessionRequest) (Session
 	}
 	params := req
 	params.AdditionalDirectories = dirs
-	if params.MCPServers == nil {
+	if c.textOnly || params.MCPServers == nil {
 		params.MCPServers = []json.RawMessage{}
 	}
 	var result SessionState
@@ -143,6 +143,8 @@ func (c *Conn) LoadSession(ctx context.Context, req LoadSessionRequest) (Session
 }
 
 // ListSessions retrieves one page when the agent advertised session listing.
+// CWD is returned as reported so callers can filter by session ID before
+// validating workspace metadata.
 func (c *Conn) ListSessions(ctx context.Context, req ListSessionsRequest) (ListSessionsResponse, error) {
 	if c.agent.AgentCapabilities.SessionCapabilities.List == nil {
 		return ListSessionsResponse{}, ErrNotSupported
@@ -158,8 +160,8 @@ func (c *Conn) ListSessions(ctx context.Context, req ListSessionsRequest) (ListS
 		return ListSessionsResponse{}, fmt.Errorf("acp: session/list response is missing a sessions array")
 	}
 	for _, session := range result.Sessions {
-		if session.SessionID == "" || !filepath.IsAbs(session.CWD) {
-			return ListSessionsResponse{}, fmt.Errorf("acp: session/list response has invalid session metadata for %q", session.SessionID)
+		if session.SessionID == "" {
+			return ListSessionsResponse{}, fmt.Errorf("acp: session/list response is missing a sessionId")
 		}
 	}
 	return result, nil
@@ -169,7 +171,7 @@ func (c *Conn) sessionDirectories(cwd string, additional []string) ([]string, er
 	if !filepath.IsAbs(cwd) {
 		return nil, fmt.Errorf("acp: cwd must be absolute: %q", cwd)
 	}
-	if c.agent.AgentCapabilities.SessionCapabilities.AdditionalDirectories == nil {
+	if c.textOnly || c.agent.AgentCapabilities.SessionCapabilities.AdditionalDirectories == nil {
 		return nil, nil
 	}
 	for _, dir := range additional {
@@ -178,6 +180,14 @@ func (c *Conn) sessionDirectories(cwd string, additional []string) ([]string, er
 		}
 	}
 	return additional, nil
+}
+
+// CloseSession releases a session when the agent advertised session closing.
+func (c *Conn) CloseSession(ctx context.Context, sessionID string) error {
+	if c.agent.AgentCapabilities.SessionCapabilities.Close == nil {
+		return ErrNotSupported
+	}
+	return c.call(ctx, "session/close", map[string]string{"sessionId": sessionID}, nil)
 }
 
 // Prompt starts a prompt turn and waits for the agent's stop reason. A session
@@ -189,20 +199,29 @@ func (c *Conn) Prompt(ctx context.Context, sessionID string, blocks []ContentBlo
 		return "", err
 	}
 	defer finish()
-	if blocks == nil {
-		blocks = []ContentBlock{}
-	}
-	params := map[string]any{"sessionId": sessionID, "prompt": blocks}
-	var result struct {
-		StopReason StopReason `json:"stopReason"`
-	}
-	if err := c.call(ctx, "session/prompt", params, &result); err != nil {
+	var result promptResult
+	if err := c.call(ctx, "session/prompt", promptParams(sessionID, blocks), &result); err != nil {
 		return "", err
 	}
+	return result.reason()
+}
+
+type promptResult struct {
+	StopReason StopReason `json:"stopReason"`
+}
+
+func (result promptResult) reason() (StopReason, error) {
 	if result.StopReason == "" {
 		return "", fmt.Errorf("acp: session/prompt response is missing stopReason")
 	}
 	return result.StopReason, nil
+}
+
+func promptParams(sessionID string, blocks []ContentBlock) map[string]any {
+	if blocks == nil {
+		blocks = []ContentBlock{}
+	}
+	return map[string]any{"sessionId": sessionID, "prompt": blocks}
 }
 
 // SetMode selects an operating mode through the legacy session API.

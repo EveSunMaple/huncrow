@@ -41,7 +41,7 @@ func runFakeAgent(wire *testWire, mode string) error {
 	if msg.JSONRPC != "2.0" || msg.Method != "initialize" || len(msg.ID) == 0 {
 		return fmt.Errorf("expected initialize request, got %+v", msg)
 	}
-	if err := checkFakeInitialize(msg.Params); err != nil {
+	if err := checkFakeInitialize(msg.Params, mode != "text-capabilities" && mode != "text-callbacks"); err != nil {
 		return err
 	}
 	result := fakeAgentInitialize[mode]
@@ -54,7 +54,7 @@ func runFakeAgent(wire *testWire, mode string) error {
 	return run(wire)
 }
 
-func checkFakeInitialize(params json.RawMessage) error {
+func checkFakeInitialize(params json.RawMessage, filesAndTerminalAuth bool) error {
 	var request struct {
 		Version uint16 `json:"protocolVersion"`
 		Info    struct {
@@ -72,8 +72,12 @@ func checkFakeInitialize(params json.RawMessage) error {
 		return err
 	}
 	caps := request.Caps
-	if request.Version != 1 || !caps.FS["readTextFile"] || !caps.FS["writeTextFile"] ||
-		caps.Terminal == nil || *caps.Terminal || !caps.Auth["terminal"] || len(caps.Session) != 0 {
+	read, advertisesRead := caps.FS["readTextFile"]
+	write, advertisesWrite := caps.FS["writeTextFile"]
+	auth, advertisesAuth := caps.Auth["terminal"]
+	if request.Version != 1 || !advertisesRead || read != filesAndTerminalAuth ||
+		!advertisesWrite || write != filesAndTerminalAuth || caps.Terminal == nil || *caps.Terminal ||
+		!advertisesAuth || auth != filesAndTerminalAuth || len(caps.Session) != 0 {
 		return fmt.Errorf("unexpected initialize capabilities: %s", params)
 	}
 	if request.Info.Name == "" || request.Info.Version == nil {

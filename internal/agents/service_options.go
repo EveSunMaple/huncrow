@@ -44,13 +44,20 @@ func (s *Service) Authenticate(ctx context.Context, agent Agent, ws Workspace, m
 }
 
 func (c *serviceConn) sessionError(err error) error {
+	return sessionError(c.conn, c.agentID, err)
+}
+
+func sessionError(conn *acp.Conn, agentID string, err error) error {
 	if acp.IsAuthRequired(err) {
-		methods := c.conn.Agent().AuthMethods
-		for i := range methods {
-			methods[i].Name = c.conn.RedactDiagnostic(methods[i].Name)
-			methods[i].Description = c.conn.RedactDiagnostic(methods[i].Description)
+		var methods []acp.AuthMethod
+		if conn != nil {
+			methods = conn.Agent().AuthMethods
+			for i := range methods {
+				methods[i].Name = conn.RedactDiagnostic(methods[i].Name)
+				methods[i].Description = conn.RedactDiagnostic(methods[i].Description)
+			}
 		}
-		return &AuthRequiredError{AgentID: c.agentID, Methods: methods, cause: err}
+		return &AuthRequiredError{AgentID: agentID, Methods: methods, cause: err}
 	}
 	return err
 }
@@ -102,19 +109,7 @@ func (chat *serviceChat) changeOption(ctx context.Context, optionID, value strin
 	configRev, modeRev := chat.configRev, chat.modeRev
 	s.mu.Unlock()
 
-	conn := chat.conn.conn
-	var options []acp.ConfigOption
-	var err error
-	switch {
-	case modern:
-		options, err = chat.setConfigOption(ctx, option, value)
-	case optionID == syntheticModeID:
-		err = conn.SetMode(ctx, chat.sessionID, value)
-	case optionID == syntheticModelID:
-		err = conn.SetModel(ctx, chat.sessionID, value)
-	default:
-		return nil, acp.ErrNotSupported
-	}
+	options, err := (optionTarget{chat.conn.conn, chat.sessionID}).set(ctx, modern, option, value)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +126,22 @@ func (chat *serviceChat) changeOption(ctx context.Context, optionID, value strin
 	return cloneOptions(chat.options), nil
 }
 
-func (chat *serviceChat) setConfigOption(ctx context.Context, option acp.ConfigOption, value string) ([]acp.ConfigOption, error) {
+type optionTarget struct {
+	conn      *acp.Conn
+	sessionID string
+}
+
+func (t optionTarget) set(ctx context.Context, modern bool, option acp.ConfigOption, value string) ([]acp.ConfigOption, error) {
+	if !modern {
+		switch option.ID {
+		case syntheticModeID:
+			return nil, t.conn.SetMode(ctx, t.sessionID, value)
+		case syntheticModelID:
+			return nil, t.conn.SetModel(ctx, t.sessionID, value)
+		default:
+			return nil, acp.ErrNotSupported
+		}
+	}
 	var wire any = value
 	if option.Type == "boolean" {
 		parsed, err := strconv.ParseBool(value)
@@ -140,12 +150,20 @@ func (chat *serviceChat) setConfigOption(ctx context.Context, option acp.ConfigO
 		}
 		wire = parsed
 	}
-	return chat.conn.conn.SetConfigOption(ctx, chat.sessionID, option.ID, wire)
+	return t.conn.SetConfigOption(ctx, t.sessionID, option.ID, wire)
 }
 
-// initOptions and updateOptions run with Service.mu held. Notifications can
-// precede the session response, including during replay of a loaded session.
-func (chat *serviceChat) initOptions(state acp.SessionState) {
+// sessionOptions merges notifications that can precede a session response.
+// The owning session must serialize access.
+type sessionOptions struct {
+	options    []acp.ConfigOption
+	modern     bool
+	configRev  uint64
+	modeRev    uint64
+	latestMode string
+}
+
+func (chat *sessionOptions) initOptions(state acp.SessionState) {
 	if chat.modern {
 		return
 	}
@@ -173,7 +191,7 @@ func (chat *serviceChat) initOptions(state acp.SessionState) {
 	}
 }
 
-func (chat *serviceChat) updateOptions(u acp.Update) {
+func (chat *sessionOptions) updateOptions(u acp.Update) {
 	switch change := u.(type) {
 	case acp.UpdateConfigOptions:
 		chat.modern = true

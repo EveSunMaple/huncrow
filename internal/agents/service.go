@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/Licoy/huncrow/internal/acp"
 	"github.com/Licoy/huncrow/internal/fsutil"
@@ -51,6 +52,11 @@ type ServiceOptions struct {
 	Client acp.ClientInfo
 	Host   Host
 	Proxy  *netproxy.Service
+
+	// PrivateSessionDir stores persistent ownership markers for background sessions.
+	PrivateSessionDir string
+	// TextIdleTimeout defaults to ten minutes when it is nonpositive.
+	TextIdleTimeout time.Duration
 }
 
 // Event is a notification delivered to Host.Event. Mutable portions of an
@@ -114,6 +120,7 @@ type Service struct {
 	permissions map[PermissionID]*servicePermission
 	workers     sync.WaitGroup
 	callbacks   sync.WaitGroup
+	text        textSlot
 }
 
 type serviceChat struct {
@@ -125,20 +132,18 @@ type serviceChat struct {
 	setOption chan struct{}
 
 	// Options and readiness are guarded by conn.service.mu.
-	ready      bool
-	options    []acp.ConfigOption
-	modern     bool
-	configRev  uint64
-	modeRev    uint64
-	latestMode string
+	ready bool
+	sessionOptions
 }
 
 // NewService prepares a service. Agents are started on first use.
 func NewService(opts ServiceOptions) *Service {
-	return &Service{
+	s := &Service{
 		opts: opts, connections: make(map[string]*serviceConn), chats: make(map[ChatID]*serviceChat),
 		permissions: make(map[PermissionID]*servicePermission),
 	}
+	s.initTextSlot()
+	return s
 }
 
 // Open creates a conversation in ws. Initial updates may arrive before this
@@ -196,9 +201,9 @@ func (s *Service) Sessions(ctx context.Context, agent Agent, ws Workspace) ([]ac
 		if err != nil {
 			return nil, err
 		}
-		sessions = append(sessions, sessionsIn(c.root, page.Sessions)...)
+		sessions = append(sessions, page.Sessions...)
 		if page.NextCursor == "" {
-			return sessions, nil
+			return s.visibleSessions(ctx, agent.ID, c.root, sessions)
 		}
 		if seen[page.NextCursor] {
 			return nil, fmt.Errorf("agents: session list repeated cursor %q", page.NextCursor)
@@ -241,13 +246,20 @@ func (s *Service) CloseChat(id ChatID) {
 
 // ResetAgent stops the agent's process so the next Open or Resume starts a
 // fresh one, e.g. after the user signed in from a terminal. Chats on the old
-// process become disconnected. It is a no-op when no process is running.
+// process become disconnected. The matching background process is reaped before return.
 func (s *Service) ResetAgent(agentID string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if c := s.connections[agentID]; c != nil {
 		c.cancel()
 	}
+	p := s.text.process
+	if p != nil && p.agentID == agentID {
+		p.cancel()
+		s.mu.Unlock()
+		<-p.done
+		return
+	}
+	s.mu.Unlock()
 }
 
 // Shutdown cancels startup and shuts down and reaps every agent process.
@@ -259,7 +271,17 @@ func (s *Service) Shutdown() {
 	}
 	clear(s.connections)
 	clear(s.chats)
+	p := s.text.process
+	if p != nil {
+		p.cancel()
+	}
 	s.mu.Unlock()
+	if s.text.stopProxy != nil {
+		s.text.stopProxy()
+	}
+	if p != nil {
+		<-p.done
+	}
 	s.workers.Wait()
 	s.callbacks.Wait()
 }

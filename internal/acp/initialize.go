@@ -79,9 +79,9 @@ func (c *Conn) initialize(ctx context.Context, info ClientInfo) error {
 	params := map[string]any{
 		"protocolVersion": protocolVersion,
 		"clientCapabilities": map[string]any{
-			"fs":       map[string]bool{"readTextFile": true, "writeTextFile": true},
+			"fs":       map[string]bool{"readTextFile": !c.textOnly, "writeTextFile": !c.textOnly},
 			"terminal": false,
-			"auth":     map[string]bool{"terminal": true},
+			"auth":     map[string]bool{"terminal": !c.textOnly},
 		},
 		"clientInfo": info,
 	}
