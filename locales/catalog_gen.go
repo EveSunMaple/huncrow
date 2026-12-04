@@ -1184,6 +1184,194 @@ func (msgs Messages) StatusColumnMode() string {
 	return Catalog.Format(msgs.locale, "statusColumnMode", nil)
 }
 
+// StatusVimNormal says "NORMAL"
+// in the language the app shows.
+//
+// Status bar indicator when Vim Normal mode is active.
+func StatusVimNormal() string { return In(i18n.Locale()).StatusVimNormal() }
+
+// StatusVimNormal says "NORMAL"
+// in the language of msgs.
+//
+// Status bar indicator when Vim Normal mode is active.
+func (msgs Messages) StatusVimNormal() string {
+	return Catalog.Format(msgs.locale, "statusVimNormal", nil)
+}
+
+// StatusVimInsert says "INSERT"
+// in the language the app shows.
+//
+// Status bar indicator when Vim Insert mode is active.
+func StatusVimInsert() string { return In(i18n.Locale()).StatusVimInsert() }
+
+// StatusVimInsert says "INSERT"
+// in the language of msgs.
+//
+// Status bar indicator when Vim Insert mode is active.
+func (msgs Messages) StatusVimInsert() string {
+	return Catalog.Format(msgs.locale, "statusVimInsert", nil)
+}
+
+// StatusVimVisual says "VISUAL"
+// in the language the app shows.
+//
+// Status bar indicator when Vim Visual mode is active.
+func StatusVimVisual() string { return In(i18n.Locale()).StatusVimVisual() }
+
+// StatusVimVisual says "VISUAL"
+// in the language of msgs.
+//
+// Status bar indicator when Vim Visual mode is active.
+func (msgs Messages) StatusVimVisual() string {
+	return Catalog.Format(msgs.locale, "statusVimVisual", nil)
+}
+
+// StatusVimVisualLine says "VISUAL LINE"
+// in the language the app shows.
+//
+// Status bar indicator when Vim Visual Line mode is active.
+func StatusVimVisualLine() string { return In(i18n.Locale()).StatusVimVisualLine() }
+
+// StatusVimVisualLine says "VISUAL LINE"
+// in the language of msgs.
+//
+// Status bar indicator when Vim Visual Line mode is active.
+func (msgs Messages) StatusVimVisualLine() string {
+	return Catalog.Format(msgs.locale, "statusVimVisualLine", nil)
+}
+
+// StatusVimPaused says "VIM PAUSED"
+// in the language the app shows.
+//
+// Status bar indicator when Vim mode is enabled but paused for the current
+// view.
+func StatusVimPaused() string { return In(i18n.Locale()).StatusVimPaused() }
+
+// StatusVimPaused says "VIM PAUSED"
+// in the language of msgs.
+//
+// Status bar indicator when Vim mode is enabled but paused for the current
+// view.
+func (msgs Messages) StatusVimPaused() string {
+	return Catalog.Format(msgs.locale, "statusVimPaused", nil)
+}
+
+// StatusTooltipVimMode says "Vim Mode"
+// in the language the app shows.
+//
+// Tooltip title for the Vim mode indicator in the status bar.
+func StatusTooltipVimMode() string { return In(i18n.Locale()).StatusTooltipVimMode() }
+
+// StatusTooltipVimMode says "Vim Mode"
+// in the language of msgs.
+//
+// Tooltip title for the Vim mode indicator in the status bar.
+func (msgs Messages) StatusTooltipVimMode() string {
+	return Catalog.Format(msgs.locale, "statusTooltipVimMode", nil)
+}
+
+// StatusVimMultiSelectionHint says "Multiple carets: press Esc to return to a single caret"
+// in the language the app shows.
+//
+// Tooltip hint appended in Vim Normal mode when multiple carets are active.
+func StatusVimMultiSelectionHint() string { return In(i18n.Locale()).StatusVimMultiSelectionHint() }
+
+// StatusVimMultiSelectionHint says "Multiple carets: press Esc to return to a single caret"
+// in the language of msgs.
+//
+// Tooltip hint appended in Vim Normal mode when multiple carets are active.
+func (msgs Messages) StatusVimMultiSelectionHint() string {
+	return Catalog.Format(msgs.locale, "statusVimMultiSelectionHint", nil)
+}
+
+// StatusVimPausedDiff says "Paused in diff view"
+// in the language the app shows.
+//
+// Tooltip reason when Vim mode is paused in a diff view.
+func StatusVimPausedDiff() string { return In(i18n.Locale()).StatusVimPausedDiff() }
+
+// StatusVimPausedDiff says "Paused in diff view"
+// in the language of msgs.
+//
+// Tooltip reason when Vim mode is paused in a diff view.
+func (msgs Messages) StatusVimPausedDiff() string {
+	return Catalog.Format(msgs.locale, "statusVimPausedDiff", nil)
+}
+
+// StatusVimPausedMerge says "Paused in merge view"
+// in the language the app shows.
+//
+// Tooltip reason when Vim mode is paused in a merge conflict view.
+func StatusVimPausedMerge() string { return In(i18n.Locale()).StatusVimPausedMerge() }
+
+// StatusVimPausedMerge says "Paused in merge view"
+// in the language of msgs.
+//
+// Tooltip reason when Vim mode is paused in a merge conflict view.
+func (msgs Messages) StatusVimPausedMerge() string {
+	return Catalog.Format(msgs.locale, "statusVimPausedMerge", nil)
+}
+
+// StatusVimPausedSelectionHistory says "Paused in selection history"
+// in the language the app shows.
+//
+// Tooltip reason when Vim mode is paused in a selection history view.
+func StatusVimPausedSelectionHistory() string {
+	return In(i18n.Locale()).StatusVimPausedSelectionHistory()
+}
+
+// StatusVimPausedSelectionHistory says "Paused in selection history"
+// in the language of msgs.
+//
+// Tooltip reason when Vim mode is paused in a selection history view.
+func (msgs Messages) StatusVimPausedSelectionHistory() string {
+	return Catalog.Format(msgs.locale, "statusVimPausedSelectionHistory", nil)
+}
+
+// StatusVimPausedNonEditor says "Paused outside text editors"
+// in the language the app shows.
+//
+// Tooltip reason when Vim mode is paused outside a text editor.
+func StatusVimPausedNonEditor() string { return In(i18n.Locale()).StatusVimPausedNonEditor() }
+
+// StatusVimPausedNonEditor says "Paused outside text editors"
+// in the language of msgs.
+//
+// Tooltip reason when Vim mode is paused outside a text editor.
+func (msgs Messages) StatusVimPausedNonEditor() string {
+	return Catalog.Format(msgs.locale, "statusVimPausedNonEditor", nil)
+}
+
+// StatusVimPausedColumnMode says "Paused in column selection mode"
+// in the language the app shows.
+//
+// Tooltip reason when Vim mode is paused because column selection mode is
+// active.
+func StatusVimPausedColumnMode() string { return In(i18n.Locale()).StatusVimPausedColumnMode() }
+
+// StatusVimPausedColumnMode says "Paused in column selection mode"
+// in the language of msgs.
+//
+// Tooltip reason when Vim mode is paused because column selection mode is
+// active.
+func (msgs Messages) StatusVimPausedColumnMode() string {
+	return Catalog.Format(msgs.locale, "statusVimPausedColumnMode", nil)
+}
+
+// StatusVimPending says "Pending Vim keys: {keys}"
+// in the language the app shows.
+//
+// Assistive label for the unfinished Vim key sequence in the status bar.
+func StatusVimPending(keys string) string { return In(i18n.Locale()).StatusVimPending(keys) }
+
+// StatusVimPending says "Pending Vim keys: {keys}"
+// in the language of msgs.
+//
+// Assistive label for the unfinished Vim key sequence in the status bar.
+func (msgs Messages) StatusVimPending(keys string) string {
+	return Catalog.Format(msgs.locale, "statusVimPending", map[string]any{"keys": keys})
+}
+
 // StatusCarets says "{count, plural, one {# caret} other {# carets}}"
 // in the language the app shows.
 //

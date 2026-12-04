@@ -298,6 +298,40 @@
   },
   "statusColumnMode": "Column",
   "@statusColumnMode": {"description": "Status bar indicator when column selection mode is on."},
+  "statusVimNormal": "NORMAL",
+  "@statusVimNormal": {"description": "Status bar indicator when Vim Normal mode is active."},
+  "statusVimInsert": "INSERT",
+  "@statusVimInsert": {"description": "Status bar indicator when Vim Insert mode is active."},
+  "statusVimVisual": "VISUAL",
+  "@statusVimVisual": {"description": "Status bar indicator when Vim Visual mode is active."},
+  "statusVimVisualLine": "VISUAL LINE",
+  "@statusVimVisualLine": {"description": "Status bar indicator when Vim Visual Line mode is active."},
+  "statusVimPaused": "VIM PAUSED",
+  "@statusVimPaused": {"description": "Status bar indicator when Vim mode is enabled but paused for the current view."},
+  "statusTooltipVimMode": "Vim Mode",
+  "@statusTooltipVimMode": {"description": "Tooltip title for the Vim mode indicator in the status bar."},
+  "statusVimMultiSelectionHint": "Multiple carets: press Esc to return to a single caret",
+  "@statusVimMultiSelectionHint": {"description": "Tooltip hint appended in Vim Normal mode when multiple carets are active."},
+  "statusVimPausedDiff": "Paused in diff view",
+  "@statusVimPausedDiff": {"description": "Tooltip reason when Vim mode is paused in a diff view."},
+  "statusVimPausedMerge": "Paused in merge view",
+  "@statusVimPausedMerge": {"description": "Tooltip reason when Vim mode is paused in a merge conflict view."},
+  "statusVimPausedSelectionHistory": "Paused in selection history",
+  "@statusVimPausedSelectionHistory": {"description": "Tooltip reason when Vim mode is paused in a selection history view."},
+  "statusVimPausedNonEditor": "Paused outside text editors",
+  "@statusVimPausedNonEditor": {"description": "Tooltip reason when Vim mode is paused outside a text editor."},
+  "statusVimPausedColumnMode": "Paused in column selection mode",
+  "@statusVimPausedColumnMode": {"description": "Tooltip reason when Vim mode is paused because column selection mode is active."},
+  "statusVimPending": "Pending Vim keys: {keys}",
+  "@statusVimPending": {
+    "description": "Assistive label for the unfinished Vim key sequence in the status bar.",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "2d"
+      }
+    }
+  },
   "statusCarets": "{count, plural, one {# caret} other {# carets}}",
   "@statusCarets": {
     "description": "Status bar text when the editor has multiple carets.",

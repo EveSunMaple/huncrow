@@ -12,6 +12,7 @@ import (
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/textcol"
 	"github.com/Licoy/huncrow/internal/theme"
+	"github.com/Licoy/huncrow/internal/vim"
 )
 
 func makeColumnTestWorkbench(text string, mode string) (*Workbench, *docTab) {
@@ -457,5 +458,87 @@ func TestMultiBlockSelection(t *testing.T) {
 				t.Fatal("buffer version change should drop the snapshot")
 			}
 		})
+	}
+}
+
+func TestVimEditorCursorShape(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		userShape string
+		status    VimStatus
+		want      editor.CursorShape
+	}{
+		{name: "vim disabled bar", userShape: "line", status: VimStatus{}, want: editor.CursorBar},
+		{name: "vim disabled underline", userShape: "underline", status: VimStatus{}, want: editor.CursorUnderline},
+		{name: "vim disabled block", userShape: "block", status: VimStatus{}, want: editor.CursorBlock},
+		{name: "vim paused column mode", userShape: "line", status: VimStatus{Enabled: true, SuspendedReason: VimSuspendedColumnMode}, want: editor.CursorBar},
+		{name: "vim paused diff", userShape: "underline", status: VimStatus{Enabled: true, SuspendedReason: VimSuspendedDiff}, want: editor.CursorUnderline},
+		{name: "vim normal overrides bar", userShape: "line", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.Normal}}, want: editor.CursorBlock},
+		{name: "vim visual overrides underline", userShape: "underline", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.Visual}}, want: editor.CursorBlock},
+		{name: "vim visual line overrides bar", userShape: "line", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.VisualLine}}, want: editor.CursorBlock},
+		{name: "vim insert follows bar", userShape: "line", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.Insert}}, want: editor.CursorBar},
+		{name: "vim insert follows underline", userShape: "underline", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.Insert}}, want: editor.CursorUnderline},
+		{name: "vim insert follows block", userShape: "block", status: VimStatus{Enabled: true, Active: true, Status: vim.Status{Mode: vim.Insert}}, want: editor.CursorBlock},
+	} {
+		if got := editorCursorShape(tc.userShape, tc.status); got != tc.want {
+			t.Errorf("%s: editorCursorShape(%q, %+v) = %v; want %v", tc.name, tc.userShape, tc.status, got, tc.want)
+		}
+	}
+
+	w, tab := makeColumnTestWorkbench("hello world\n", "line")
+	w.set = settings.Defaults()
+	w.set.EditorCursorShape = "underline"
+	w.set.EditorVimMode = true
+	w.applySettings(w.set)
+
+	// Normal mode forces CursorBlock.
+	w.configure(tab, &theme.Light)
+	if tab.st.CursorShape != editor.CursorBlock {
+		t.Fatalf("Normal mode CursorShape = %v; want CursorBlock", tab.st.CursorShape)
+	}
+
+	// Insert mode uses user setting (underline).
+	insert := vim.Insert
+	tab.vim.session.Finish(vim.Result{Success: true, Mode: &insert})
+	w.configure(tab, &theme.Light)
+	if tab.st.CursorShape != editor.CursorUnderline {
+		t.Fatalf("Insert mode CursorShape = %v; want CursorUnderline", tab.st.CursorShape)
+	}
+
+	// Visual and VisualLine force CursorBlock again.
+	for _, mode := range []vim.Mode{vim.Visual, vim.VisualLine} {
+		m := mode
+		tab.vim.session.Finish(vim.Result{Success: true, Mode: &m})
+		w.configure(tab, &theme.Light)
+		if tab.st.CursorShape != editor.CursorBlock {
+			t.Fatalf("mode %v CursorShape = %v; want CursorBlock", mode, tab.st.CursorShape)
+		}
+	}
+
+	// Column mode suspends Vim and restores user setting.
+	col := w.set
+	col.EditorSelectionMode = "column"
+	w.applySettings(col)
+	w.configure(tab, &theme.Light)
+	if tab.st.CursorShape != editor.CursorUnderline {
+		t.Fatalf("Column mode suspended CursorShape = %v; want CursorUnderline", tab.st.CursorShape)
+	}
+
+	// Returning to line selection restores Normal CursorBlock.
+	line := w.set
+	line.EditorSelectionMode = "line"
+	w.applySettings(line)
+	w.configure(tab, &theme.Light)
+	if tab.st.CursorShape != editor.CursorBlock {
+		t.Fatalf("Resumed Normal mode CursorShape = %v; want CursorBlock", tab.st.CursorShape)
+	}
+
+	// Disabling Vim restores user setting.
+	off := w.set
+	off.EditorVimMode = false
+	w.applySettings(off)
+	w.configure(tab, &theme.Light)
+	if tab.st.CursorShape != editor.CursorUnderline {
+		t.Fatalf("Vim disabled CursorShape = %v; want CursorUnderline", tab.st.CursorShape)
 	}
 }

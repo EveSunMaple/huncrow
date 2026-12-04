@@ -47,6 +47,7 @@ func (w *Workbench) statusBar(c *ui.Context, p *theme.Palette) {
 			})
 		}
 		ui.Spacer(c)
+		w.statusVimMode(c, p)
 		w.statusColumnMode(c, p)
 		t := w.activeTab()
 		if t == nil || t.kind != kindText || t.st == nil {

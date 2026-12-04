@@ -784,7 +784,7 @@ func (w *Workbench) configure(t *docTab, p *theme.Palette) {
 	if !w.set.EditorLineNumbers {
 		st.LineNumbers = editor.LineNumbersOff
 	}
-	applyEditorOptions(st, w.set, w.wrap)
+	applyEditorOptions(st, w.set, w.wrap, w.vimStatus(w.vimViewID(t)))
 	if !editorSelectionModeIsColumn(w.set.EditorSelectionMode) {
 		t.colSel.reset()
 	}

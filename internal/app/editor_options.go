@@ -9,6 +9,7 @@ import (
 
 	"github.com/Licoy/huncrow/internal/settings"
 	"github.com/Licoy/huncrow/internal/textcol"
+	"github.com/Licoy/huncrow/internal/vim"
 )
 
 // columnSelState tracks active rectangular column selection state for a tab
@@ -38,13 +39,24 @@ func (s *columnSelState) reset() {
 }
 
 // applyEditorOptions maps the workbench's editor display settings onto st.
-func applyEditorOptions(st *editor.State, s settings.Settings, wrap bool) {
+func applyEditorOptions(st *editor.State, s settings.Settings, wrap bool, vimStatus VimStatus) {
 	st.SoftWrap = wrap
 	st.WrapColumn = s.EditorWordWrapColumn
 	st.Whitespace = editorWhitespaceOf(s.EditorRenderWhitespace)
-	st.CursorShape = editorCursorShapeOf(s.EditorCursorShape)
+	st.CursorShape = editorCursorShape(s.EditorCursorShape, vimStatus)
 	st.NoIndentGuides = !s.EditorIndentGuides
 	st.NoScrollPastEnd = !s.EditorScrollPastEnd
+}
+
+// editorCursorShape returns the effective caret shape for userShape and status.
+func editorCursorShape(userShape string, status VimStatus) editor.CursorShape {
+	if status.Active {
+		switch status.Mode {
+		case vim.Normal, vim.Visual, vim.VisualLine:
+			return editor.CursorBlock
+		}
+	}
+	return editorCursorShapeOf(userShape)
 }
 
 // editorWhitespaceOf maps editor.renderWhitespace to MyGo's editor.Whitespace.
