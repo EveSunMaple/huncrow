@@ -17,6 +17,45 @@ type vimEditor struct {
 	id     vim.BufferID
 }
 
+type vimSelectionStamp struct {
+	version   uint64
+	selection editor.Selection
+	count     int
+}
+
+func (v *vimView) selectionStamp() vimSelectionStamp {
+	return vimSelectionStamp{
+		version: v.buffer.Version(), selection: v.state.Selection(), count: len(v.state.Selections()),
+	}
+}
+
+func (v *vimView) isVisual() bool {
+	mode := v.session.Status().Mode
+	return mode == vim.Visual || mode == vim.VisualLine
+}
+
+func (v *vimView) rememberVisual() {
+	if v.isVisual() && v.current() {
+		v.visual = v.selectionStamp()
+	}
+}
+
+func (v *vimView) visualCurrent() bool {
+	return v.isVisual() && v.visual.count == 1 && v.visual == v.selectionStamp()
+}
+
+func (v *vimView) syncHostSelection() {
+	if v.session.Status().PendingKeys != "" && v.pendingSelection != v.selectionStamp() {
+		v.session.CancelPending()
+	}
+	if v.isVisual() && !v.visualCurrent() {
+		v.session.CancelPending()
+		v.session.CancelPrompt()
+		mode := vim.Normal
+		v.session.Finish(vim.Result{Success: true, Mode: &mode, Cursor: &vim.CursorState{}})
+	}
+}
+
 func (e vimEditor) current() bool {
 	return e.tab.vimState() == e.state && e.state.Buffer == e.buffer
 }

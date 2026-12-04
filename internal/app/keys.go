@@ -337,21 +337,48 @@ func (w *Workbench) hasDiffFocus(c *ui.Context) bool {
 // editorInput; while a terminal has the focus, keys go to terminal.Options.OnKey
 // so only PassToApp chords reach the workbench.
 func (w *Workbench) declareKeys(c *ui.Context) {
+	clear(w.windowShortcutKeys)
 	if w.chordExpired() {
 		w.pending = nil
 	}
 	if w.hasModalDialog() || w.termHasFocus && !w.omni.open {
 		return
 	}
+	// Window registrations can take a key before the focused editor sees
+	// it. In Vim command mode, the editor routes both app and Vim keys.
+	focused := w.focusedEditorTab(c)
+	v := w.vimViewFor(focused)
+	if v != nil && v.commandMode() {
+		if len(w.pending) != 0 {
+			c.After(time.Until(w.pendingAt.Add(chordTimeout)))
+		}
+		return
+	}
+	// Route an app chord's tail through the focused editor. Window actions
+	// run after text input and cannot claim text already delivered with a key.
+	editorTakesTail := func(k keymap.Key) bool {
+		if focused == nil || len(w.pending) != 1 {
+			return false
+		}
+		action, _ := w.keys.Resolve(keymap.Chord{w.pending[0], k}, keymap.Context{"editorFocus": true})
+		return action != ""
+	}
+	vimPrompt := w.focusedVimPrompt(c)
 	for _, p := range w.keyIdx.firsts {
-		c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+		if _, control := keymap.VimControl(p.km); vimPrompt && control {
+			continue
+		}
+		if editorTakesTail(p.km) {
+			continue
+		}
+		w.declareWindowKey(c, p)
 	}
 	hasMerge := false
 	if t := w.activeTab(); t != nil && t.merge != nil && !w.omni.open {
 		hasMerge = true
 		for _, p := range w.keyIdx.merge {
 			if !slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.km == p.km }) {
-				c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+				w.declareWindowKey(c, p)
 			}
 		}
 	}
@@ -359,13 +386,19 @@ func (w *Workbench) declareKeys(c *ui.Context) {
 	if hasDiff {
 		for _, p := range w.keyIdx.diff {
 			if !slices.ContainsFunc(w.keyIdx.firsts, func(f keyPress) bool { return f.km == p.km }) {
-				c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+				w.declareWindowKey(c, p)
 			}
 		}
 	}
 	if len(w.pending) == 1 {
 		var seenThen []keymap.Key
 		for _, p := range w.keyIdx.then[w.pending[0]] {
+			if _, control := keymap.VimControl(p.km); vimPrompt && control {
+				continue
+			}
+			if editorTakesTail(p.km) {
+				continue
+			}
 			if p.when != "" && !(p.when == mergeFocus && hasMerge) && !(p.when == diffFocus && hasDiff) {
 				continue
 			}
@@ -374,12 +407,42 @@ func (w *Workbench) declareKeys(c *ui.Context) {
 				continue
 			}
 			seenThen = append(seenThen, p.km)
-			c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+			w.declareWindowKey(c, p.keyPress)
 		}
 		c.OnWindowShortcut(0, ui.KeyEscape, func() { w.pending = nil })
 		if remaining := time.Until(w.pendingAt.Add(chordTimeout)); remaining > 0 {
 			c.After(remaining)
 		}
+	}
+}
+
+func (w *Workbench) declareWindowKey(c *ui.Context, p keyPress) {
+	if w.windowShortcutKeys == nil {
+		w.windowShortcutKeys = make(map[keymap.Key]bool)
+	}
+	w.windowShortcutKeys[p.km] = true
+	c.OnWindowShortcut(p.mods, p.key, func() { w.pressWindow(c, p.km) })
+}
+
+// A registered window shortcut bypasses the editor's KeyDown handler. Its
+// companion text can still arrive before MyGo dispatches the action.
+func (w *Workbench) claimWindowKeyText(c *ui.Context, ev ui.InputEvent) {
+	k, ok := editorInputKey(ev)
+	if !ok || !w.windowShortcutKeys[k] {
+		return
+	}
+	t := w.focusedEditorTab(c)
+	if t == nil {
+		return
+	}
+	if len(w.pending) == 1 && !w.chordExpired() {
+		if action, _ := w.keys.Resolve(keymap.Chord{w.pending[0], k}, nil); action != "" {
+			w.claimEditorKeyText(t)
+			return
+		}
+	}
+	if action, pending := w.keys.Resolve(keymap.Chord{k}, nil); action != "" || pending {
+		w.claimEditorKeyText(t)
 	}
 }
 
@@ -391,29 +454,44 @@ func (w *Workbench) chordExpired() bool {
 // key when one waits, and runs the action it completes. It reports whether
 // the press was the keymap's: an action's key, or the first of a chord.
 func (w *Workbench) press(k keymap.Key, inEditor bool) bool {
-	return w.pressContextWith(nil, k, inEditor, !inEditor && w.termHasFocus && !w.omni.open)
+	return w.pressContext(k, inEditor, !inEditor && w.termHasFocus && !w.omni.open)
 }
 
 func (w *Workbench) pressWindow(c *ui.Context, k keymap.Key) bool {
-	return w.pressContextWith(c, k, false, w.termHasFocus && !w.omni.open)
+	if _, control := keymap.VimControl(k); control && w.focusedVimPrompt(c) {
+		return false
+	}
+	if v := w.vimCommandView(w.focusedEditorTab(c)); v != nil && w.vimControlInput(v, k) {
+		return true
+	}
+	return w.pressContextWith(c, k, keyScope{inTerminal: w.termHasFocus && !w.omni.open})
+}
+
+type keyScope struct {
+	editor               *docTab
+	inEditor, inTerminal bool
 }
 
 func (w *Workbench) pressContext(k keymap.Key, inEditor, inTerminal bool) bool {
-	return w.pressContextWith(nil, k, inEditor, inTerminal)
+	scope := keyScope{inEditor: inEditor, inTerminal: inTerminal}
+	if inEditor {
+		scope.editor = w.activeTab()
+	}
+	return w.pressContextWith(nil, k, scope)
 }
 
-func (w *Workbench) pressContextWith(c *ui.Context, k keymap.Key, inEditor, inTerminal bool) bool {
+func (w *Workbench) pressContextWith(c *ui.Context, k keymap.Key, scope keyScope) bool {
 	if w.hasModalDialog() {
 		return false
 	}
 	w.doubleShift.cancel()
 	t := w.activeTab()
 	ctx := keymap.Context{
-		"editorFocus": inEditor,
+		"editorFocus": scope.inEditor,
 		treeFocus:     false,
 		mergeFocus:    t != nil && t.merge != nil && !w.omni.open,
-		diffFocus:     !inEditor && !inTerminal && w.hasDiffFocus(c),
-		terminalFocus: inTerminal,
+		diffFocus:     !scope.inEditor && !scope.inTerminal && w.hasDiffFocus(c),
+		terminalFocus: scope.inTerminal,
 	}
 	if w.chordExpired() {
 		w.pending = nil
@@ -422,46 +500,35 @@ func (w *Workbench) pressContextWith(c *ui.Context, k keymap.Key, inEditor, inTe
 		chord := append(slices.Clone(w.pending), k)
 		w.pending = nil
 		if action, _ := w.keys.Resolve(chord, ctx); action != "" {
+			w.claimEditorKeyText(scope.editor)
 			w.run(action)
 			return true
 		}
 		// The keymap took the chord's first key from the editor: give
 		// the editor its own chord.
-		if inEditor && w.editorChord(chord) {
+		if t := scope.editor; t != nil && t.st != nil && len(chord) == 2 && runEditorChord(t.st, chord[0], chord[1]) {
+			w.claimEditorKeyText(t)
 			return true
 		}
 	}
 	action, pending := w.keys.Resolve(keymap.Chord{k}, ctx)
 	switch {
 	case action != "":
+		w.claimEditorKeyText(scope.editor)
 		w.run(action)
 		return true
 	case pending:
+		w.claimEditorKeyText(scope.editor)
 		w.pending, w.pendingAt = keymap.Chord{k}, time.Now()
 		return true
 	}
 	return false
 }
 
-// editorChord runs the editor's own binding of a two-key chord whose first
-// key the keymap took, as Ctrl+K Ctrl+L folding where Ctrl+K begins the
-// keymap's chords too.
-func (w *Workbench) editorChord(chord keymap.Chord) bool {
-	t := w.activeTab()
-	if t == nil || t.st == nil || len(chord) != 2 {
-		return false
+func (w *Workbench) claimEditorKeyText(t *docTab) {
+	if t != nil {
+		w.suppressEditorText = t
 	}
-	m1, k1, ok1 := uiKey(chord[0])
-	m2, k2, ok2 := uiKey(chord[1])
-	if !ok1 || !ok2 {
-		return false
-	}
-	for _, b := range editor.DefaultBindings() {
-		if b.Mods == m1 && b.Key == k1 && b.ThenMods == m2 && b.ThenKey == k2 {
-			return t.st.Run(b.Command)
-		}
-	}
-	return false
 }
 
 // editorInput sees the active editor's input before the editor.
@@ -474,7 +541,14 @@ func (w *Workbench) editorInput(ev ui.InputEvent) bool {
 // menu (suppressing MyGo's native NSMenu), keymap chords run their actions,
 // and the rest are the editor's.
 func (w *Workbench) editorInputFor(t *docTab, ev ui.InputEvent) bool {
+	if ev.Kind == ui.InputText && t != nil && w.suppressEditorText == t {
+		return true
+	}
 	w.cancelVimInput(t, ev)
+	v := w.vimInputView(t, ev.Kind)
+	if v != nil && w.vimInputFirst(v, ev) {
+		return true
+	}
 	if w.editorModifierChord(t, ev) {
 		return true
 	}
@@ -503,7 +577,10 @@ func (w *Workbench) editorInputFor(t *docTab, ev ui.InputEvent) bool {
 		}
 		return false
 	}
-	if k, ok := editorInputKey(ev); ok && w.press(k, true) {
+	if k, ok := editorInputKey(ev); ok && w.pressContextWith(nil, k, keyScope{editor: t, inEditor: true}) {
+		return true
+	}
+	if v != nil && w.vimKeyDown(v, ev) {
 		return true
 	}
 	return w.editorClipboardInput(t, ev)

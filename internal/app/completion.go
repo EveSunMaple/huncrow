@@ -179,6 +179,9 @@ func (w *Workbench) requestCompletion(t *docTab, req editor.CompletionRequest) {
 	if !lspEligible(t) || t.st.ReadOnly {
 		return
 	}
+	if w.vimCommandView(t) != nil {
+		return
+	}
 	w.syncTabDocument(t)
 
 	snap := t.st.Buffer.Snapshot()

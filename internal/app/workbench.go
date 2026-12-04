@@ -113,10 +113,12 @@ type Workbench struct {
 	onboarding   onboardingState
 	vscode       vsCodeImportState
 
-	modifierChord    modifierChordState
-	modifierChordTab *docTab
-	blockClipboard   blockClipboard
-	vim              vimWindow
+	modifierChord      modifierChordState
+	modifierChordTab   *docTab
+	windowShortcutKeys map[keymap.Key]bool
+	suppressEditorText *docTab // The editor whose handled key may still produce text.
+	blockClipboard     blockClipboard
+	vim                vimWindow
 
 	// settingsGen orders reloads of settings.json; watchingSettings tells
 	// that its directory is watched.
@@ -399,6 +401,10 @@ func (w *Workbench) Attach(win *mygo.Window) {
 		})
 	})
 	win.OnBlur(func() {
+		w.suppressEditorText = nil
+		if v := w.vim.active; v != nil {
+			w.leaveVimFocus(v)
+		}
 		w.updateLive(func() {
 			w.autoSaveBlurred = true
 			w.autoSaveFocusChanged(nil)
@@ -525,7 +531,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.syncDefinitionFeedback(c)
 	w.declareKeys(c)
 	root := ui.Column(c).Fill().AlignItems(ui.Stretch).
-		Bind(&w.rootHandle).Focusable().FocusRing(false).ObserveInput(w.observeWindowInput)
+		Bind(&w.rootHandle).Focusable().FocusRing(false).ObserveInput(func(ev ui.InputEvent) { w.observeWindowInput(c, ev) })
 	wasModalOrOverlay := w.hadModalOrOverlay
 	w.hadModalOrOverlay = w.hasModalOrOverlay()
 	if !w.hadModalOrOverlay && !wasModalOrOverlay && !w.rootFocusWithin(c) {

@@ -60,7 +60,7 @@ func TestVimRealDiffSides(t *testing.T) {
 	tab.kind = kindSelectionHistory
 	assertVimSuspended(t, w, tab, VimSuspendedSelectionHistory)
 	w.set.EditorVimMode = false
-	if status := w.vimStatus(tab); status.Enabled || status.SuspendedReason != VimNotSuspended {
+	if status := w.vimStatus(w.vimViewID(tab)); status.Enabled || status.SuspendedReason != VimNotSuspended {
 		t.Fatalf("disabled Vim was reported as suspended: %+v", status)
 	}
 }
@@ -106,7 +106,7 @@ func TestVimMergeViewIsolation(t *testing.T) {
 
 func assertVimSuspended(t *testing.T, w *Workbench, tab *docTab, want VimSuspendedReason) {
 	t.Helper()
-	status := w.vimStatus(tab)
+	status := w.vimStatus(w.vimViewID(tab))
 	if !status.Enabled || status.Active || status.SuspendedReason != want || tab.vim != nil {
 		t.Fatalf("suspended Vim status = %+v, want reason %v", status, want)
 	}

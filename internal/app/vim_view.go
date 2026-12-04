@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/Licoy/huncrow/internal/keymap"
 	"github.com/Licoy/huncrow/internal/vim"
 )
 
@@ -19,16 +20,27 @@ type vimWindow struct {
 }
 
 var nextVimBufferID atomic.Uint64
+var nextVimViewID atomic.Uint64
 
 type vimView struct {
 	vimEditor
-	session     vim.Session
-	prompt      ui.Handle
-	focusLost   bool
-	generation  uint64
-	job         *vimJob
-	visibleRows int
-	writeQuit   *vimWriteQuit
+	viewID           ViewID
+	session          vim.Session
+	prompt           ui.Handle
+	promptGen        uint64
+	bodyFocused      bool
+	promptFocused    bool
+	focusLost        bool
+	hostNoIME        bool
+	nativeChord      keymap.Key
+	visual           vimSelectionStamp
+	pendingSelection vimSelectionStamp
+	generation       uint64
+	job              *vimJob
+	visibleRows      int
+	writeQuit        *vimWriteQuit
+	pendingAction    vim.Action
+	actionGen        uint64
 }
 
 type vimJob struct {
@@ -46,23 +58,8 @@ const (
 	VimSuspendedMerge
 	VimSuspendedSelectionHistory
 	VimSuspendedNonEditor
+	VimSuspendedColumnMode
 )
-
-type VimStatus struct {
-	Enabled, Active, ReadOnly bool
-	SuspendedReason           VimSuspendedReason
-	vim.Status
-}
-
-func (w *Workbench) vimStatus(t *docTab) VimStatus {
-	if !w.set.EditorVimMode {
-		return VimStatus{}
-	}
-	if v := w.vimViewFor(t); v != nil {
-		return VimStatus{Enabled: true, Active: true, ReadOnly: v.Read().ReadOnly, Status: v.session.Status()}
-	}
-	return VimStatus{Enabled: true, SuspendedReason: t.vimSuspendedReason()}
-}
 
 func (t *docTab) vimSuspendedReason() VimSuspendedReason {
 	if t != nil {
@@ -92,7 +89,7 @@ func (t *docTab) vimState() *editor.State {
 
 func (w *Workbench) vimViewFor(t *docTab) *vimView {
 	st := t.vimState()
-	if !w.set.EditorVimMode || w.shutDown || st == nil || !w.hasTab(t) {
+	if !w.set.EditorVimMode || w.shutDown || st == nil || w.vimColumnMode() || !w.hasTab(t) {
 		return nil
 	}
 	if view := t.vim; view != nil {
@@ -115,12 +112,22 @@ func (w *Workbench) vimViewFor(t *docTab) *vimView {
 		id = vim.BufferID(nextVimBufferID.Add(1))
 		w.vim.bufferID[key] = id
 	}
-	t.vim = &vimView{vimEditor: vimEditor{tab: t, state: st, buffer: st.Buffer, id: id}}
+	t.vim = &vimView{
+		vimEditor: vimEditor{tab: t, state: st, buffer: st.Buffer, id: id},
+		viewID:    ViewID{tab: t, instance: nextVimViewID.Add(1)}, hostNoIME: st.NoInputMethod,
+	}
+	w.cancelTabCompletion(t)
+	st.ShowCompletions(-1, nil)
 	return t.vim
 }
 
 func (t *docTab) resetVim() {
 	if v := t.vim; v != nil {
+		if v.current() && v.visualCurrent() {
+			head := v.session.Status().Cursor.Head
+			v.state.Select(head, head)
+		}
+		v.state.NoInputMethod = v.hostNoIME
 		v.cancelWork()
 		v.EndInsertGroup()
 		v.session.Reset()
@@ -135,6 +142,10 @@ func (w *Workbench) resetVimViews() {
 	w.vim.active = nil
 }
 
+func (w *Workbench) vimColumnMode() bool {
+	return editorSelectionModeIsColumn(w.set.EditorSelectionMode)
+}
+
 func (w *Workbench) syncVimActivity() {
 	t := w.activeTab()
 	var active *vimView
@@ -146,8 +157,7 @@ func (w *Workbench) syncVimActivity() {
 		}
 	}
 	if old := w.vim.active; old != nil && old != active {
-		old.cancelWork()
-		old.EndInsertGroup()
+		w.leaveVimFocus(old)
 	}
 	w.vim.active = active
 	if active != nil && active.job != nil && !active.job.matches(active) {
@@ -156,10 +166,32 @@ func (w *Workbench) syncVimActivity() {
 }
 
 func (w *Workbench) syncVimFocus(c *ui.Context) {
-	if t := w.activeTab(); t != nil && t.vim != nil {
-		t.vim.focusLost = !t.editorHandle.Focused(c) && !t.vim.prompt.FocusWithin(c)
+	if t := w.suppressEditorText; t != nil && !t.editorHandle.Focused(c) {
+		w.suppressEditorText = nil
 	}
 	w.syncVimActivity()
+	if v := w.vim.active; v != nil {
+		body := v.tab.editorHandle.Focused(c)
+		prompt := v.prompt.Focused(c)
+		if w.hasModalOrOverlay() || !body && !prompt {
+			if !v.focusLost {
+				w.leaveVimFocus(v)
+			}
+		} else {
+			v.bodyFocused, v.promptFocused, v.focusLost = body, prompt, false
+		}
+		v.syncHostSelection()
+	}
+}
+
+func (w *Workbench) leaveVimFocus(v *vimView) {
+	v.focusLost, v.bodyFocused, v.promptFocused = true, false, false
+	v.nativeChord = keymap.Key{}
+	w.pending = nil
+	v.session.CancelPending()
+	v.session.CancelPrompt()
+	v.cancelWork()
+	v.EndInsertGroup()
 }
 
 func (v *vimView) cancelWork() {
@@ -179,17 +211,26 @@ func (job *vimJob) matches(v *vimView) bool {
 }
 
 func (w *Workbench) cancelVimInput(t *docTab, ev ui.InputEvent) {
-	if t == nil || t.vim == nil || t.vim.job == nil {
+	if t == nil || t.vim == nil {
+		return
+	}
+	v := t.vim
+	if ev.Kind == ui.InputPointerDown {
+		v.session.CancelPending()
+		v.session.CancelPrompt()
+		v.nativeChord = keymap.Key{}
+	}
+	if v.job == nil {
 		return
 	}
 	switch ev.Kind {
 	case ui.InputKeyDown, ui.InputText, ui.InputCommand, ui.InputPointerDown:
-		t.vim.cancelWork()
+		v.cancelWork()
 	}
 }
 
 func (w *Workbench) vimReadOnlyInput(t *docTab, e ui.Element) {
-	if w.set.EditorVimMode && t.vimState() != nil && t.st.ReadOnly {
+	if w.set.EditorVimMode && !w.vimColumnMode() && t.vimState() != nil && t.st.ReadOnly {
 		e.TextCaret(ui.Rect{}).InputMethod(false)
 	}
 }
@@ -197,7 +238,7 @@ func (w *Workbench) vimReadOnlyInput(t *docTab, e ui.Element) {
 // executeVim is the document request entry point. Key routing is separate.
 func (w *Workbench) executeVim(t *docTab, req vim.Request) error {
 	v := w.vimViewFor(t)
-	if v == nil && w.set.EditorVimMode && w.activeTab() == t && t != nil && t.vimState() == nil {
+	if v == nil && w.set.EditorVimMode && w.activeTab() == t && t != nil && (t.vimState() == nil || w.vimColumnMode()) {
 		return vimError(vim.Suspended)
 	}
 	if v == nil || w.activeTab() != t {
@@ -207,7 +248,7 @@ func (w *Workbench) executeVim(t *docTab, req vim.Request) error {
 	if req.Kind != vim.RequestNone {
 		v.cancelWork()
 	}
-	return v.session.Execute(req, vim.Host{
+	err := v.session.Execute(req, vim.Host{
 		Editor: v, Actions: vimActions{w: w, view: v}, Register: &w.vim.register,
 		HalfPage: v.halfPage,
 		Search: func(frame vim.Frame, compute func(context.Context) (vim.SearchResult, error), done func(vim.SearchResult, error)) {
@@ -225,10 +266,14 @@ func (w *Workbench) executeVim(t *docTab, req vim.Request) error {
 			}()
 		},
 	})
+	if err == nil {
+		v.rememberVisual()
+	}
+	return err
 }
 
 func (w *Workbench) ownsVimView(v *vimView) bool {
-	return !w.shutDown && w.set.EditorVimMode && w.hasTab(v.tab) && v.tab.vim == v && v.current()
+	return !w.shutDown && w.set.EditorVimMode && !w.vimColumnMode() && w.hasTab(v.tab) && v.tab.vim == v && v.current()
 }
 
 func (w *Workbench) startVimJob(v *vimView, frame vim.Frame) (context.Context, func(func())) {
@@ -251,6 +296,7 @@ func (w *Workbench) startVimJob(v *vimView, frame vim.Frame) (context.Context, f
 			v.job.cancel()
 			v.job = nil
 			done()
+			v.rememberVisual()
 		})
 	}
 }

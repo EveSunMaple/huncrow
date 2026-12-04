@@ -64,17 +64,20 @@ func (w *Workbench) hasModalOrOverlay() bool {
 		w.ai.history.open
 }
 
-// observeWindowInput observes keyboard and pointer events bubbling within the
-// workbench root to detect clean double-Shift taps and dismiss/cancel
-// go-to-definition feedback.
-func (w *Workbench) observeWindowInput(ev ui.InputEvent) {
+// observeWindowInput sees events before dispatch to track shortcut text, clean
+// double-Shift taps, and go-to-definition feedback.
+func (w *Workbench) observeWindowInput(c *ui.Context, ev ui.InputEvent) {
 	switch ev.Kind {
 	case ui.InputKeyDown:
+		w.suppressEditorText = nil
+		w.claimWindowKeyText(c, ev)
 		if w.lsp.def.inFlight() && ev.Key == ui.KeyEscape {
 			w.cancelDefinition()
 		} else if w.lsp.def.isResult() && ev.Key != ui.KeyUnknown {
 			w.lsp.def.dismissResult()
 		}
+	case ui.InputKeyUp:
+		w.suppressEditorText = nil
 	case ui.InputPointerDown:
 		if w.lsp.def.isResult() {
 			w.lsp.def.dismissResult()

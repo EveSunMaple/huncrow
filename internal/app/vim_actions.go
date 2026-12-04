@@ -28,6 +28,17 @@ func (a vimActions) Dispatch(action vim.Action, done func(vim.ActionResult)) {
 		done(vim.ActionResult{Err: vimError(vim.StaleSnapshot)})
 		return
 	}
+	v := a.view
+	v.actionGen++
+	generation := v.actionGen
+	v.pendingAction = action
+	complete := done
+	done = func(result vim.ActionResult) {
+		if v.actionGen == generation {
+			v.pendingAction = vim.ActionNone
+		}
+		complete(result)
+	}
 	if action == vim.Close {
 		a.close(nil, done)
 		return
@@ -158,10 +169,10 @@ func (a vimActions) close(ticket *vimWriteQuit, done func(vim.ActionResult)) {
 	// A pending native close can wait for I/O or draft persistence. Keep
 	// checking the original document when that pipeline resumes.
 	valid := func() bool {
-		if !w.hasTab(t) || !v.current() || t.loadGen != before.loadGen {
+		if !w.ownsVimView(v) || t.loadGen != before.loadGen {
 			return false
 		}
-		return ticket == nil || w.ownsVimView(v) && v.writeQuit == ticket &&
+		return ticket == nil || v.writeQuit == ticket &&
 			ticket.canClose(t) && sameAutoSaveRevision(before, snapshotReload(t))
 	}
 	cancelled := false

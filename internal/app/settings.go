@@ -337,6 +337,11 @@ func (w *Workbench) applySettings(s settings.Settings) {
 func (w *Workbench) settingsChanged(old, s settings.Settings) {
 	if s.EditorVimMode != old.EditorVimMode {
 		w.resetVimViews()
+		w.vim = vimWindow{}
+		w.pending = nil
+	} else if s.EditorVimMode && editorSelectionModeIsColumn(s.EditorSelectionMode) != editorSelectionModeIsColumn(old.EditorSelectionMode) {
+		w.resetVimViews()
+		w.pending = nil
 	}
 	themeDirty := false
 	if m := modeOf(s.Theme); m != w.mode {

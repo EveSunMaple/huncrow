@@ -56,6 +56,7 @@ type nativeMenuSnapshot struct {
 	canClearTerm  bool
 	hasEditor     bool
 	hasWritable   bool
+	vimCommand    bool
 }
 
 func (w *Workbench) nativeMenuState() nativeMenuSnapshot {
@@ -78,6 +79,7 @@ func (w *Workbench) nativeMenuState() nativeMenuSnapshot {
 		canClearTerm:  w.canClearActiveTerminal(),
 		hasEditor:     w.hasEditor(),
 		hasWritable:   w.hasWritableEditor(),
+		vimCommand:    w.nativeMenuVimCommand(),
 	}
 }
 
@@ -1319,8 +1321,19 @@ func (w *Workbench) nativeMenuAccel(action string) string {
 		if !ok || w.keys == nil || !w.keys.PassToApp(keymap.Chord{k}) {
 			return ""
 		}
+		if _, vimKey := keymap.VimControl(k); vimKey && w.nativeMenuVimCommand() {
+			return ""
+		}
 	}
 	return menuAccel(s)
+}
+
+func (w *Workbench) nativeMenuVimCommand() bool {
+	t := w.activeTab()
+	if t.vimState() == nil || w.hasModalOrOverlay() {
+		return false
+	}
+	return (t.st.Focused() || t.vim != nil && t.vim.promptFocused) && w.vimCommandView(t) != nil
 }
 
 // menuAccel formats a single-key Shortcut in MyGo's native menu accelerator

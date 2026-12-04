@@ -117,6 +117,7 @@ func (w *Workbench) editorModifierChord(t *docTab, ev ui.InputEvent) bool {
 		return false
 	}
 	t.colSel.clearRect()
+	w.suppressEditorText = t
 	w.pending = nil
 	w.doubleShift.cancel()
 	w.run(action)
