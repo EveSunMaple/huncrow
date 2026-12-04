@@ -146,19 +146,23 @@ func readLSPInstallSnapshot(ctx context.Context, installer *lspinstall.Installer
 		commands: make(map[string][]string),
 	}
 	for _, spec := range specs {
-		if !spec.Builtin {
+		if !spec.Builtin && (!spec.PresetDefault || !installer.Handles(spec.Name)) {
 			continue
 		}
 		if ctx.Err() != nil {
 			break
 		}
-		_, err := lsp.LookCommand(env, spec)
+		probe := spec
+		if len(spec.ProbeCommand) != 0 {
+			probe.Command = spec.ProbeCommand
+		}
+		_, err := lsp.LookCommand(env, probe)
 		server := lspInstallServer{
 			available: installer.Available(spec.Name),
 			onPath:    err == nil,
 		}
 		// For npm servers Available.Size only counts a possible Node download.
-		if spec.Name == "pyright" || spec.Name == "typescript-language-server" {
+		if installer.NPM(spec.Name) {
 			server.available.Size = 0
 		}
 		if installed, ok := installer.Installed(spec.Name); ok {
