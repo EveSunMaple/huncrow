@@ -38,6 +38,52 @@ func (h *recentTestHost) openFolderInNewWindow(dir string) {
 	h.opened = append(h.opened, dir)
 }
 
+type reopenTestHost struct {
+	windowHost
+	first windowWorkbench
+	roots []string
+}
+
+func (h *reopenTestHost) reopenWindows(first windowWorkbench, roots []string) {
+	h.first, h.roots = first, roots
+}
+
+func TestLoadRecentReopensRememberedWindows(t *testing.T) {
+	dir := t.TempDir()
+	first, second, recent := t.TempDir(), t.TempDir(), t.TempDir()
+	if err := session.AddRecent(dir, recent); err != nil {
+		t.Fatal(err)
+	}
+	if err := session.SaveOpenWindows(dir, []string{first, second}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name     string
+		autoOpen bool
+		want     []string
+	}{
+		{name: "startup", autoOpen: true, want: []string{first, second}},
+		{name: "refresh", autoOpen: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			host := &reopenTestHost{}
+			w := New(Options{StateDir: dir})
+			w.host = host
+			updates := make(chan func(), 1)
+			w.updateFn = func(fn func()) { updates <- fn }
+			w.loadRecent(tt.autoOpen)
+			(<-updates)()
+			if !slices.Equal(host.roots, tt.want) || tt.want != nil && host.first != windowWorkbench(w) {
+				t.Errorf("reopened %v from %v; want %v from the startup window", host.roots, host.first, tt.want)
+			}
+			if w.folderLoad != 0 {
+				t.Error("remembered windows must replace opening the most recent folder")
+			}
+			w.shutdown()
+		})
+	}
+}
+
 func TestRecentMenuEntries(t *testing.T) {
 	ws, err := workspace.Open(t.TempDir(), workspace.Options{})
 	if err != nil {

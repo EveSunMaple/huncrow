@@ -22,6 +22,7 @@ func (a *App) requestQuit() { a.quit() }
 func (a *App) beforeQuit(e *mygo.QuitEvent) {
 	if e.SessionEnding {
 		a.quitting = nil
+		a.rememberWindows()
 		for _, w := range a.windows {
 			w.wb.shutdown()
 		}
@@ -40,6 +41,7 @@ func (a *App) beforeQuit(e *mygo.QuitEvent) {
 			a.askQuitWindow(plan, next)
 			return
 		}
+		a.rememberWindows()
 		for _, w := range a.windows {
 			if approval, ok := plan.approvals[w]; ok {
 				approval.commit()
@@ -49,6 +51,7 @@ func (a *App) beforeQuit(e *mygo.QuitEvent) {
 		return
 	}
 	if !slices.ContainsFunc(a.windows, func(w *appWindow) bool { return !w.wb.canCloseImmediately() }) {
+		a.rememberWindows()
 		return
 	}
 	e.PreventDefault()

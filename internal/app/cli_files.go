@@ -31,6 +31,18 @@ func (w *Workbench) hasFolder(path string) bool {
 
 func (w *Workbench) hasWorkspace() bool { return w.openingRoot != "" || w.ws != nil }
 
+// workspaceRoot returns the root of the folder the window is opening, or else
+// of its open folder, empty without one.
+func (w *Workbench) workspaceRoot() string {
+	if w.openingRoot != "" {
+		return w.openingRoot
+	}
+	if w.ws != nil {
+		return w.ws.Root()
+	}
+	return ""
+}
+
 func sameFolder(root, path string) bool { return root != "" && fsutil.EqualPath(root, path) }
 
 func (w *Workbench) openFolderWithFiles(dir string, files []cli.Target, switchWorkspace bool) {

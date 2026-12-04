@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log/slog"
 	"runtime"
 	"slices"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Licoy/huncrow/internal/cli"
+	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -27,6 +29,9 @@ type App struct {
 	opened     bool
 	quitting   *quitPlan
 	lspInstall lspInstallState
+	// lastClosed is the workspace root of the window whose closing left
+	// none open, recorded at the quit that follows.
+	lastClosed string
 }
 
 type windowHost interface {
@@ -36,6 +41,7 @@ type windowHost interface {
 	isOnlyWindow() bool
 	hasOtherWorkspace(*Workbench) bool
 	isActive(*Workbench) bool
+	reopenWindows(windowWorkbench, []string)
 	requestQuit()
 }
 
@@ -55,6 +61,7 @@ type windowWorkbench interface {
 	becameActive()
 	hasWorkspace() bool
 	hasFolder(string) bool
+	workspaceRoot() string
 	openFolderWithFiles(string, []cli.Target, bool)
 	openCLIFiles([]cli.Target)
 	showMissingPaths([]string)
@@ -186,6 +193,66 @@ func (a *App) folderOpenElsewhere(w *Workbench, dir string) bool {
 
 func (a *App) newWindow() { a.focus(a.addWindow(windowStartup{})) }
 
+// reopenWindows opens the workspace roots left open at the last quit, from
+// the least to the most recently active, the first in first's window while
+// it has no folder and each other in a new window, then focuses the last.
+func (a *App) reopenWindows(first windowWorkbench, roots []string) {
+	var last *appWindow
+	for _, root := range roots {
+		root = canonicalFolder(root)
+		if a.findFolder(root) != nil {
+			continue
+		}
+		target := a.windowOf(first)
+		if target == nil || target.wb.hasWorkspace() {
+			target = a.addWindow(windowStartup{})
+		}
+		target.wb.openFolderWithFiles(root, nil, false)
+		last = target
+	}
+	if last != nil {
+		a.focus(last)
+	}
+}
+
+func (a *App) windowOf(wb windowWorkbench) *appWindow {
+	for _, w := range a.windows {
+		if w.wb == wb {
+			return w
+		}
+	}
+	return nil
+}
+
+// openRoots returns the workspace roots of the open windows, from the least
+// to the most recently active; once the last window closed, its root.
+func (a *App) openRoots() []string {
+	if len(a.windows) == 0 {
+		if a.lastClosed == "" {
+			return nil
+		}
+		return []string{a.lastClosed}
+	}
+	roots := make([]string, 0, len(a.windows))
+	for _, w := range a.windows {
+		if root := w.wb.workspaceRoot(); root != "" {
+			roots = append(roots, root)
+		}
+	}
+	return roots
+}
+
+// rememberWindows records the open workspace windows for the next launch.
+func (a *App) rememberWindows() {
+	dir := stateDirFor(a.opts)
+	if dir == "" {
+		return
+	}
+	if err := session.SaveOpenWindows(dir, a.openRoots()); err != nil {
+		slog.Error("save open windows", "error", err)
+	}
+}
+
 func (a *App) openFolderInNewWindow(dir string) {
 	a.route(cli.Request{Folders: []string{dir}, NewWindow: true})
 }
@@ -242,9 +309,13 @@ func (a *App) addWindow(startup windowStartup) *appWindow {
 	a.windows = append(a.windows, w)
 	w.win.OnFocus(func() { a.didFocus(w) })
 	w.win.OnClosed(func() {
+		root := w.wb.workspaceRoot()
 		w.wb.shutdown()
 		wasActive := w == a.active()
 		a.windows = slices.DeleteFunc(a.windows, func(candidate *appWindow) bool { return candidate == w })
+		if len(a.windows) == 0 {
+			a.lastClosed = root
+		}
 		if active := a.active(); wasActive && active != nil {
 			active.wb.becameActive()
 		}

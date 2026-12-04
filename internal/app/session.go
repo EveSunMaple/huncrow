@@ -28,12 +28,16 @@ type projectPicker struct {
 	panelHandle ui.Handle
 }
 
-func (w *Workbench) stateDir() string {
-	if w.opts.StateDir != "" {
-		return w.opts.StateDir
+func (w *Workbench) stateDir() string { return stateDirFor(w.opts) }
+
+// stateDirFor returns the directory of the persisted state, empty when the
+// app keeps none.
+func stateDirFor(opts Options) string {
+	if opts.StateDir != "" {
+		return opts.StateDir
 	}
-	if w.opts.UserData != "" {
-		return filepath.Join(w.opts.UserData, "state")
+	if opts.UserData != "" {
+		return filepath.Join(opts.UserData, "state")
 	}
 	return ""
 }
@@ -444,8 +448,9 @@ func (w *Workbench) noteWorkspaceOpened(root string) {
 }
 
 // loadRecent reads the recent folders list in the background. When autoOpen
-// is true and no folder has been opened yet, the most recent existing folder
-// opens automatically, unless the user closed the folder last time.
+// is true and no folder has been opened yet, the workspace windows left open
+// at the last quit reopen; without that record, the most recent existing
+// folder opens, unless the user closed the folder last time.
 func (w *Workbench) loadRecent(autoOpen bool) {
 	dir := w.stateDir()
 	if w.shutDown || dir == "" {
@@ -456,6 +461,10 @@ func (w *Workbench) loadRecent(autoOpen bool) {
 	w.recentJobs.Go(func() {
 		entries := session.Recent(dir)
 		closed := autoOpen && session.FolderClosed(dir)
+		var reopen []string
+		if autoOpen {
+			reopen = session.OpenWindows(dir)
+		}
 		w.update(func() {
 			if gen != w.recentGen {
 				return
@@ -464,7 +473,15 @@ func (w *Workbench) loadRecent(autoOpen bool) {
 			w.syncRecentDocuments(entries, slices.ContainsFunc(entries, func(e session.RecentEntry) bool {
 				return e.Missing
 			}))
-			if autoOpen && !closed && w.ws == nil && w.folderLoad == 0 && !w.opening && len(entries) > 0 && !entries[0].Missing {
+			if !autoOpen || w.ws != nil || w.folderLoad != 0 || w.opening {
+				return
+			}
+			switch {
+			case len(reopen) > 0 && w.host != nil:
+				w.host.reopenWindows(w, reopen)
+			case len(reopen) > 0:
+				w.openFolder(reopen[len(reopen)-1])
+			case !closed && len(entries) > 0 && !entries[0].Missing:
 				w.openFolder(entries[0].Path)
 			}
 		})

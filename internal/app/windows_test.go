@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"github.com/Licoy/huncrow/internal/cli"
+	"github.com/Licoy/huncrow/internal/session"
 	"github.com/Licoy/huncrow/internal/theme"
 )
 
@@ -76,6 +77,12 @@ func (w *windowTestWindow) startWindow(startup windowStartup) {
 }
 func (w *windowTestWindow) becameActive()      { w.active++ }
 func (w *windowTestWindow) hasWorkspace() bool { return w.root != "" || w.opening != "" }
+func (w *windowTestWindow) workspaceRoot() string {
+	if w.opening != "" {
+		return w.opening
+	}
+	return w.root
+}
 func (w *windowTestWindow) hasFolder(root string) bool {
 	return sameFolder(w.root, root) || sameFolder(w.opening, root)
 }
@@ -471,6 +478,89 @@ func TestAppPlaceNewWindow(t *testing.T) {
 				w2.opts.X, w2.opts.Y, w2.opts.Width, w2.opts.Height)
 		}
 	})
+}
+
+func TestAppRemembersOpenWindowsAtQuit(t *testing.T) {
+	dir := t.TempDir()
+	a := makeWindowTestApp(Options{StateDir: dir})
+	a.Start(cli.Request{})
+	a.newWindow()
+	a.newWindow()
+	w1, w2, w3 := a.created[0], a.created[1], a.created[2]
+	first, second := appTestFolder(t), appTestFolder(t)
+	w1.root, w3.opening = first, second
+	w1.Focus()
+	a.beforeQuit(&mygo.QuitEvent{})
+	if got := session.OpenWindows(dir); !slices.Equal(got, []string{second, first}) {
+		t.Fatalf("remembered windows = %v; want workspace windows from least to most recently active", got)
+	}
+
+	w2.root = appTestFolder(t)
+	w2.dirty = true
+	a.beforeQuit(&mygo.QuitEvent{})
+	if got := session.OpenWindows(dir); len(got) != 2 {
+		t.Fatalf("a quit waiting for approval must not record windows, got %v", got)
+	}
+	a.quitting.waiting.wb.(*windowTestWindow).approve()
+	a.beforeQuit(&mygo.QuitEvent{})
+	if got := session.OpenWindows(dir); !slices.Equal(got, []string{second, first, w2.root}) {
+		t.Fatalf("remembered windows after approval = %v", got)
+	}
+
+	w1.root, w2.root, w3.opening = "", "", ""
+	a.beforeQuit(&mygo.QuitEvent{SessionEnding: true})
+	if got := session.OpenWindows(dir); len(got) != 0 {
+		t.Fatalf("windows without a folder must clear the record, got %v", got)
+	}
+}
+
+func TestAppRemembersLastClosedWindow(t *testing.T) {
+	dir := t.TempDir()
+	a := makeWindowTestApp(Options{StateDir: dir})
+	a.Start(cli.Request{})
+	a.newWindow()
+	w1, w2 := a.created[0], a.created[1]
+	first, second := appTestFolder(t), appTestFolder(t)
+	w1.root, w2.root = first, second
+	w1.closed()
+	w2.closed()
+	a.beforeQuit(&mygo.QuitEvent{})
+	if got := session.OpenWindows(dir); !slices.Equal(got, []string{second}) {
+		t.Fatalf("remembered windows = %v; want the window whose closing quit the app", got)
+	}
+
+	a.newWindow()
+	a.created[2].closed()
+	a.beforeQuit(&mygo.QuitEvent{})
+	if got := session.OpenWindows(dir); len(got) != 0 {
+		t.Fatalf("closing a last window without a folder must clear the record, got %v", got)
+	}
+}
+
+func TestAppReopenWindows(t *testing.T) {
+	a := makeWindowTestApp(Options{})
+	a.Start(cli.Request{})
+	a.Open(cli.Request{NewWindow: true})
+	first, second, third := appTestFolder(t), appTestFolder(t), appTestFolder(t)
+	w1, w2 := a.created[0], a.created[1]
+	w2.root = second
+
+	a.reopenWindows(w1, []string{first, second, third})
+	if len(a.created) != 3 {
+		t.Fatalf("created %d windows; want one more for the folder not yet open", len(a.created))
+	}
+	w3 := a.created[2]
+	if w1.opening != first || w1.switched || w3.opening != third || w3.first || w3.restore {
+		t.Fatal("the first folder must open in the empty startup window and each other in a new window")
+	}
+	if a.active().wb != w3 {
+		t.Fatal("the most recently active folder must end up focused")
+	}
+
+	a.reopenWindows(w1, []string{appTestFolder(t)})
+	if len(a.created) != 4 || a.created[3].opening == "" || w1.opening != first {
+		t.Fatal("a startup window that already has a folder must keep it")
+	}
 }
 
 func appTestFolder(t *testing.T) string {
