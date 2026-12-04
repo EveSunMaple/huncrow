@@ -177,6 +177,11 @@ var settingTexts = map[string][2]func() string{
 	"update.autoCheck":              {locales.SettingUpdateAutoCheck, locales.SettingUpdateAutoCheckHint},
 	"update.checkInterval":          {locales.SettingUpdateCheckInterval, locales.SettingUpdateCheckIntervalHint},
 	"ai.panelSide":                  {locales.SettingAIPanelSide, locales.SettingAIPanelSideHint},
+
+	"ai.providers":                    {locales.SettingAIProviders, locales.SettingAIProvidersHint},
+	"ai.commitMessage":                {locales.SettingAICommitMessage, locales.SettingAICommitMessageHint},
+	"git.commitMessagePrompt":         {locales.SettingGitCommitMessagePrompt, locales.SettingGitCommitMessagePromptHint},
+	"git.commitMessageIncludeHistory": {locales.SettingGitCommitMessageIncludeHistory, locales.SettingGitCommitMessageIncludeHistoryHint},
 }
 
 func settingName(key string) string {

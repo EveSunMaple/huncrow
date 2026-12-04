@@ -6030,6 +6030,70 @@ func (msgs Messages) SettingGitHostingKindHint() string {
 	return Catalog.Format(msgs.locale, "settingGitHostingKindHint", nil)
 }
 
+// SettingGitCommitMessagePrompt says "Commit Message Prompt"
+// in the language the app shows.
+//
+// Name of the Git setting for a custom commit message prompt.
+func SettingGitCommitMessagePrompt() string { return In(i18n.Locale()).SettingGitCommitMessagePrompt() }
+
+// SettingGitCommitMessagePrompt says "Commit Message Prompt"
+// in the language of msgs.
+//
+// Name of the Git setting for a custom commit message prompt.
+func (msgs Messages) SettingGitCommitMessagePrompt() string {
+	return Catalog.Format(msgs.locale, "settingGitCommitMessagePrompt", nil)
+}
+
+// SettingGitCommitMessagePromptHint says "Adds your instructions to the prompt for AI-generated Git commit messages."
+// in the language the app shows.
+//
+// Explains how the custom prompt is used in commit message generation.
+func SettingGitCommitMessagePromptHint() string {
+	return In(i18n.Locale()).SettingGitCommitMessagePromptHint()
+}
+
+// SettingGitCommitMessagePromptHint says "Adds your instructions to the prompt for AI-generated Git commit messages."
+// in the language of msgs.
+//
+// Explains how the custom prompt is used in commit message generation.
+func (msgs Messages) SettingGitCommitMessagePromptHint() string {
+	return Catalog.Format(msgs.locale, "settingGitCommitMessagePromptHint", nil)
+}
+
+// SettingGitCommitMessageIncludeHistory says "Use Recent Commit Messages"
+// in the language the app shows.
+//
+// Name of the Git setting for including recent commit messages in the
+// generation prompt.
+func SettingGitCommitMessageIncludeHistory() string {
+	return In(i18n.Locale()).SettingGitCommitMessageIncludeHistory()
+}
+
+// SettingGitCommitMessageIncludeHistory says "Use Recent Commit Messages"
+// in the language of msgs.
+//
+// Name of the Git setting for including recent commit messages in the
+// generation prompt.
+func (msgs Messages) SettingGitCommitMessageIncludeHistory() string {
+	return Catalog.Format(msgs.locale, "settingGitCommitMessageIncludeHistory", nil)
+}
+
+// SettingGitCommitMessageIncludeHistoryHint says "Includes the two most recent commit messages from each repository as style and language examples."
+// in the language the app shows.
+//
+// Explains which recent commit messages are used as examples.
+func SettingGitCommitMessageIncludeHistoryHint() string {
+	return In(i18n.Locale()).SettingGitCommitMessageIncludeHistoryHint()
+}
+
+// SettingGitCommitMessageIncludeHistoryHint says "Includes the two most recent commit messages from each repository as style and language examples."
+// in the language of msgs.
+//
+// Explains which recent commit messages are used as examples.
+func (msgs Messages) SettingGitCommitMessageIncludeHistoryHint() string {
+	return Catalog.Format(msgs.locale, "settingGitCommitMessageIncludeHistoryHint", nil)
+}
+
 // SettingTerminalShell says "Shell"
 // in the language the app shows.
 //
@@ -24930,6 +24994,64 @@ func SettingAIAgentsHint() string { return In(i18n.Locale()).SettingAIAgentsHint
 // Description of the ai.agents setting.
 func (msgs Messages) SettingAIAgentsHint() string {
 	return Catalog.Format(msgs.locale, "settingAIAgentsHint", nil)
+}
+
+// SettingAIProviders says "Custom API Providers"
+// in the language the app shows.
+//
+// Name of the setting that defines custom AI API providers.
+func SettingAIProviders() string { return In(i18n.Locale()).SettingAIProviders() }
+
+// SettingAIProviders says "Custom API Providers"
+// in the language of msgs.
+//
+// Name of the setting that defines custom AI API providers.
+func (msgs Messages) SettingAIProviders() string {
+	return Catalog.Format(msgs.locale, "settingAIProviders", nil)
+}
+
+// SettingAIProvidersHint says "Configures custom API endpoints and the models they provide."
+// in the language the app shows.
+//
+// Explains what the custom API provider setting configures.
+func SettingAIProvidersHint() string { return In(i18n.Locale()).SettingAIProvidersHint() }
+
+// SettingAIProvidersHint says "Configures custom API endpoints and the models they provide."
+// in the language of msgs.
+//
+// Explains what the custom API provider setting configures.
+func (msgs Messages) SettingAIProvidersHint() string {
+	return Catalog.Format(msgs.locale, "settingAIProvidersHint", nil)
+}
+
+// SettingAICommitMessage says "Commit Message Generation Target"
+// in the language the app shows.
+//
+// Name of the setting that selects the AI backend for commit message
+// generation.
+func SettingAICommitMessage() string { return In(i18n.Locale()).SettingAICommitMessage() }
+
+// SettingAICommitMessage says "Commit Message Generation Target"
+// in the language of msgs.
+//
+// Name of the setting that selects the AI backend for commit message
+// generation.
+func (msgs Messages) SettingAICommitMessage() string {
+	return Catalog.Format(msgs.locale, "settingAICommitMessage", nil)
+}
+
+// SettingAICommitMessageHint says "Selects the ACP agent or custom API model used to generate Git commit messages."
+// in the language the app shows.
+//
+// Explains the available types of AI backend for commit message generation.
+func SettingAICommitMessageHint() string { return In(i18n.Locale()).SettingAICommitMessageHint() }
+
+// SettingAICommitMessageHint says "Selects the ACP agent or custom API model used to generate Git commit messages."
+// in the language of msgs.
+//
+// Explains the available types of AI backend for commit message generation.
+func (msgs Messages) SettingAICommitMessageHint() string {
+	return Catalog.Format(msgs.locale, "settingAICommitMessageHint", nil)
 }
 
 // AiDisabledTitle says "AI Assistant is Disabled"

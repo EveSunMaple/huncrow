@@ -55,6 +55,15 @@ func equivalentString(raw, value []byte) bool {
 }
 
 func (file document) editMapEntries(entries map[string]json.RawMessage, equivalent func([]byte, []byte) bool, preserveUnmentioned bool) ([]byte, bool) {
+	return file.editMapEntriesWith(entries, preserveUnmentioned, func(property property, entry json.RawMessage) ([]textEdit, bool) {
+		if equivalent(property.value, entry) {
+			return nil, true
+		}
+		return []textEdit{file.keepComments(textEdit{property.valueStart, property.end, entry})}, true
+	})
+}
+
+func (file document) editMapEntriesWith(entries map[string]json.RawMessage, preserveUnmentioned bool, editEntry func(property, json.RawMessage) ([]textEdit, bool)) ([]byte, bool) {
 	var edits []textEdit
 	var lastRemaining *property
 	seen := make(map[string]bool, len(entries))
@@ -71,10 +80,11 @@ func (file document) editMapEntries(entries map[string]json.RawMessage, equivale
 		}
 		lastRemaining = property
 		seen[property.key] = true
-		if equivalent(property.value, entry) {
-			continue
+		entryEdits, ok := editEntry(*property, entry)
+		if !ok {
+			return nil, false
 		}
-		edits = append(edits, file.keepComments(textEdit{property.valueStart, property.end, entry}))
+		edits = append(edits, entryEdits...)
 	}
 	var additions []string
 	for _, key := range slices.Sorted(maps.Keys(entries)) {

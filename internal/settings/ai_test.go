@@ -157,6 +157,31 @@ func TestSaveAISettingsFromSnapshot(t *testing.T) {
 	set.AIAgents["custom"] = AIAgent{Command: []string{"new"}}
 	saveAndCheck(t, path, set, strings.Replace(source, `"old"`, `"new"`, 1))
 	assertLoadedSettings(t, path, set, nil)
+
+	t.Run("provider credential", func(t *testing.T) {
+		const source = `{
+  "editor.tabSize": 2,
+  "ai.providers": {
+    "internal": {"baseUrl":"https://api.example.test","credentialRef":"CaFe","future":null}, // keep provider
+  },
+  "ai.commitMessage": {"provider":"internal","backend":"provider"},
+  "ai.agents": {"codex":{"options":{"model":"m2"}}},
+  "git.commitMessageIncludeHistory": false,
+}
+`
+		path := writeSettings(t, source)
+		loaded, warnings, err := Load(path)
+		if err != nil || len(warnings) != 0 {
+			t.Fatalf("Load warnings = %v, error = %v", warnings, err)
+		}
+		set := loaded.Clone()
+		set.EditorTabSize = 8
+		saveAndCheck(t, path, set, strings.Replace(source, `"editor.tabSize": 2`, `"editor.tabSize": 8`, 1))
+		assertLoadedSettings(t, path, set, nil)
+		if got := set.AIProviders["internal"].CredentialRef; got != "CaFe" {
+			t.Errorf("CredentialRef = %q, want CaFe", got)
+		}
+	})
 }
 
 func TestSaveAIAgentReplacesInvalidOverride(t *testing.T) {

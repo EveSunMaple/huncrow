@@ -1920,6 +1920,14 @@
   "@settingGitHostingKindHint": {
     "description": "Explains the purpose, format and availability of the Git hosting provider map."
   },
+  "settingGitCommitMessagePrompt": "Commit Message Prompt",
+  "@settingGitCommitMessagePrompt": {"description": "Name of the Git setting for a custom commit message prompt."},
+  "settingGitCommitMessagePromptHint": "Adds your instructions to the prompt for AI-generated Git commit messages.",
+  "@settingGitCommitMessagePromptHint": {"description": "Explains how the custom prompt is used in commit message generation."},
+  "settingGitCommitMessageIncludeHistory": "Use Recent Commit Messages",
+  "@settingGitCommitMessageIncludeHistory": {"description": "Name of the Git setting for including recent commit messages in the generation prompt."},
+  "settingGitCommitMessageIncludeHistoryHint": "Includes the two most recent commit messages from each repository as style and language examples.",
+  "@settingGitCommitMessageIncludeHistoryHint": {"description": "Explains which recent commit messages are used as examples."},
   "settingTerminalShell": "Shell",
   "@settingTerminalShell": {
     "description": "The name of a setting on the settings page."
@@ -6271,6 +6279,14 @@
   "@settingAIAgents": {"description": "Title of the ai.agents setting."},
   "settingAIAgentsHint": "Manage built-in coding agents, install ACP adapters, or add custom ACP agents.",
   "@settingAIAgentsHint": {"description": "Description of the ai.agents setting."},
+  "settingAIProviders": "Custom API Providers",
+  "@settingAIProviders": {"description": "Name of the setting that defines custom AI API providers."},
+  "settingAIProvidersHint": "Configures custom API endpoints and the models they provide.",
+  "@settingAIProvidersHint": {"description": "Explains what the custom API provider setting configures."},
+  "settingAICommitMessage": "Commit Message Generation Target",
+  "@settingAICommitMessage": {"description": "Name of the setting that selects the AI backend for commit message generation."},
+  "settingAICommitMessageHint": "Selects the ACP agent or custom API model used to generate Git commit messages.",
+  "@settingAICommitMessageHint": {"description": "Explains the available types of AI backend for commit message generation."},
   "aiDisabledTitle": "AI Assistant is Disabled",
   "@aiDisabledTitle": {"description": "Empty state heading in the AI Assistant panel when ai.enabled is false."},
   "aiDisabledHint": "Enable AI Assistant in Settings to start using coding agents.",

@@ -14,6 +14,8 @@ const (
 	colorThemeKey              = "workbench.colorTheme"
 	colorCustomizationsKey     = "workbench.colorCustomizations"
 	gitHostingKindKey          = "git.hostingKind"
+	gitCommitMessagePromptKey  = "git.commitMessagePrompt"
+	gitCommitMessageHistoryKey = "git.commitMessageIncludeHistory"
 	editorFormatOnSaveKey      = "editor.formatOnSave"
 	formatFormattersKey        = "format.formatters"
 	formatDefaultKey           = "format.default"
@@ -21,6 +23,8 @@ const (
 	aiEnabledKey               = "ai.enabled"
 	aiDefaultAgentKey          = "ai.defaultAgent"
 	aiAgentsKey                = "ai.agents"
+	aiProvidersKey             = "ai.providers"
+	aiCommitMessageKey         = "ai.commitMessage"
 	proxyKey                   = "network.proxy"
 	defaultUpdateCheckInterval = "6h"
 )
@@ -89,6 +93,8 @@ var fields = [...]settingField{
 	field("git.blameInline", func(s *Settings) *bool { return &s.GitBlameInline }, nil),
 	field("git.stageCheckboxes", func(s *Settings) *bool { return &s.GitStageCheckboxes }, nil),
 	field(gitHostingKindKey, func(s *Settings) *map[string]string { return &s.GitHostingKind }, validateGitHostingKind),
+	field(gitCommitMessagePromptKey, func(s *Settings) *string { return &s.GitCommitMessagePrompt }, validateGitCommitMessagePrompt),
+	field(gitCommitMessageHistoryKey, func(s *Settings) *bool { return &s.GitCommitMessageIncludeHistory }, nil),
 	field("terminal.shell", func(s *Settings) *string { return &s.TerminalShell }, nil),
 	field("terminal.fontSize", func(s *Settings) *float32 { return &s.TerminalFontSize }, validateFontSize),
 	field("terminal.env", func(s *Settings) *map[string]string { return &s.TerminalEnv }, validateTerminalEnv),
@@ -107,6 +113,8 @@ var fields = [...]settingField{
 	field("ai.includeEditorContext", func(s *Settings) *bool { return &s.AIIncludeEditorContext }, nil),
 	field(aiDefaultAgentKey, func(s *Settings) *string { return &s.AIDefaultAgent }, validateAIDefaultAgent),
 	field(aiAgentsKey, func(s *Settings) *map[string]AIAgent { return &s.AIAgents }, validateAIAgents),
+	aiProvidersField(),
+	aiCommitMessageField(),
 	field("update.autoCheck", func(s *Settings) *bool { return &s.UpdateAutoCheck }, nil),
 	enumField("update.checkInterval", func(s *Settings) *string { return &s.UpdateCheckInterval }, updateCheckIntervals...),
 	enumField("ai.panelSide", func(s *Settings) *string { return &s.AIPanelSide }, "right", "left"),

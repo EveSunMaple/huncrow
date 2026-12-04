@@ -115,6 +115,9 @@ func (file document) editDocument(values map[string]json.RawMessage) ([]byte, bo
 			lastRemaining = property
 			continue
 		}
+		if value == nil && property.key == aiCommitMessageKey && hasUnknownAICommitMessageFields(property.value) {
+			value = json.RawMessage("{}")
+		}
 		if known {
 			edit, ok := file.editProperty(*property, field, value)
 			if !ok {
@@ -154,7 +157,12 @@ func (file document) editProperty(property property, field settingField, value j
 		return file.editCommentedSetting(property, value)
 	}
 	switch property.key {
-	case colorThemeKey, colorCustomizationsKey, gitHostingKindKey, lspServersKey, aiEnabledKey, aiDefaultAgentKey, aiAgentsKey:
+	case aiProvidersKey:
+		return file.editAIProviders(property, value)
+	case aiCommitMessageKey:
+		return file.editAIObject(property, value, aiCommitMessageFields)
+	case colorThemeKey, colorCustomizationsKey, gitHostingKindKey, lspServersKey, aiEnabledKey, aiDefaultAgentKey, aiAgentsKey,
+		gitCommitMessagePromptKey, gitCommitMessageHistoryKey:
 		return file.editCommentedSetting(property, value)
 	}
 	if value != nil {

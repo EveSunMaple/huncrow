@@ -109,8 +109,13 @@ type Settings struct {
 	GitSyncBranchOperations   bool
 	GitSubmoduleUpdate        string
 
+	GitCommitMessagePrompt         string
+	GitCommitMessageIncludeHistory bool
+
 	AIPanelSide            string
 	AIIncludeEditorContext bool
+	AIProviders            map[string]AIProvider
+	AICommitMessage        AICommitMessage
 }
 
 // Defaults returns a fresh snapshot with the application's default settings.
@@ -167,8 +172,12 @@ func Defaults() Settings {
 		GitSyncBranchOperations:   true,
 		GitSubmoduleUpdate:        "prompt",
 
+		GitCommitMessageIncludeHistory: true,
+
 		AIPanelSide:            "right",
 		AIIncludeEditorContext: true,
+		AIProviders:            map[string]AIProvider{},
+		AICommitMessage:        AICommitMessage{Backend: AICommitBackendACP},
 	}
 }
 
@@ -193,6 +202,10 @@ func (s Settings) Clone() Settings {
 	s.AIAgents = maps.Clone(s.AIAgents)
 	for id, agent := range s.AIAgents {
 		s.AIAgents[id] = agent.Clone()
+	}
+	s.AIProviders = maps.Clone(s.AIProviders)
+	for id, provider := range s.AIProviders {
+		s.AIProviders[id] = provider.Clone()
 	}
 	return s
 }

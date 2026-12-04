@@ -16,7 +16,7 @@ func SaveAIAgent(path, id string, agent AIAgent) error {
 	if err != nil {
 		return err
 	}
-	return updateAIAgent(path, id, entry)
+	return updateAIEntry(path, aiAgentsKey, id, entry)
 }
 
 // RemoveAIAgent removes a custom agent or a preset's overrides from ai.agents.
@@ -24,7 +24,7 @@ func RemoveAIAgent(path, id string) error {
 	if err := validateAIAgentID(id); err != nil {
 		return fmt.Errorf("%s.%q: %w", aiAgentsKey, id, err)
 	}
-	return updateAIAgent(path, id, nil)
+	return updateAIEntry(path, aiAgentsKey, id, nil)
 }
 
 // SaveAIDefaultAgent saves the preferred AI agent ID. An empty ID selects automatically.
@@ -40,15 +40,18 @@ func SaveAIDefaultAgent(path, id string) error {
 	})
 }
 
-func updateAIAgent(path, id string, entry json.RawMessage) error {
-	return updateAISetting(path, aiAgentsKey, func(previous json.RawMessage) (json.RawMessage, error) {
+func updateAIEntry(path, key, id string, entry json.RawMessage) error {
+	return updateAISetting(path, key, func(previous json.RawMessage) (json.RawMessage, error) {
 		entries := make(map[string]json.RawMessage)
 		if previous != nil {
 			if err := json.Unmarshal(previous, &entries); err != nil {
-				return nil, fmt.Errorf("%s: %w", aiAgentsKey, err)
+				return nil, fmt.Errorf("%s: %w", key, err)
 			}
 			if entries == nil {
-				return nil, fmt.Errorf("%s: expected an agent object", aiAgentsKey)
+				if key == aiAgentsKey {
+					return nil, fmt.Errorf("%s: expected an agent object", key)
+				}
+				return nil, fmt.Errorf("%s: expected an object", key)
 			}
 		}
 		if entry == nil {
