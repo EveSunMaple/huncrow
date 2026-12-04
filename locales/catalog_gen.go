@@ -2528,6 +2528,538 @@ func (msgs Messages) StatusChordPending(keys string) string {
 	return Catalog.Format(msgs.locale, "statusChordPending", map[string]any{"keys": keys})
 }
 
+// VimPromptExLabel says "Vim command"
+// in the language the app shows.
+//
+// Accessible name for the Vim Ex command input (:).
+func VimPromptExLabel() string { return In(i18n.Locale()).VimPromptExLabel() }
+
+// VimPromptExLabel says "Vim command"
+// in the language of msgs.
+//
+// Accessible name for the Vim Ex command input (:).
+func (msgs Messages) VimPromptExLabel() string {
+	return Catalog.Format(msgs.locale, "vimPromptExLabel", nil)
+}
+
+// VimPromptSearchForwardLabel says "Search forward"
+// in the language the app shows.
+//
+// Accessible name for the Vim forward search input (/).
+func VimPromptSearchForwardLabel() string { return In(i18n.Locale()).VimPromptSearchForwardLabel() }
+
+// VimPromptSearchForwardLabel says "Search forward"
+// in the language of msgs.
+//
+// Accessible name for the Vim forward search input (/).
+func (msgs Messages) VimPromptSearchForwardLabel() string {
+	return Catalog.Format(msgs.locale, "vimPromptSearchForwardLabel", nil)
+}
+
+// VimPromptSearchBackwardLabel says "Search backward"
+// in the language the app shows.
+//
+// Accessible name for the Vim backward search input (?).
+func VimPromptSearchBackwardLabel() string { return In(i18n.Locale()).VimPromptSearchBackwardLabel() }
+
+// VimPromptSearchBackwardLabel says "Search backward"
+// in the language of msgs.
+//
+// Accessible name for the Vim backward search input (?).
+func (msgs Messages) VimPromptSearchBackwardLabel() string {
+	return Catalog.Format(msgs.locale, "vimPromptSearchBackwardLabel", nil)
+}
+
+// VimMessageSearchWrappedBottom says "Search hit BOTTOM, continuing at TOP"
+// in the language the app shows.
+//
+// Info message in the Vim command bar when a forward search wraps from the
+// bottom to the top of the file.
+func VimMessageSearchWrappedBottom() string { return In(i18n.Locale()).VimMessageSearchWrappedBottom() }
+
+// VimMessageSearchWrappedBottom says "Search hit BOTTOM, continuing at TOP"
+// in the language of msgs.
+//
+// Info message in the Vim command bar when a forward search wraps from the
+// bottom to the top of the file.
+func (msgs Messages) VimMessageSearchWrappedBottom() string {
+	return Catalog.Format(msgs.locale, "vimMessageSearchWrappedBottom", nil)
+}
+
+// VimMessageSearchWrappedTop says "Search hit TOP, continuing at BOTTOM"
+// in the language the app shows.
+//
+// Info message in the Vim command bar when a backward search wraps from the
+// top to the bottom of the file.
+func VimMessageSearchWrappedTop() string { return In(i18n.Locale()).VimMessageSearchWrappedTop() }
+
+// VimMessageSearchWrappedTop says "Search hit TOP, continuing at BOTTOM"
+// in the language of msgs.
+//
+// Info message in the Vim command bar when a backward search wraps from the
+// top to the bottom of the file.
+func (msgs Messages) VimMessageSearchWrappedTop() string {
+	return Catalog.Format(msgs.locale, "vimMessageSearchWrappedTop", nil)
+}
+
+// VimMessageSaved says "Saved"
+// in the language the app shows.
+//
+// Info message in the Vim command bar after :w finishes saving the file.
+func VimMessageSaved() string { return In(i18n.Locale()).VimMessageSaved() }
+
+// VimMessageSaved says "Saved"
+// in the language of msgs.
+//
+// Info message in the Vim command bar after :w finishes saving the file.
+func (msgs Messages) VimMessageSaved() string {
+	return Catalog.Format(msgs.locale, "vimMessageSaved", nil)
+}
+
+// VimMsgUnknownCommand says "Not an editor command"
+// in the language the app shows.
+//
+// Error message in the Vim command bar for an unknown command without an
+// argument.
+func VimMsgUnknownCommand() string { return In(i18n.Locale()).VimMsgUnknownCommand() }
+
+// VimMsgUnknownCommand says "Not an editor command"
+// in the language of msgs.
+//
+// Error message in the Vim command bar for an unknown command without an
+// argument.
+func (msgs Messages) VimMsgUnknownCommand() string {
+	return Catalog.Format(msgs.locale, "vimMsgUnknownCommand", nil)
+}
+
+// VimMsgUnknownCommandArg says "Not an editor command: {command}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar for an unknown command with the
+// entered command.
+func VimMsgUnknownCommandArg(command string) string {
+	return In(i18n.Locale()).VimMsgUnknownCommandArg(command)
+}
+
+// VimMsgUnknownCommandArg says "Not an editor command: {command}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar for an unknown command with the
+// entered command.
+func (msgs Messages) VimMsgUnknownCommandArg(command string) string {
+	return Catalog.Format(msgs.locale, "vimMsgUnknownCommandArg", map[string]any{"command": command})
+}
+
+// VimMsgUnsupportedCount says "Count is not supported for this command"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a command does not accept a
+// count prefix.
+func VimMsgUnsupportedCount() string { return In(i18n.Locale()).VimMsgUnsupportedCount() }
+
+// VimMsgUnsupportedCount says "Count is not supported for this command"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a command does not accept a
+// count prefix.
+func (msgs Messages) VimMsgUnsupportedCount() string {
+	return Catalog.Format(msgs.locale, "vimMsgUnsupportedCount", nil)
+}
+
+// VimMsgUnsupportedCountArg says "Count is not supported: {command}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a specific command does not
+// accept a count prefix.
+func VimMsgUnsupportedCountArg(command string) string {
+	return In(i18n.Locale()).VimMsgUnsupportedCountArg(command)
+}
+
+// VimMsgUnsupportedCountArg says "Count is not supported: {command}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a specific command does not
+// accept a count prefix.
+func (msgs Messages) VimMsgUnsupportedCountArg(command string) string {
+	return Catalog.Format(msgs.locale, "vimMsgUnsupportedCountArg", map[string]any{"command": command})
+}
+
+// VimMsgCountTooLarge says "Count is too large"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a Vim count prefix exceeds the
+// maximum allowed.
+func VimMsgCountTooLarge() string { return In(i18n.Locale()).VimMsgCountTooLarge() }
+
+// VimMsgCountTooLarge says "Count is too large"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a Vim count prefix exceeds the
+// maximum allowed.
+func (msgs Messages) VimMsgCountTooLarge() string {
+	return Catalog.Format(msgs.locale, "vimMsgCountTooLarge", nil)
+}
+
+// VimMsgCountTooLargeArg says "Count is too large: {count}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a specific Vim count prefix
+// exceeds the maximum allowed.
+func VimMsgCountTooLargeArg(count string) string {
+	return In(i18n.Locale()).VimMsgCountTooLargeArg(count)
+}
+
+// VimMsgCountTooLargeArg says "Count is too large: {count}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a specific Vim count prefix
+// exceeds the maximum allowed.
+func (msgs Messages) VimMsgCountTooLargeArg(count string) string {
+	return Catalog.Format(msgs.locale, "vimMsgCountTooLargeArg", map[string]any{"count": count})
+}
+
+// VimMsgUnsupportedArgument says "Unsupported argument"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a Vim command receives an
+// invalid argument.
+func VimMsgUnsupportedArgument() string { return In(i18n.Locale()).VimMsgUnsupportedArgument() }
+
+// VimMsgUnsupportedArgument says "Unsupported argument"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a Vim command receives an
+// invalid argument.
+func (msgs Messages) VimMsgUnsupportedArgument() string {
+	return Catalog.Format(msgs.locale, "vimMsgUnsupportedArgument", nil)
+}
+
+// VimMsgUnsupportedArgumentArg says "Unsupported argument: {arg}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a Vim command receives a
+// specific invalid argument.
+func VimMsgUnsupportedArgumentArg(arg string) string {
+	return In(i18n.Locale()).VimMsgUnsupportedArgumentArg(arg)
+}
+
+// VimMsgUnsupportedArgumentArg says "Unsupported argument: {arg}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a Vim command receives a
+// specific invalid argument.
+func (msgs Messages) VimMsgUnsupportedArgumentArg(arg string) string {
+	return Catalog.Format(msgs.locale, "vimMsgUnsupportedArgumentArg", map[string]any{"arg": arg})
+}
+
+// VimMsgNoPreviousCharFind says "No previous character search"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when repeating f/F/t/T without a
+// prior character find.
+func VimMsgNoPreviousCharFind() string { return In(i18n.Locale()).VimMsgNoPreviousCharFind() }
+
+// VimMsgNoPreviousCharFind says "No previous character search"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when repeating f/F/t/T without a
+// prior character find.
+func (msgs Messages) VimMsgNoPreviousCharFind() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoPreviousCharFind", nil)
+}
+
+// VimMsgNoPreviousSearch says "No previous search pattern"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when repeating a search without a
+// prior search query.
+func VimMsgNoPreviousSearch() string { return In(i18n.Locale()).VimMsgNoPreviousSearch() }
+
+// VimMsgNoPreviousSearch says "No previous search pattern"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when repeating a search without a
+// prior search query.
+func (msgs Messages) VimMsgNoPreviousSearch() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoPreviousSearch", nil)
+}
+
+// VimMsgReadOnly says "File is read-only"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when trying to modify or save a
+// read-only view.
+func VimMsgReadOnly() string { return In(i18n.Locale()).VimMsgReadOnly() }
+
+// VimMsgReadOnly says "File is read-only"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when trying to modify or save a
+// read-only view.
+func (msgs Messages) VimMsgReadOnly() string {
+	return Catalog.Format(msgs.locale, "vimMsgReadOnly", nil)
+}
+
+// VimMsgSuspended says "Vim mode is paused in this view"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a Vim command is invoked in a
+// view where Vim mode is suspended.
+func VimMsgSuspended() string { return In(i18n.Locale()).VimMsgSuspended() }
+
+// VimMsgSuspended says "Vim mode is paused in this view"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a Vim command is invoked in a
+// view where Vim mode is suspended.
+func (msgs Messages) VimMsgSuspended() string {
+	return Catalog.Format(msgs.locale, "vimMsgSuspended", nil)
+}
+
+// VimMsgNotFound says "Pattern not found"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a search finds no match.
+func VimMsgNotFound() string { return In(i18n.Locale()).VimMsgNotFound() }
+
+// VimMsgNotFound says "Pattern not found"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a search finds no match.
+func (msgs Messages) VimMsgNotFound() string {
+	return Catalog.Format(msgs.locale, "vimMsgNotFound", nil)
+}
+
+// VimMsgNotFoundArg says "Pattern not found: {query}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a search query finds no match.
+func VimMsgNotFoundArg(query string) string { return In(i18n.Locale()).VimMsgNotFoundArg(query) }
+
+// VimMsgNotFoundArg says "Pattern not found: {query}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a search query finds no match.
+func (msgs Messages) VimMsgNotFoundArg(query string) string {
+	return Catalog.Format(msgs.locale, "vimMsgNotFoundArg", map[string]any{"query": query})
+}
+
+// VimMsgCanceled says "Command canceled"
+// in the language the app shows.
+//
+// Message in the Vim command bar when a command or search is canceled.
+func VimMsgCanceled() string { return In(i18n.Locale()).VimMsgCanceled() }
+
+// VimMsgCanceled says "Command canceled"
+// in the language of msgs.
+//
+// Message in the Vim command bar when a command or search is canceled.
+func (msgs Messages) VimMsgCanceled() string {
+	return Catalog.Format(msgs.locale, "vimMsgCanceled", nil)
+}
+
+// VimMsgNoRegister says "Nothing in register"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when pasting from an empty Vim
+// register.
+func VimMsgNoRegister() string { return In(i18n.Locale()).VimMsgNoRegister() }
+
+// VimMsgNoRegister says "Nothing in register"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when pasting from an empty Vim
+// register.
+func (msgs Messages) VimMsgNoRegister() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoRegister", nil)
+}
+
+// VimMsgInvalidRange says "Invalid range"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an edit or selection target
+// range is invalid.
+func VimMsgInvalidRange() string { return In(i18n.Locale()).VimMsgInvalidRange() }
+
+// VimMsgInvalidRange says "Invalid range"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an edit or selection target
+// range is invalid.
+func (msgs Messages) VimMsgInvalidRange() string {
+	return Catalog.Format(msgs.locale, "vimMsgInvalidRange", nil)
+}
+
+// VimMsgStaleSnapshot says "Document changed before command completed"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when the document changes while a
+// Vim command is running.
+func VimMsgStaleSnapshot() string { return In(i18n.Locale()).VimMsgStaleSnapshot() }
+
+// VimMsgStaleSnapshot says "Document changed before command completed"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when the document changes while a
+// Vim command is running.
+func (msgs Messages) VimMsgStaleSnapshot() string {
+	return Catalog.Format(msgs.locale, "vimMsgStaleSnapshot", nil)
+}
+
+// VimMsgEditTooLarge says "Edit is too large"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an expanded Vim edit exceeds
+// the size limit.
+func VimMsgEditTooLarge() string { return In(i18n.Locale()).VimMsgEditTooLarge() }
+
+// VimMsgEditTooLarge says "Edit is too large"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an expanded Vim edit exceeds
+// the size limit.
+func (msgs Messages) VimMsgEditTooLarge() string {
+	return Catalog.Format(msgs.locale, "vimMsgEditTooLarge", nil)
+}
+
+// VimMsgNoUndo says "Already at oldest change"
+// in the language the app shows.
+//
+// Message in the Vim command bar when undo has no earlier change.
+func VimMsgNoUndo() string { return In(i18n.Locale()).VimMsgNoUndo() }
+
+// VimMsgNoUndo says "Already at oldest change"
+// in the language of msgs.
+//
+// Message in the Vim command bar when undo has no earlier change.
+func (msgs Messages) VimMsgNoUndo() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoUndo", nil)
+}
+
+// VimMsgNoRedo says "Already at newest change"
+// in the language the app shows.
+//
+// Message in the Vim command bar when redo has no newer change.
+func VimMsgNoRedo() string { return In(i18n.Locale()).VimMsgNoRedo() }
+
+// VimMsgNoRedo says "Already at newest change"
+// in the language of msgs.
+//
+// Message in the Vim command bar when redo has no newer change.
+func (msgs Messages) VimMsgNoRedo() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoRedo", nil)
+}
+
+// VimMsgEditFailed says "Edit failed"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an editing operation fails.
+func VimMsgEditFailed() string { return In(i18n.Locale()).VimMsgEditFailed() }
+
+// VimMsgEditFailed says "Edit failed"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an editing operation fails.
+func (msgs Messages) VimMsgEditFailed() string {
+	return Catalog.Format(msgs.locale, "vimMsgEditFailed", nil)
+}
+
+// VimMsgEditFailedArg says "Edit failed: {detail}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an editing operation fails with
+// details.
+func VimMsgEditFailedArg(detail string) string { return In(i18n.Locale()).VimMsgEditFailedArg(detail) }
+
+// VimMsgEditFailedArg says "Edit failed: {detail}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an editing operation fails with
+// details.
+func (msgs Messages) VimMsgEditFailedArg(detail string) string {
+	return Catalog.Format(msgs.locale, "vimMsgEditFailedArg", map[string]any{"detail": detail})
+}
+
+// VimMsgActionFailed says "Command failed"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an Ex command fails.
+func VimMsgActionFailed() string { return In(i18n.Locale()).VimMsgActionFailed() }
+
+// VimMsgActionFailed says "Command failed"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an Ex command fails.
+func (msgs Messages) VimMsgActionFailed() string {
+	return Catalog.Format(msgs.locale, "vimMsgActionFailed", nil)
+}
+
+// VimMsgActionFailedArg says "Command failed: {detail}"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when an Ex command fails with
+// details.
+func VimMsgActionFailedArg(detail string) string {
+	return In(i18n.Locale()).VimMsgActionFailedArg(detail)
+}
+
+// VimMsgActionFailedArg says "Command failed: {detail}"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when an Ex command fails with
+// details.
+func (msgs Messages) VimMsgActionFailedArg(detail string) string {
+	return Catalog.Format(msgs.locale, "vimMsgActionFailedArg", map[string]any{"detail": detail})
+}
+
+// VimMsgNoMatch says "No match found"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a character find or bracket
+// match fails.
+func VimMsgNoMatch() string { return In(i18n.Locale()).VimMsgNoMatch() }
+
+// VimMsgNoMatch says "No match found"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a character find or bracket
+// match fails.
+func (msgs Messages) VimMsgNoMatch() string {
+	return Catalog.Format(msgs.locale, "vimMsgNoMatch", nil)
+}
+
+// VimMsgMultipleSelections says "Multiple carets active; press Esc to keep one"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when a Vim command is invoked with
+// multiple cursors.
+func VimMsgMultipleSelections() string { return In(i18n.Locale()).VimMsgMultipleSelections() }
+
+// VimMsgMultipleSelections says "Multiple carets active; press Esc to keep one"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when a Vim command is invoked with
+// multiple cursors.
+func (msgs Messages) VimMsgMultipleSelections() string {
+	return Catalog.Format(msgs.locale, "vimMsgMultipleSelections", nil)
+}
+
+// VimMsgViewportUnavailable says "Cannot scroll half-page in this view"
+// in the language the app shows.
+//
+// Error message in the Vim command bar when half-page scrolling cannot
+// measure the viewport.
+func VimMsgViewportUnavailable() string { return In(i18n.Locale()).VimMsgViewportUnavailable() }
+
+// VimMsgViewportUnavailable says "Cannot scroll half-page in this view"
+// in the language of msgs.
+//
+// Error message in the Vim command bar when half-page scrolling cannot
+// measure the viewport.
+func (msgs Messages) VimMsgViewportUnavailable() string {
+	return Catalog.Format(msgs.locale, "vimMsgViewportUnavailable", nil)
+}
+
 // StatusIndentSpaces says "Spaces {size}"
 // in the language the app shows.
 //

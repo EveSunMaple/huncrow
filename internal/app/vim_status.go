@@ -19,7 +19,19 @@ type PromptID struct {
 }
 
 // VimMultipleSelections is reported when a command needs a single caret.
-const VimMultipleSelections vim.MessageCode = "MultipleSelections"
+const (
+	VimMultipleSelections   vim.MessageCode = "MultipleSelections"
+	vimMessageSaved         vim.MessageCode = "Saved"
+	vimMessageSearchWrapBot vim.MessageCode = "SearchWrappedBottom"
+	vimMessageSearchWrapTop vim.MessageCode = "SearchWrappedTop"
+)
+
+// VimSearchOutcome records the most recently applied Vim search on a view.
+type VimSearchOutcome struct {
+	Seq       uint64
+	Direction vim.Direction
+	Wrapped   bool
+}
 
 // VimStatus is the view state consumed by the Vim status and command UI.
 type VimStatus struct {
@@ -29,6 +41,7 @@ type VimStatus struct {
 	SuspendedReason           VimSuspendedReason
 	PromptID                  PromptID
 	PendingAction             vim.Action
+	SearchOutcome             VimSearchOutcome
 	vim.Status
 }
 
@@ -59,9 +72,14 @@ func (w *Workbench) vimStatus(id ViewID) VimStatus {
 func (v *vimView) status() VimStatus {
 	v.syncHostSelection()
 	frame := v.Read()
+	st := v.session.Status()
+	if st.Message.Code == "" && v.notice.Code != "" {
+		st.Message = v.notice
+	}
 	status := VimStatus{
 		Enabled: true, Active: true, ReadOnly: frame.ReadOnly, Focused: v.bodyFocused, PromptFocused: v.promptFocused,
-		MultiSelection: frame.SelectionCount > 1, PendingAction: v.pendingAction, Status: v.session.Status(),
+		MultiSelection: frame.SelectionCount > 1, PendingAction: v.pendingAction,
+		SearchOutcome: v.searchOutcome, Status: st,
 	}
 	if status.PromptKind != vim.PromptNone {
 		status.PromptID = PromptID{View: v.viewID, Generation: v.promptGen}
@@ -111,6 +129,6 @@ func (w *Workbench) submitVimPrompt(id PromptID) {
 
 func (w *Workbench) cancelVimPrompt(id PromptID) {
 	if v := w.vimPrompt(id); v != nil {
-		v.session.CancelPrompt()
+		v.cancelPrompt()
 	}
 }

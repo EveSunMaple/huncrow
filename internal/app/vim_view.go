@@ -17,6 +17,7 @@ type vimWindow struct {
 	active   *vimView
 	register vim.Register
 	bufferID map[weak.Pointer[editor.Buffer]]vim.BufferID
+	bar      vimCommandBarState
 }
 
 var nextVimBufferID atomic.Uint64
@@ -24,6 +25,7 @@ var nextVimViewID atomic.Uint64
 
 type vimView struct {
 	vimEditor
+	w                *Workbench
 	viewID           ViewID
 	session          vim.Session
 	prompt           ui.Handle
@@ -41,6 +43,8 @@ type vimView struct {
 	writeQuit        *vimWriteQuit
 	pendingAction    vim.Action
 	actionGen        uint64
+	notice           vim.Message
+	searchOutcome    VimSearchOutcome
 }
 
 type vimJob struct {
@@ -114,11 +118,64 @@ func (w *Workbench) vimViewFor(t *docTab) *vimView {
 	}
 	t.vim = &vimView{
 		vimEditor: vimEditor{tab: t, state: st, buffer: st.Buffer, id: id},
+		w:         w,
 		viewID:    ViewID{tab: t, instance: nextVimViewID.Add(1)}, hostNoIME: st.NoInputMethod,
 	}
 	w.cancelTabCompletion(t)
 	st.ShowCompletions(-1, nil)
 	return t.vim
+}
+
+func (v *vimView) cancelPrompt() {
+	if v == nil {
+		return
+	}
+	v.prompt.CancelFocus()
+	v.session.CancelPrompt()
+	if v.w != nil && v.w.vim.bar.promptID.View == v.viewID {
+		v.w.vim.bar.clearPrompt()
+	}
+}
+
+func (v *vimView) clearTransientMessage() {
+	if v == nil {
+		return
+	}
+	v.notice = vim.Message{}
+	if v.session.Status().Message.Code != "" {
+		v.session.Finish(vim.Result{})
+	}
+}
+
+func (w *Workbench) cancelVimPromptForTab(t *docTab) {
+	if t == nil {
+		return
+	}
+	if t.vim != nil {
+		t.vim.cancelPrompt()
+	}
+	if w.vim.bar.promptID.View.tab == t {
+		w.vim.bar.clearPrompt()
+	}
+}
+
+func (w *Workbench) cancelActiveVimPrompt() {
+	if w.vim.active != nil {
+		w.vim.active.cancelPrompt()
+	}
+	if t := w.activeTab(); t != nil && t.vim != nil && t.vim != w.vim.active {
+		t.vim.cancelPrompt()
+	}
+	w.vim.bar.clearPrompt()
+}
+
+func (w *Workbench) cancelVimPromptUnless(h *ui.Handle) {
+	if v := w.vim.active; v != nil && &v.prompt != h {
+		v.cancelPrompt()
+	}
+	if t := w.activeTab(); t != nil && t.vim != nil && t.vim != w.vim.active && &t.vim.prompt != h {
+		t.vim.cancelPrompt()
+	}
 }
 
 func (t *docTab) resetVim() {
@@ -128,9 +185,15 @@ func (t *docTab) resetVim() {
 			v.state.Select(head, head)
 		}
 		v.state.NoInputMethod = v.hostNoIME
+		v.cancelPrompt()
 		v.cancelWork()
 		v.EndInsertGroup()
 		v.session.Reset()
+		v.notice = vim.Message{}
+		v.searchOutcome = VimSearchOutcome{}
+		if v.w != nil && v.w.vim.active == v {
+			v.w.vim.active = nil
+		}
 		t.vim = nil
 	}
 }
@@ -140,6 +203,7 @@ func (w *Workbench) resetVimViews() {
 		tab.resetVim()
 	}
 	w.vim.active = nil
+	w.vim.bar.clearPrompt()
 }
 
 func (w *Workbench) vimColumnMode() bool {
@@ -157,9 +221,13 @@ func (w *Workbench) syncVimActivity() {
 		}
 	}
 	if old := w.vim.active; old != nil && old != active {
+		old.clearTransientMessage()
 		w.leaveVimFocus(old)
 	}
 	w.vim.active = active
+	if barTab := w.vim.bar.promptID.View.tab; barTab != nil && (!w.hasTab(barTab) || barTab.vim == nil || barTab.vim.viewID != w.vim.bar.promptID.View) {
+		w.vim.bar.clearPrompt()
+	}
 	if active != nil && active.job != nil && !active.job.matches(active) {
 		active.cancelWork()
 	}
@@ -189,7 +257,7 @@ func (w *Workbench) leaveVimFocus(v *vimView) {
 	v.nativeChord = keymap.Key{}
 	w.pending = nil
 	v.session.CancelPending()
-	v.session.CancelPrompt()
+	v.cancelPrompt()
 	v.cancelWork()
 	v.EndInsertGroup()
 }
@@ -215,9 +283,12 @@ func (w *Workbench) cancelVimInput(t *docTab, ev ui.InputEvent) {
 		return
 	}
 	v := t.vim
+	if isVimMessageDismissInput(ev) {
+		v.clearTransientMessage()
+	}
 	if ev.Kind == ui.InputPointerDown {
 		v.session.CancelPending()
-		v.session.CancelPrompt()
+		v.cancelPrompt()
 		v.nativeChord = keymap.Key{}
 	}
 	if v.job == nil {
@@ -246,16 +317,40 @@ func (w *Workbench) executeVim(t *docTab, req vim.Request) error {
 	}
 	w.syncVimActivity()
 	if req.Kind != vim.RequestNone {
+		v.notice = vim.Message{}
 		v.cancelWork()
 	}
 	err := v.session.Execute(req, vim.Host{
 		Editor: v, Actions: vimActions{w: w, view: v}, Register: &w.vim.register,
 		HalfPage: v.halfPage,
 		Search: func(frame vim.Frame, compute func(context.Context) (vim.SearchResult, error), done func(vim.SearchResult, error)) {
+			dir := req.Direction
 			ctx, publish := w.startVimJob(v, frame)
 			go func() {
 				result, err := compute(ctx)
-				publish(func() { done(result, err) })
+				publish(func() {
+					done(result, err)
+					if err != nil {
+						v.notice = vim.Message{}
+						return
+					}
+					if st := v.session.Status(); st.Match != nil && st.Message.Code == "" {
+						v.searchOutcome = VimSearchOutcome{
+							Seq:       v.searchOutcome.Seq + 1,
+							Direction: dir,
+							Wrapped:   st.Match.Wrapped,
+						}
+						if st.Match.Wrapped {
+							code := vimMessageSearchWrapBot
+							if dir == vim.Backward {
+								code = vimMessageSearchWrapTop
+							}
+							v.notice = vim.Message{Code: code, Severity: vim.SeverityInfo}
+						} else {
+							v.notice = vim.Message{}
+						}
+					}
+				})
 			}()
 		},
 		Resolve: func(frame vim.Frame, req vim.Request, cursor vim.CursorState, done func(vim.Target, error)) {

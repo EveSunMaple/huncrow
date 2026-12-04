@@ -488,6 +488,7 @@ func (w *Workbench) splitTab(id int) {
 	if !src.canSplit() {
 		return
 	}
+	w.cancelActiveVimPrompt()
 	dst := 1 - src.group
 	w.bottomMax = false
 	w.nav.Visit(w.place())
@@ -545,6 +546,7 @@ func (w *Workbench) openDocumentToSide(path string, preview bool, access documen
 		dst = 1 - w.activeGroup
 	}
 	if tab := w.openDocument(path, preview, dst, access); tab != nil {
+		w.cancelActiveVimPrompt()
 		w.focusGroupPending = tab.group + 1
 	}
 }
@@ -569,6 +571,8 @@ func (w *Workbench) moveTabToOtherGroup(id int) {
 	if !w.splitOpen && len(srcTabs) <= 1 {
 		return
 	}
+	w.cancelVimPromptForTab(t)
+	w.cancelActiveVimPrompt()
 	dstGroup := 1 - srcGroup
 	w.bottomMax = false
 
@@ -614,6 +618,7 @@ func (w *Workbench) focusOtherGroup() {
 	if !w.splitOpen {
 		return
 	}
+	w.cancelActiveVimPrompt()
 	other := 1 - w.activeGroup
 	w.setActiveGroup(other)
 	w.focusGroupPending = other + 1
@@ -643,6 +648,9 @@ func (w *Workbench) editorGroupPane(c *ui.Context, p *theme.Palette, gi int, wid
 	default:
 		pane.Width(width).Shrink(0)
 	}
+	pane.ObserveInput(func(ev ui.InputEvent) {
+		w.observeVimCommandInput(gi, ev)
+	})
 	pane.HandleInput(func(ev ui.InputEvent) bool {
 		if ev.Kind == ui.InputPointerDown && w.splitOpen && w.activeGroup != gi {
 			w.setActiveGroup(gi)
@@ -663,6 +671,7 @@ func (w *Workbench) editorGroupPane(c *ui.Context, p *theme.Palette, gi int, wid
 		if !maxed {
 			area := ui.Column(c.Key("editor-pane-" + gs)).Bind(&w.editorHandles[gi]).Grow(1).MinHeight(0).AlignItems(ui.Stretch).
 				Children(func() { w.editorAreaFor(c, p, gi) })
+			w.vimCommandBarFor(c, p, gi)
 			if !w.splitOpen || gi == w.activeGroup {
 				w.defPickerView(c, p, area)
 			}

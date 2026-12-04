@@ -271,6 +271,7 @@ const (
 	MergeHandledAlpha      float32 = 0.06
 	PathBarHeight          float32 = 28
 	StatusBarHeight        float32 = 26
+	VimCommandBarHeight    float32 = 26
 	DockHeadHeight         float32 = 40
 	PanelHeadHeight        float32 = 36
 	TreeRowHeight          float32 = 24

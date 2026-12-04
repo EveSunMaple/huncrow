@@ -490,6 +490,7 @@ func (w *Workbench) requestControlFocus(c *ui.Context, h *ui.Handle, selectAll b
 	if h == nil {
 		return
 	}
+	w.cancelVimPromptUnless(h)
 	if selectAll {
 		h.SelectAll(c)
 	} else {

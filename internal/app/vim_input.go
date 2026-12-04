@@ -61,16 +61,16 @@ func (w *Workbench) focusedEditorTab(c *ui.Context) *docTab {
 }
 
 func (w *Workbench) feedVim(v *vimView, key vim.Key) bool {
+	w.syncVimActivity()
 	before := v.session.Status()
 	if key.Kind != vim.KeyEscape && before.Mode != vim.Insert && len(v.state.Selections()) > 1 {
 		v.session.CancelPending()
-		v.session.CancelPrompt()
+		v.cancelPrompt()
+		v.notice = vim.Message{}
 		v.session.Finish(vim.Result{Message: vim.Message{Code: VimMultipleSelections, Severity: vim.SeverityError}})
 		return true
 	}
-	if before.Message.Code != "" {
-		v.session.Finish(vim.Result{})
-	}
+	v.clearTransientMessage()
 	req, used := v.session.Feed(key)
 	if !used {
 		return false
@@ -99,7 +99,7 @@ func (w *Workbench) vimControlInput(v *vimView, key keymap.Key) bool {
 	w.modifierChord = modifierChordState{}
 	w.doubleShift.cancel()
 	v.nativeChord = keymap.Key{}
-	v.session.CancelPrompt()
+	v.cancelPrompt()
 	return w.feedVim(v, vim.Key{Kind: vimControlKey[control]})
 }
 
@@ -125,8 +125,8 @@ func (w *Workbench) vimEscape(v *vimView, now time.Time) bool {
 	}
 	if len(v.state.Selections()) > 1 {
 		v.session.CancelPending()
-		v.session.CancelPrompt()
-		v.session.Finish(vim.Result{})
+		v.cancelPrompt()
+		v.clearTransientMessage()
 		v.state.Run(editor.Cancel)
 		return true
 	}

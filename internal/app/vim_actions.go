@@ -29,13 +29,25 @@ func (a vimActions) Dispatch(action vim.Action, done func(vim.ActionResult)) {
 		return
 	}
 	v := a.view
+	viewID := v.viewID
 	v.actionGen++
 	generation := v.actionGen
 	v.pendingAction = action
 	complete := done
 	done = func(result vim.ActionResult) {
-		if v.actionGen == generation {
+		owned := a.w.ownsVimView(v) && v.viewID == viewID
+		current := owned && v.actionGen == generation
+		if current {
 			v.pendingAction = vim.ActionNone
+		}
+		// A superseded action must not wipe a prompt the user opened after
+		// it; its failure stays visible in the tab's own save feedback.
+		if !current && v.session.Status().PromptKind != vim.PromptNone {
+			return
+		}
+		if owned && result.Err != nil {
+			v.notice = vim.Message{}
+			v.cancelPrompt()
 		}
 		complete(result)
 	}
@@ -50,7 +62,10 @@ func (a vimActions) Dispatch(action vim.Action, done func(vim.ActionResult)) {
 	switch action {
 	case vim.Save:
 		a.save(func(err error) {
-			if a.w.ownsVimView(a.view) {
+			if a.w.ownsVimView(v) && v.viewID == viewID {
+				if err == nil && v.actionGen == generation && a.w.activeTab() == v.tab && v.session.Status().PromptKind == vim.PromptNone {
+					v.notice = vim.Message{Code: vimMessageSaved, Severity: vim.SeverityInfo}
+				}
 				done(vim.ActionResult{Err: err})
 			}
 		})

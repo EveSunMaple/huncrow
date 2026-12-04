@@ -755,6 +755,184 @@
       }
     }
   },
+  "vimPromptExLabel": "Vim command",
+  "@vimPromptExLabel": {
+    "description": "Accessible name for the Vim Ex command input (:)."
+  },
+  "vimPromptSearchForwardLabel": "Search forward",
+  "@vimPromptSearchForwardLabel": {
+    "description": "Accessible name for the Vim forward search input (/)."
+  },
+  "vimPromptSearchBackwardLabel": "Search backward",
+  "@vimPromptSearchBackwardLabel": {
+    "description": "Accessible name for the Vim backward search input (?)."
+  },
+  "vimMessageSearchWrappedBottom": "Search hit BOTTOM, continuing at TOP",
+  "@vimMessageSearchWrappedBottom": {
+    "description": "Info message in the Vim command bar when a forward search wraps from the bottom to the top of the file."
+  },
+  "vimMessageSearchWrappedTop": "Search hit TOP, continuing at BOTTOM",
+  "@vimMessageSearchWrappedTop": {
+    "description": "Info message in the Vim command bar when a backward search wraps from the top to the bottom of the file."
+  },
+  "vimMessageSaved": "Saved",
+  "@vimMessageSaved": {
+    "description": "Info message in the Vim command bar after :w finishes saving the file."
+  },
+  "vimMsgUnknownCommand": "Not an editor command",
+  "@vimMsgUnknownCommand": {
+    "description": "Error message in the Vim command bar for an unknown command without an argument."
+  },
+  "vimMsgUnknownCommandArg": "Not an editor command: {command}",
+  "@vimMsgUnknownCommandArg": {
+    "description": "Error message in the Vim command bar for an unknown command with the entered command.",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "abc"
+      }
+    }
+  },
+  "vimMsgUnsupportedCount": "Count is not supported for this command",
+  "@vimMsgUnsupportedCount": {
+    "description": "Error message in the Vim command bar when a command does not accept a count prefix."
+  },
+  "vimMsgUnsupportedCountArg": "Count is not supported: {command}",
+  "@vimMsgUnsupportedCountArg": {
+    "description": "Error message in the Vim command bar when a specific command does not accept a count prefix.",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "2:"
+      }
+    }
+  },
+  "vimMsgCountTooLarge": "Count is too large",
+  "@vimMsgCountTooLarge": {
+    "description": "Error message in the Vim command bar when a Vim count prefix exceeds the maximum allowed."
+  },
+  "vimMsgCountTooLargeArg": "Count is too large: {count}",
+  "@vimMsgCountTooLargeArg": {
+    "description": "Error message in the Vim command bar when a specific Vim count prefix exceeds the maximum allowed.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "10000"
+      }
+    }
+  },
+  "vimMsgUnsupportedArgument": "Unsupported argument",
+  "@vimMsgUnsupportedArgument": {
+    "description": "Error message in the Vim command bar when a Vim command receives an invalid argument."
+  },
+  "vimMsgUnsupportedArgumentArg": "Unsupported argument: {arg}",
+  "@vimMsgUnsupportedArgumentArg": {
+    "description": "Error message in the Vim command bar when a Vim command receives a specific invalid argument.",
+    "placeholders": {
+      "arg": {
+        "type": "String",
+        "example": "tw"
+      }
+    }
+  },
+  "vimMsgNoPreviousCharFind": "No previous character search",
+  "@vimMsgNoPreviousCharFind": {
+    "description": "Error message in the Vim command bar when repeating f/F/t/T without a prior character find."
+  },
+  "vimMsgNoPreviousSearch": "No previous search pattern",
+  "@vimMsgNoPreviousSearch": {
+    "description": "Error message in the Vim command bar when repeating a search without a prior search query."
+  },
+  "vimMsgReadOnly": "File is read-only",
+  "@vimMsgReadOnly": {
+    "description": "Error message in the Vim command bar when trying to modify or save a read-only view."
+  },
+  "vimMsgSuspended": "Vim mode is paused in this view",
+  "@vimMsgSuspended": {
+    "description": "Error message in the Vim command bar when a Vim command is invoked in a view where Vim mode is suspended."
+  },
+  "vimMsgNotFound": "Pattern not found",
+  "@vimMsgNotFound": {
+    "description": "Error message in the Vim command bar when a search finds no match."
+  },
+  "vimMsgNotFoundArg": "Pattern not found: {query}",
+  "@vimMsgNotFoundArg": {
+    "description": "Error message in the Vim command bar when a search query finds no match.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "foo"
+      }
+    }
+  },
+  "vimMsgCanceled": "Command canceled",
+  "@vimMsgCanceled": {
+    "description": "Message in the Vim command bar when a command or search is canceled."
+  },
+  "vimMsgNoRegister": "Nothing in register",
+  "@vimMsgNoRegister": {
+    "description": "Error message in the Vim command bar when pasting from an empty Vim register."
+  },
+  "vimMsgInvalidRange": "Invalid range",
+  "@vimMsgInvalidRange": {
+    "description": "Error message in the Vim command bar when an edit or selection target range is invalid."
+  },
+  "vimMsgStaleSnapshot": "Document changed before command completed",
+  "@vimMsgStaleSnapshot": {
+    "description": "Error message in the Vim command bar when the document changes while a Vim command is running."
+  },
+  "vimMsgEditTooLarge": "Edit is too large",
+  "@vimMsgEditTooLarge": {
+    "description": "Error message in the Vim command bar when an expanded Vim edit exceeds the size limit."
+  },
+  "vimMsgNoUndo": "Already at oldest change",
+  "@vimMsgNoUndo": {
+    "description": "Message in the Vim command bar when undo has no earlier change."
+  },
+  "vimMsgNoRedo": "Already at newest change",
+  "@vimMsgNoRedo": {
+    "description": "Message in the Vim command bar when redo has no newer change."
+  },
+  "vimMsgEditFailed": "Edit failed",
+  "@vimMsgEditFailed": {
+    "description": "Error message in the Vim command bar when an editing operation fails."
+  },
+  "vimMsgEditFailedArg": "Edit failed: {detail}",
+  "@vimMsgEditFailedArg": {
+    "description": "Error message in the Vim command bar when an editing operation fails with details.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "I/O error"
+      }
+    }
+  },
+  "vimMsgActionFailed": "Command failed",
+  "@vimMsgActionFailed": {
+    "description": "Error message in the Vim command bar when an Ex command fails."
+  },
+  "vimMsgActionFailedArg": "Command failed: {detail}",
+  "@vimMsgActionFailedArg": {
+    "description": "Error message in the Vim command bar when an Ex command fails with details.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "file changed on disk"
+      }
+    }
+  },
+  "vimMsgNoMatch": "No match found",
+  "@vimMsgNoMatch": {
+    "description": "Error message in the Vim command bar when a character find or bracket match fails."
+  },
+  "vimMsgMultipleSelections": "Multiple carets active; press Esc to keep one",
+  "@vimMsgMultipleSelections": {
+    "description": "Error message in the Vim command bar when a Vim command is invoked with multiple cursors."
+  },
+  "vimMsgViewportUnavailable": "Cannot scroll half-page in this view",
+  "@vimMsgViewportUnavailable": {
+    "description": "Error message in the Vim command bar when half-page scrolling cannot measure the viewport."
+  },
   "statusIndentSpaces": "Spaces {size}",
   "@statusIndentSpaces": {
     "description": "The indentation in the status bar: spaces of a width.",

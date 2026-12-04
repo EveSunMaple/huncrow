@@ -795,6 +795,10 @@ func (w *Workbench) configure(t *docTab, p *theme.Palette) {
 			bar.Bind(&t.findBarHandle)
 			if !t.findBarWasOpen {
 				t.findBarWasOpen = true
+				w.cancelVimPromptForTab(t)
+				if t.vim != nil {
+					t.vim.clearTransientMessage()
+				}
 				w.pendingFocus = t.findBarHandle
 			}
 			editor.DefaultFindBar(c, bar, f)

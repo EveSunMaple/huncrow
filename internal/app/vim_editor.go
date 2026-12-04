@@ -50,7 +50,7 @@ func (v *vimView) syncHostSelection() {
 	}
 	if v.isVisual() && !v.visualCurrent() {
 		v.session.CancelPending()
-		v.session.CancelPrompt()
+		v.cancelPrompt()
 		mode := vim.Normal
 		v.session.Finish(vim.Result{Success: true, Mode: &mode, Cursor: &vim.CursorState{}})
 	}
