@@ -70,8 +70,11 @@ func (w *Workbench) gitFileList(c *ui.Context, p *theme.Palette, rows []gitChang
 			el.OnShortcut(mods, ui.KeyUp, func() { w.moveGitChange(c, -1, mods == ui.Shift) })
 			el.OnShortcut(mods, ui.KeyDown, func() { w.moveGitChange(c, 1, mods == ui.Shift) })
 		}
+		// Rows reserve a chevron slot when the list can hold folders or
+		// repository headers, so each level steps its checkbox by one indent.
+		slot := w.git.changesTree || slices.ContainsFunc(rows, func(r gitChangeRow) bool { return !r.isFile() })
 		el.Rows(func(row ui.ListRow) {
-			w.gitFileRow(row, p, rows[row.Index], list)
+			w.gitFileRow(row, p, rows[row.Index], list, slot)
 		})
 	})
 }
@@ -104,21 +107,30 @@ type gitChangeClick struct {
 	opened bool
 }
 
-func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, change gitChangeRow, list *ui.ListState) {
+func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, change gitChangeRow, list *ui.ListState, slot bool) {
 	c := row.Context
 	g := &w.git
 	key := change.rowKey()
 	selected := change.isFile() && g.changesSelection.paths[key]
-	e := ui.ButtonBase(c).Row().Justify(ui.Start).Height(theme.GitRowHeight).Padding(0, theme.Space6, 0, theme.Space10).Gap(theme.Space6).
+	indent := float32(change.depth) * theme.TreeIndent
+	e := ui.ButtonBase(c).Row().Justify(ui.Start).Height(theme.GitRowHeight).Padding(0, theme.Space6, 0, theme.Space10+indent).Gap(theme.Space6).
 		Radius(theme.RadiusS).FontSize(theme.FontUI).Cursor(ui.CursorPointer).Label(change.name).Selected(selected)
 	switch {
 	case change.repoHeader():
 		e.Expanded(!g.changesCollapsed[key]).Description(locales.GitChanges(len(change.items)))
 	case change.directory():
 		e.Expanded(!g.changesCollapsed[key])
-	case change.file.Submodule:
-		if tags := submoduleStateTags(change.file.SubmoduleState); len(tags) > 0 {
-			e.Description(strings.Join(tags, ", "))
+		if strings.Contains(change.name, "/") {
+			e.Tooltip(change.path)
+		}
+	default:
+		if g.changesTree && path.Dir(change.file.Path) != "." {
+			e.Tooltip(change.file.Path)
+		}
+		if change.file.Submodule {
+			if tags := submoduleStateTags(change.file.SubmoduleState); len(tags) > 0 {
+				e.Description(strings.Join(tags, ", "))
+			}
 		}
 	}
 	if row.Hovered() || row.Pressed() {
@@ -128,8 +140,12 @@ func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, change gitChang
 		e.Background(p.Select)
 	}
 	e.Children(func() {
-		if change.depth > 0 {
-			ui.Box(c).Width(float32(change.depth) * theme.TreeIndent).Shrink(0)
+		for i := range change.depth {
+			ui.Box(c).Absolute().Left(theme.Space10 + float32(i)*theme.TreeIndent + theme.TreeGuideX).
+				Top(0).Bottom(0).Width(theme.Hairline).Background(p.Guide).PassThrough()
+		}
+		if slot {
+			w.gitChangeChevron(c, p, change)
 		}
 		switch {
 		case change.repoHeader():
@@ -202,14 +218,25 @@ func (w *Workbench) clickGitChange(change gitChangeRow, mods ui.Modifiers) {
 	}
 }
 
+// gitChangeChevron fills a row's chevron slot: the chevron of a folder or a
+// repository header, and an empty slot of the same width for a file.
+func (w *Workbench) gitChangeChevron(c *ui.Context, p *theme.Palette, row gitChangeRow) {
+	if row.isFile() {
+		ui.Box(c).Width(theme.TreeChevron).Shrink(0)
+		return
+	}
+	chevron := icons.ChevronDown
+	if w.git.changesCollapsed[row.rowKey()] {
+		chevron = icons.ChevronRight
+	}
+	ui.Box(c).Size(theme.TreeChevron, theme.TreeChevron).Shrink(0).Center().Children(func() {
+		ui.Icon(c, chevron).FontSize(theme.TreeChevron).TextColor(p.Text3)
+	})
+}
+
 func (w *Workbench) gitChangeRepoHeader(c *ui.Context, p *theme.Palette, row gitChangeRow) {
 	g := &w.git
 	rs := g.rowRepo(row)
-	chevron := icons.ChevronDown
-	if g.changesCollapsed[row.rowKey()] {
-		chevron = icons.ChevronRight
-	}
-	ui.Icon(c, chevron).FontSize(theme.TreeChevron).TextColor(p.Text3).Shrink(0)
 	icon := icons.Repo
 	if rs != nil {
 		icon = repoIcon(rs.target)
@@ -230,13 +257,7 @@ func (w *Workbench) gitChangeRepoHeader(c *ui.Context, p *theme.Palette, row git
 
 func (w *Workbench) gitChangeDirectory(c *ui.Context, p *theme.Palette, row gitChangeRow) {
 	g := &w.git
-	key := row.rowKey()
-	chevron := icons.ChevronDown
-	collapsed := g.changesCollapsed[key]
-	if collapsed {
-		chevron = icons.ChevronRight
-	}
-	ui.Icon(c, chevron).FontSize(theme.TreeChevron).TextColor(p.Text3).Shrink(0)
+	collapsed := g.changesCollapsed[row.rowKey()]
 	items := row.items
 	if len(items) == 0 {
 		items = wrapChangeItems(g.rowRepo(row), row.files)
