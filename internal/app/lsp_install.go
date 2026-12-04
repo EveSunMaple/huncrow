@@ -103,7 +103,7 @@ func (w *Workbench) refreshLSPInstall(previous *lspInstallEpoch) {
 	s.refreshGen++
 	gen, epoch := s.refreshGen, s.epoch
 	installer, root := epoch.installer, filepath.Join(w.opts.UserData, "lsp")
-	specs := lsp.Specs(w.set.LSPServers)
+	specs := lsp.Specs(w.set.LSPServers, w.goos)
 	epoch.workers.Go(func() {
 		if previous != nil {
 			previous.workers.Wait()
@@ -188,7 +188,7 @@ func readLSPInstallSnapshot(ctx context.Context, installer *lspinstall.Installer
 }
 
 func (w *Workbench) lspSpecs() []lsp.ServerSpec {
-	specs := lsp.Specs(w.set.LSPServers)
+	specs := lsp.Specs(w.set.LSPServers, w.goos)
 	if s := w.lsp.install; s != nil && len(s.snapshot.commands) != 0 {
 		return lsp.UseInstalled(specs, s.snapshot.commands)
 	}

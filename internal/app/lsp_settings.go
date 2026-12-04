@@ -53,8 +53,8 @@ type lspServerMenuItem struct {
 	danger   bool
 }
 
-func lspServersMatch(user map[string]settings.LSPServer, matches func(...string) bool) bool {
-	for _, spec := range lsp.Specs(user) {
+func lspServersMatch(user map[string]settings.LSPServer, goos string, matches func(...string) bool) bool {
+	for _, spec := range lsp.Specs(user, goos) {
 		if matches(spec.Name) || matches(spec.Languages...) || matches(slices.Collect(maps.Keys(spec.FileTypes))...) {
 			return true
 		}
