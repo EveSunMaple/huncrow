@@ -5246,6 +5246,38 @@ func (msgs Messages) SettingGitBlameInlineHint() string {
 	return Catalog.Format(msgs.locale, "settingGitBlameInlineHint", nil)
 }
 
+// SettingGitStageCheckboxes says "Stage Check Boxes"
+// in the language the app shows.
+//
+// The name of the setting that shows the stage check boxes in the Git
+// changes list.
+func SettingGitStageCheckboxes() string { return In(i18n.Locale()).SettingGitStageCheckboxes() }
+
+// SettingGitStageCheckboxes says "Stage Check Boxes"
+// in the language of msgs.
+//
+// The name of the setting that shows the stage check boxes in the Git
+// changes list.
+func (msgs Messages) SettingGitStageCheckboxes() string {
+	return Catalog.Format(msgs.locale, "settingGitStageCheckboxes", nil)
+}
+
+// SettingGitStageCheckboxesHint says "Shows a check box before each change in the Git panel to stage or unstage it. When off, commits include all tracked c…"
+// in the language the app shows.
+//
+// Explains what the stage check boxes setting does and what commits include
+// when the check boxes are hidden.
+func SettingGitStageCheckboxesHint() string { return In(i18n.Locale()).SettingGitStageCheckboxesHint() }
+
+// SettingGitStageCheckboxesHint says "Shows a check box before each change in the Git panel to stage or unstage it. When off, commits include all tracked c…"
+// in the language of msgs.
+//
+// Explains what the stage check boxes setting does and what commits include
+// when the check boxes are hidden.
+func (msgs Messages) SettingGitStageCheckboxesHint() string {
+	return Catalog.Format(msgs.locale, "settingGitStageCheckboxesHint", nil)
+}
+
 // SettingGitHostingKind says "Git Hosting Providers"
 // in the language the app shows.
 //
@@ -15598,6 +15630,38 @@ func GitChangesTree() string { return In(i18n.Locale()).GitChangesTree() }
 // Git interface label or message for group changes by directory.
 func (msgs Messages) GitChangesTree() string {
 	return Catalog.Format(msgs.locale, "gitChangesTree", nil)
+}
+
+// GitShowStageCheckboxes says "Show Stage Check Boxes"
+// in the language the app shows.
+//
+// Label and tooltip of the Git changes toolbar button that shows the stage
+// check boxes.
+func GitShowStageCheckboxes() string { return In(i18n.Locale()).GitShowStageCheckboxes() }
+
+// GitShowStageCheckboxes says "Show Stage Check Boxes"
+// in the language of msgs.
+//
+// Label and tooltip of the Git changes toolbar button that shows the stage
+// check boxes.
+func (msgs Messages) GitShowStageCheckboxes() string {
+	return Catalog.Format(msgs.locale, "gitShowStageCheckboxes", nil)
+}
+
+// GitHideStageCheckboxes says "Hide Stage Check Boxes"
+// in the language the app shows.
+//
+// Label and tooltip of the Git changes toolbar button that hides the stage
+// check boxes.
+func GitHideStageCheckboxes() string { return In(i18n.Locale()).GitHideStageCheckboxes() }
+
+// GitHideStageCheckboxes says "Hide Stage Check Boxes"
+// in the language of msgs.
+//
+// Label and tooltip of the Git changes toolbar button that hides the stage
+// check boxes.
+func (msgs Messages) GitHideStageCheckboxes() string {
+	return Catalog.Format(msgs.locale, "gitHideStageCheckboxes", nil)
 }
 
 // GitIgnore says "Add to .gitignore"

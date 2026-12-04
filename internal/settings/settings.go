@@ -89,6 +89,7 @@ type Settings struct {
 	GitSignoff             bool
 	GitCommitSign          bool
 	GitBlameInline         bool
+	GitStageCheckboxes     bool // Shows the stage check boxes in the Git changes list.
 	GitHostingKind         map[string]string
 	TerminalShell          string
 	TerminalFontSize       float32

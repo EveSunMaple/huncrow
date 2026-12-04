@@ -56,6 +56,7 @@ func TestLoadInvalidGitSettings(t *testing.T) {
 		{"git.signoff", `true`, []string{`"true"`}},
 		{"git.commitSign", `true`, []string{`"true"`}},
 		{"git.blameInline", `false`, []string{`"false"`}},
+		{"git.stageCheckboxes", `true`, []string{`"true"`}},
 		{"git.hostingKind", `{"git.example":"gitlab"}`, []string{
 			`{"git.example":"unknown"}`, `{"git.example":42}`, `{"git.example":null}`,
 			`{"":"gitlab"}`, `{"https://git.example":"gitlab"}`, `{"git.example/path":"gitlab"}`,
@@ -97,6 +98,7 @@ func TestSaveGitSettingsRoundTrip(t *testing.T) {
 	current.GitSignoff = true
 	current.GitCommitSign = true
 	current.GitBlameInline = false
+	current.GitStageCheckboxes = true
 	current.GitHostingKind = map[string]string{
 		"forge.example:8443": "gitea",
 		"[::1]:8443":         "gitlab",
@@ -128,6 +130,7 @@ func TestSaveGitSettingsRoundTrip(t *testing.T) {
   "git.signoff": true,
   "git.commitSign": true,
   "git.blameInline": false,
+  "git.stageCheckboxes": true,
 }
 `
 	saveAndCheck(t, path, current, updated)

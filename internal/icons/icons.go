@@ -162,6 +162,7 @@ var (
 	Diff             = load("file-diff")
 	List             = load("list")
 	ListTree         = load("list-tree")
+	StageBoxes       = load("square-check")
 	MergeApplyOurs   = load("chevrons-right")
 	MergeApplyTheirs = load("chevrons-left")
 	MergeMagic       = load("wand-sparkles")

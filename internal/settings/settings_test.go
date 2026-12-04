@@ -26,7 +26,7 @@ func TestDefaultsAndKeys(t *testing.T) {
 		`git.repositoryScanMaxDepth=1`, `git.detectSubmodules=true`, `git.ignoredRepositories=[]`,
 		`git.updateMethod="merge"`, `git.syncBranchOperations=true`, `git.submoduleUpdate="prompt"`,
 		`git.autoStash=true`, `git.confirmForcePush=true`, `git.signoff=false`,
-		`git.commitSign=false`, `git.blameInline=true`, `git.hostingKind={}`, `terminal.shell=""`,
+		`git.commitSign=false`, `git.blameInline=true`, `git.stageCheckboxes=false`, `git.hostingKind={}`, `terminal.shell=""`,
 		`terminal.fontSize=13`, `terminal.env={}`,
 		`network.proxy={"mode":"system","host":"127.0.0.1","port":7894,"auth":false,"username":"","noProxy":["localhost","127.0.0.1","::1"],"testURL":"https://github.com","terminal":false}`,
 		`lsp.servers={}`, `lsp.enabled=true`,

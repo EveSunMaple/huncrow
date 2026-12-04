@@ -162,6 +162,7 @@ var settingTexts = map[string][2]func() string{
 	"git.signoff":                   {locales.SettingGitSignoff, locales.SettingGitSignoffHint},
 	"git.commitSign":                {locales.SettingGitCommitSign, locales.SettingGitCommitSignHint},
 	"git.blameInline":               {locales.SettingGitBlameInline, locales.SettingGitBlameInlineHint},
+	"git.stageCheckboxes":           {locales.SettingGitStageCheckboxes, locales.SettingGitStageCheckboxesHint},
 	"git.hostingKind":               {locales.SettingGitHostingKind, locales.SettingGitHostingKindHint},
 	"terminal.shell":                {locales.SettingTerminalShell, locales.SettingTerminalShellHint},
 	"terminal.fontSize":             {locales.SettingTerminalFontSize, locales.SettingTerminalFontSizeHint},
@@ -1016,6 +1017,8 @@ func boolSetting(s *settings.Settings, key string) *bool {
 		return &s.GitCommitSign
 	case "git.blameInline":
 		return &s.GitBlameInline
+	case "git.stageCheckboxes":
+		return &s.GitStageCheckboxes
 	case "lsp.enabled":
 		return &s.LSPEnabled
 	case "ai.enabled":

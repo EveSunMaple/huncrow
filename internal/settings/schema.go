@@ -87,6 +87,7 @@ var fields = [...]settingField{
 	field("git.signoff", func(s *Settings) *bool { return &s.GitSignoff }, nil),
 	field("git.commitSign", func(s *Settings) *bool { return &s.GitCommitSign }, nil),
 	field("git.blameInline", func(s *Settings) *bool { return &s.GitBlameInline }, nil),
+	field("git.stageCheckboxes", func(s *Settings) *bool { return &s.GitStageCheckboxes }, nil),
 	field(gitHostingKindKey, func(s *Settings) *map[string]string { return &s.GitHostingKind }, validateGitHostingKind),
 	field("terminal.shell", func(s *Settings) *string { return &s.TerminalShell }, nil),
 	field("terminal.fontSize", func(s *Settings) *float32 { return &s.TerminalFontSize }, validateFontSize),

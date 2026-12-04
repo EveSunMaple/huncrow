@@ -270,6 +270,16 @@ func (w *Workbench) gitSummary(c *ui.Context, p *theme.Palette) {
 				g.rebuildChangeRows()
 			})
 		}
+		boxes := w.set.GitStageCheckboxes
+		boxesLabel := locales.GitShowStageCheckboxes()
+		if boxes {
+			boxesLabel = locales.GitHideStageCheckboxes()
+		}
+		IconButton{Icon: icons.StageBoxes, Label: boxesLabel, On: boxes, Size: Compact}.
+			Build(c.Key("git-change-boxes")).OnClick(func() {
+			w.set.GitStageCheckboxes = !w.set.GitStageCheckboxes
+			w.commitSettings()
+		})
 		icon, layoutLabel := icons.ListTree, locales.GitChangesTree()
 		if g.changesTree {
 			icon, layoutLabel = icons.List, locales.GitChangesFlat()

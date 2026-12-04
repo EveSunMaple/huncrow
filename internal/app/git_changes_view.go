@@ -265,9 +265,11 @@ func (w *Workbench) gitChangeDirectory(c *ui.Context, p *theme.Palette, row gitC
 	state := gitDirectoryCheck(row.files)
 	cap := gitCapabilities(row.files)
 	pending := (!cap.stage && !cap.unstage) || allItemReposBusy(items)
-	w.gitStageBox(c, p, row.name, state, pending, func() {
-		w.stageChangeItems(items, state == ui.CheckOn)
-	})
+	if w.set.GitStageCheckboxes {
+		w.gitStageBox(c, p, row.name, state, pending, func() {
+			w.stageChangeItems(items, state == ui.CheckOn)
+		})
+	}
 	ui.Image(c, fileicons.Lookup(row.name, true, !collapsed)).Size(theme.FileIconSize, theme.FileIconSize).Shrink(0)
 	ui.Text(c, row.name).TextColor(p.Text2).SingleLine().MinWidth(0).Shrink(1)
 	ui.Spacer(c)
@@ -282,7 +284,7 @@ func (w *Workbench) gitChangeFile(c *ui.Context, p *theme.Palette, row gitChange
 	mark := markOf(f)
 	if f.Conflict {
 		ui.Icon(c, icons.Warning).FontSize(theme.IconSize).TextColor(p.Warning).Label(conflictKindLabel(f.ConflictKind))
-	} else {
+	} else if w.set.GitStageCheckboxes {
 		disabled := rs == nil || rs.busy || rs.pending[f.Path]
 		w.gitStageBox(c, p, row.name, checkOf(f), disabled, func() { w.toggleStageFor(rs, f) })
 	}

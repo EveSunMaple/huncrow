@@ -1692,6 +1692,14 @@
   "@settingGitBlameInlineHint": {
     "description": "Explains what the inline Git blame setting shows."
   },
+  "settingGitStageCheckboxes": "Stage Check Boxes",
+  "@settingGitStageCheckboxes": {
+    "description": "The name of the setting that shows the stage check boxes in the Git changes list."
+  },
+  "settingGitStageCheckboxesHint": "Shows a check box before each change in the Git panel to stage or unstage it. When off, commits include all tracked changes unless some are staged.",
+  "@settingGitStageCheckboxesHint": {
+    "description": "Explains what the stage check boxes setting does and what commits include when the check boxes are hidden."
+  },
   "settingGitHostingKind": "Git Hosting Providers",
   "@settingGitHostingKind": {
     "description": "The name of the setting that maps custom Git hostnames to hosting providers."
@@ -4820,6 +4828,14 @@
   "gitChangesTree": "Group Changes by Directory",
   "@gitChangesTree": {
     "description": "Git interface label or message for group changes by directory."
+  },
+  "gitShowStageCheckboxes": "Show Stage Check Boxes",
+  "@gitShowStageCheckboxes": {
+    "description": "Label and tooltip of the Git changes toolbar button that shows the stage check boxes."
+  },
+  "gitHideStageCheckboxes": "Hide Stage Check Boxes",
+  "@gitHideStageCheckboxes": {
+    "description": "Label and tooltip of the Git changes toolbar button that hides the stage check boxes."
   },
   "gitIgnore": "Add to .gitignore",
   "@gitIgnore": {
