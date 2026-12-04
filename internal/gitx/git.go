@@ -249,6 +249,7 @@ func (r *Repo) write(ctx context.Context, fn func() error) error {
 
 type commandOptions struct {
 	stdin       io.Reader
+	stdout      io.Writer
 	progress    func(string)
 	env         []string
 	trust       *WorkspaceIdentity
@@ -342,7 +343,9 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	var stdout bytes.Buffer
 	stderr := progressWriter{progress: opts.progress, proxyEnv: proxyEnv}
 	cmd.Stderr = &stderr
-	if !opts.network {
+	if opts.stdout != nil {
+		cmd.Stdout = opts.stdout
+	} else if !opts.network {
 		cmd.Stdout = &stdout
 	}
 	if proxyEnv != nil && opts.trust != nil {
